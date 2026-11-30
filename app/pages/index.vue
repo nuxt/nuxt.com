@@ -178,7 +178,7 @@ useNuxtBirthday()
       </template>
 
       <template #title>
-        Runs in a sandbox:<br><span class="text-primary">Vue Framework</span>
+        Ships from a sandbox:<br><span class="text-primary">Vue Framework</span>
       </template>
 
       <template #description>
