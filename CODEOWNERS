@@ -1,10 +1,10 @@
 * @danielroe @atinux
 
 # Dependencies
-/package.json @benjamincanac
-/pnpm-lock.yaml @benjamincanac
-/pnpm-workspace.yaml @benjamincanac
-/renovate.json @benjamincanac
+/package.json @benjamincanac @danielroe
+/pnpm-lock.yaml @benjamincanac @danielroe
+/pnpm-workspace.yaml @benjamincanac @danielroe
+/renovate.json @benjamincanac @danielroe
 
 # Evals
 /public/agent-results.json @benjamincanac
