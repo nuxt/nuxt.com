@@ -39,6 +39,7 @@ minimumReleaseAgeExclude:
   - '@comark/vue@0.9.0 || 0.9.1'
   - comark@0.9.0
   - comark-content@0.5.1 || 0.6.0 || 0.6.2
+  - botid@1.5.14
 
 permissions:
   '@nuxtjs/sitemap':
