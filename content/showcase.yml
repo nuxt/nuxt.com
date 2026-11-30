@@ -553,3 +553,11 @@ websites:
       hideElements: ['.cky-consent-container', '.cky-overlay', '.cky-btn-revisit-wrapper', '#fastgpt-chatbot-button', '#fastgpt-chatbot-window', '.promo-countdown']
       removeElements: ['.i18n-tip', '.promo-countdown']
       delay: 4
+  - name: Foxconn
+    url: https://www.foxconn.com/
+    industry: Software & Tech
+    logo:
+      width: 160
+      height: 31.859
+    screenshotOptions:
+      delay: 4
