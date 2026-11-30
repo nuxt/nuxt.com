@@ -12,6 +12,7 @@
 
 # Nuxi
 /layers/nuxi/ @HugoRCD
+/layers/nuxi/package.json @HugoRCD @benjamincanac @danielroe
 
 # Templates
 templates/ @HugoRCD @atinux
