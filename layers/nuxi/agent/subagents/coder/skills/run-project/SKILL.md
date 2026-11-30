@@ -33,9 +33,10 @@ Run the checks the project has for what you changed: its lint, its type check an
 ## Run the app
 
 1. Start the dev script with `bash` and a `timeout` of 5, on a port you choose. Most dev servers take `--port 3000` or `PORT=3000`. The call returns `running` and the server keeps going.
-2. Wait for it with `curl -s -o /dev/null -w '%{http_code}' --retry 30 --retry-delay 2 --retry-connrefused --retry-max-time 60 --max-time 60 http://localhost:3000/` and a `timeout` of 120. It retries for a minute while the server is not listening yet. A dev server then compiles a page on its first request, which can take another minute. When it prints `000` or doesn't answer, read `stderr` in the output directory.
-3. Open `http://localhost:3000/<path>` with the `browser__*` tools, `capture_screenshot` or `record_video`. Write `localhost`, not `0.0.0.0` or the address the server prints.
-4. Look at the page your change touches. Read `browser__errors` and the server's `stderr` for errors your change causes.
+2. Wait until it listens with `timeout 50 bash -c 'until curl -s -o /dev/null --max-time 1 http://localhost:3000/; [ $? -ne 7 ]; do sleep 1; done'`. It returns once the port accepts a connection. When it exits with 124 instead, the server did not start: read `stderr` in the output directory.
+3. Request the page once with `curl -s -o /dev/null -w '%{http_code}' --max-time 90 http://localhost:3000/` and a `timeout` of 120. A dev server compiles a page on its first request, which can take a minute. On a `500` or no answer, read `stderr` in the output directory.
+4. Open `http://localhost:3000/<path>` with the `browser__*` tools, `capture_screenshot` or `record_video`. Write `localhost`, not `0.0.0.0` or the address the server prints.
+5. Look at the page your change touches. Read `browser__errors` and the server's `stderr` for errors your change causes.
 
 - When the app needs environment variables to start, use the values that `.env.example` or the README give for local development. Never invent a credential. When a page needs a service the sandbox doesn't have, say which page you could not check.
 - Processes end when your task ends, and the files stay. On a follow-up message, the clone and its `node_modules` are there and the server is not: start it again.
