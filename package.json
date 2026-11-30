@@ -81,7 +81,7 @@
     "@vueuse/nuxt": "^14.4.0",
     "ai": "^7.0.184",
     "better-auth": "1.7.29",
-    "botid": "^1.5.13",
+    "botid": "^1.5.14",
     "chat": "^4.45.0",
     "cobe": "2.0.1",
     "comark-content": "^0.6.3",
