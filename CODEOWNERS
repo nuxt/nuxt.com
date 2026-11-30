@@ -1,5 +1,11 @@
 * @danielroe @atinux
 
+# Dependencies
+package.json @benjamincanac
+/pnpm-lock.yaml @benjamincanac
+/pnpm-workspace.yaml @benjamincanac
+/renovate.json @benjamincanac
+
 # Evals
 /public/agent-results.json @benjamincanac
 /app/pages/evals.vue @benjamincanac
