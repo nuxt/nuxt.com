@@ -1,11 +1,18 @@
 * @danielroe @atinux
 
+# Dependencies
+/package.json @benjamincanac @danielroe @atinux
+/pnpm-lock.yaml @benjamincanac @danielroe @atinux
+/pnpm-workspace.yaml @benjamincanac @danielroe @atinux
+/renovate.json @benjamincanac @danielroe @atinux
+
 # Evals
 /public/agent-results.json @benjamincanac
 /app/pages/evals.vue @benjamincanac
 
 # Nuxi
 /layers/nuxi/ @HugoRCD
+/layers/nuxi/package.json @HugoRCD @benjamincanac @danielroe @atinux
 
 # Templates
 templates/ @HugoRCD @atinux
