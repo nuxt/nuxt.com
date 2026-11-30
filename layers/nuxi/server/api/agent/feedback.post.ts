@@ -1,4 +1,4 @@
-import { createError } from 'evlog'
+import { useLogger, createError } from 'evlog'
 import { z } from 'zod'
 import { asc, eq } from 'drizzle-orm'
 import { defineHandler, readValidatedBody, useRuntimeConfig } from 'nuxt/server'
@@ -68,7 +68,7 @@ export default defineHandler(async (event) => {
   const { chatId, title, summary, userFeedback } = await readValidatedBody(event, bodySchema.parse)
 
   const { user } = await requireUserSession(event)
-  const log = useRequestLogger(event)
+  const log = useLogger(event)
 
   const [chat] = await db
     .select({

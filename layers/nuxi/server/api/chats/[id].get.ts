@@ -1,4 +1,4 @@
-import { createError } from 'evlog'
+import { useLogger, createError } from 'evlog'
 import { asc, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { defineHandler } from 'nuxt/server'
@@ -11,7 +11,7 @@ export default defineHandler(async (event) => {
     id: z.uuid()
   }).parse)
 
-  const log = useRequestLogger(event)
+  const log = useLogger(event)
   log.set({
     user: { id: viewerId, authenticated: !!session.user },
     chat: { id }

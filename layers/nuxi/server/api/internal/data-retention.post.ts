@@ -1,3 +1,4 @@
+import { useLogger } from 'evlog'
 import { defineHandler } from 'nuxt/server'
 
 export default defineHandler(async (event) => {
@@ -7,6 +8,6 @@ export default defineHandler(async (event) => {
     ...await purgeExpiredNuxiData(db),
     ...await purgeExpiredSiteData(db)
   }
-  useRequestLogger(event).set({ retention: result })
+  useLogger(event).set({ retention: result })
   return result
 })

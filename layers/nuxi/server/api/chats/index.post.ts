@@ -1,3 +1,4 @@
+import { useLogger } from 'evlog'
 import type { ExtractTablesWithRelations } from 'drizzle-orm'
 import type { LibSQLTransaction } from 'drizzle-orm/libsql'
 import { asc, eq } from 'drizzle-orm'
@@ -18,7 +19,7 @@ export default defineHandler(async (event) => {
     })
   }).parse)
 
-  const log = useRequestLogger(event)
+  const log = useLogger(event)
   log.set({
     user: { id: user.id, authenticated: true },
     chat: { id }
