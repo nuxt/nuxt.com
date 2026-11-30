@@ -1,7 +1,7 @@
 * @danielroe @atinux
 
 # Dependencies
-package.json @benjamincanac
+/package.json @benjamincanac
 /pnpm-lock.yaml @benjamincanac
 /pnpm-workspace.yaml @benjamincanac
 /renovate.json @benjamincanac
