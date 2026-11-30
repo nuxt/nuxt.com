@@ -238,6 +238,8 @@ export default defineNuxtConfig({
     '/enterprise/**': { isr: CONTENT_ISR },
     // Filtered from the query, like `/modules`.
     '/templates': { isr: { expiration: CONTENT_ISR, allowQuery: ['category', 'status', 'sort', 'q'], passQuery: true } },
+    // The template moved from nuxt-modules/shopify to nuxt-ui-templates/shop.
+    '/templates/nuxt-shopify': { redirect: { to: '/templates/nuxt-ui-shop', statusCode: 301 } },
     // nuxt.new redirects here (`nuxt.new/s/ui` → `/new/s/ui`).
     '/new': { redirect: '/templates' },
     '/showcase': { isr: CONTENT_ISR },
