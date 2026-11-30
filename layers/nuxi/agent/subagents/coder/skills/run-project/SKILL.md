@@ -33,7 +33,7 @@ Run the checks the project has for what you changed: its lint, its type check an
 ## Run the app
 
 1. Start the dev script with `bash` and a `timeout` of 5, on a port you choose. Most dev servers take `--port 3000` or `PORT=3000`. The call returns `running` and the server keeps going.
-2. Wait for it with `curl -s -o /dev/null -w '%{http_code}' --max-time 90 http://localhost:3000/`. A dev server compiles a page on its first request, which can take a minute. When it doesn't answer, read `stderr` in the output directory.
+2. Wait for it with `curl -s -o /dev/null -w '%{http_code}' --retry 30 --retry-delay 2 --retry-connrefused --retry-max-time 60 --max-time 60 http://localhost:3000/` and a `timeout` of 120. It retries for a minute while the server is not listening yet. A dev server then compiles a page on its first request, which can take another minute. When it prints `000` or doesn't answer, read `stderr` in the output directory.
 3. Open `http://localhost:3000/<path>` with the `browser__*` tools, `capture_screenshot` or `record_video`. Write `localhost`, not `0.0.0.0` or the address the server prints.
 4. Look at the page your change touches. Read `browser__errors` and the server's `stderr` for errors your change causes.
 
