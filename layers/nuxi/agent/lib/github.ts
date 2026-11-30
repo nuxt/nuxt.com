@@ -1,7 +1,7 @@
 import { getToken } from '@vercel/connect'
 import type { ApprovalPolicy } from 'eve/tools/approval'
 import { z } from 'zod'
-import { openPullRequestOf } from './github-files.js'
+import { branchOfPullRequest, NUXI_BRANCH, openPullRequestOf } from './github-files.js'
 import { isAdminMode } from './identity/admin-mode.js'
 import { resolveContext, type AuthContext, type Surface } from './identity/context.js'
 
@@ -78,8 +78,7 @@ export function appToken(repository: string): Promise<string> {
 }
 
 /**
- * Whether `branch` has an open pull request: work someone may be reviewing, which the coder may
- * not have opened. Not knowing counts as yes.
+ * Whether `branch` has an open pull request: someone's work in review. Not knowing counts as yes.
  */
 async function hasOpenPullRequest(repository: string, branch: string): Promise<boolean> {
   try {
@@ -95,9 +94,11 @@ async function hasOpenPullRequest(repository: string, branch: string): Promise<b
  *
  * - A second line of defense: anywhere else, every `github__*` call, read or write, is denied
  *   before it reaches GitHub.
- * - `commit_changes`, the only tool that writes files to GitHub, asks the person first when the
- *   branch already has an open pull request, like `updatePullRequest`: the coder's own on a
- *   follow-up, or someone else's, such as a dependency update whose conflict it was asked to fix.
+ * - `commit_changes`, the only tool that writes files to GitHub, runs without a click on a
+ *   `nuxi/*` branch, new or with its pull request open: the coder made that branch for a task, the
+ *   person has just asked for the change, and a pull request is reviewed before it merges. On any
+ *   other branch with an open pull request it asks the person first: that is someone else's work,
+ *   such as a dependency update whose conflict the coder was asked to fix.
  * - A commit this policy can't place, with no branch or a repository outside the list, is denied.
  *   Letting it through would rely on the tool to refuse it, and the two once read the same input
  *   differently: `Nuxt/nuxt.com` was unknown here and allowed there.
@@ -114,5 +115,26 @@ export const githubToolsApproval: ApprovalPolicy = async ({ toolName, toolInput,
   if (!repository || typeof branch !== 'string' || !branch) {
     return { type: 'denied', reason: `A commit names a branch of one of these repositories: ${GITHUB_REPOSITORIES.join(', ')}.` }
   }
+  if (NUXI_BRANCH.test(branch)) return undefined
   return await hasOpenPullRequest(repository, branch) ? 'user-approval' : undefined
+}
+
+/**
+ * `updatePullRequest`'s own policy, with the rule of a commit: no click to edit the pull request
+ * of a `nuxi/*` branch, and a click for any other, a fork's included. Not knowing asks. The tool's
+ * guardrail refuses a repository outside the list.
+ */
+export const updatePullRequestApproval: ApprovalPolicy = async ({ toolInput }) => {
+  // Read like the GitHub tools read them: the default owner and name where the call gives none.
+  const [owner, repo] = DEFAULT_REPOSITORY.split('/')
+  const { pullNumber, ...named } = { owner, repo, ...toolInput }
+  const repository = allowedRepository(`${named.owner}/${named.repo}`)
+  if (!repository || typeof pullNumber !== 'number') return 'user-approval'
+  try {
+    const branch = await branchOfPullRequest({ repository, number: pullNumber, token: await appToken(repository) })
+    return branch !== undefined && NUXI_BRANCH.test(branch) ? 'not-applicable' : 'user-approval'
+  } catch (error) {
+    console.warn(`[nuxi] could not look up ${repository}#${pullNumber}, so editing it asks for approval`, error)
+    return 'user-approval'
+  }
 }

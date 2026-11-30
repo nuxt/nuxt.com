@@ -2,7 +2,7 @@ import type { Changes } from './clone.js'
 
 const API = 'https://api.github.com'
 /** A branch the coder makes for a task. Same rule as the `branches` guardrail of the GitHub tools. */
-const NUXI_BRANCH = /^nuxi\/[a-z0-9][a-z0-9._/-]*$/
+export const NUXI_BRANCH = /^nuxi\/[a-z0-9][a-z0-9._/-]*$/
 /** Any branch this file puts in a URL. */
 const BRANCH = /^\w[\w./-]*$/
 
@@ -48,6 +48,12 @@ export async function openPullRequestOf({ branch, ...github }: Github & { readon
   return pulls[0]?.number
 }
 
+/** The branch pull request `number` comes from, when that branch is in the repository itself and not in a fork. */
+export async function branchOfPullRequest({ number, ...github }: Github & { readonly number: number }): Promise<string | undefined> {
+  const { head } = await request<{ head: { ref: string, repo: { full_name: string } | null } }>(github, `${API}/repos/${github.repository}/pulls/${number}`)
+  return head.repo?.full_name.toLowerCase() === github.repository.toLowerCase() ? head.ref : undefined
+}
+
 /** The commit `branch` points to, if the branch exists. */
 async function headOf(github: Github, branch: string): Promise<string | undefined> {
   try {
@@ -60,8 +66,8 @@ async function headOf(github: Github, branch: string): Promise<string | undefine
 
 /**
  * The branches a commit may go to: a `nuxi/*` branch, which the coder makes for a task, or the
- * branch of an open pull request of the repository, which is work in review and where
- * `githubToolsApproval` asks the person first. Never the default branch.
+ * branch of an open pull request of the repository, which is someone else's work in review and
+ * where `githubToolsApproval` asks the person first. Never the default branch.
  */
 async function assertCommitBranch(github: Github, branch: string): Promise<void> {
   if (!BRANCH.test(branch) || branch.includes('..')) throw new Error(`"${branch}" is not a branch name this tool takes.`)

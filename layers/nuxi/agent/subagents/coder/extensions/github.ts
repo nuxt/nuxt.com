@@ -1,5 +1,5 @@
 import githubExtension from '@github-tools/eve-extension'
-import { DEFAULT_REPOSITORY, GITHUB_CONNECTOR, GITHUB_REPOSITORIES } from '../../../lib/github.js'
+import { DEFAULT_REPOSITORY, GITHUB_CONNECTOR, GITHUB_REPOSITORIES, updatePullRequestApproval } from '../../../lib/github.js'
 
 const [owner, repo] = DEFAULT_REPOSITORY.split('/')
 
@@ -35,6 +35,6 @@ export default githubExtension({
   // `attribution` (on by default) credits the App with a PR footer.
   actAs: 'caller',
   // Opening a pull request needs no click: it changes no code, and a person reviews and merges it
-  // on GitHub. Editing an existing pull request (`updatePullRequest`) still asks.
-  requireApproval: { createPullRequest: 'never' }
+  // on GitHub. Editing one asks, unless it comes from a `nuxi/*` branch.
+  requireApproval: { createPullRequest: 'never', updatePullRequest: updatePullRequestApproval }
 })
