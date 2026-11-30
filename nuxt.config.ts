@@ -55,7 +55,6 @@ export default defineNuxtConfig({
     '@nuxt/hints',
     '@vercel/analytics',
     '@vercel/speed-insights',
-    'botid/nuxt',
     'evlog/nuxt',
     'nuxt-workers',
     'workflow/nuxt',
