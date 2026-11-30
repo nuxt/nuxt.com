@@ -8,7 +8,7 @@ import snapshot from 'comark-content/sources/snapshot'
 import sqliteFullTextSearch from 'comark-content/plugins/sqlite-full-text-search'
 import { ofetch } from 'ofetch'
 import { describeArtifact, indexedRows, isDebug, log, logger, setDebug, since } from './internal/search-logger'
-import type { AnyComarkContent, CacheArtifact, ContentHub, SearchOptions, SearchResult } from 'comark-content/runtime'
+import type { CacheArtifact, ContentHub, SearchOptions, SearchResult } from 'comark-content/runtime'
 
 /** One instance the palette searches: an instance name and the base its artifacts are pinned under. */
 export interface SearchTarget {
@@ -25,7 +25,7 @@ const targetsKey = (targets: SearchTarget[]): string => targets.map(target => `$
  * One at a time on purpose: a target's `base` carries both the docs version and its commit, so
  * switching version or a push replaces the whole hub.
  */
-let active: { key: string, hub: ContentHub<AnyComarkContent[]> } | undefined
+let active: { key: string, hub: ContentHub<SearchInstance[]> } | undefined
 
 /**
  * The in-flight hydration, keyed by the target set it targets.
@@ -55,6 +55,20 @@ export function warmupSearch(targets: SearchTarget[], origin: string, debug: boo
   hydration = { key, promise }
   return promise
 }
+
+function createInstance(target: SearchTarget, database: ReturnType<typeof sqliteWasm>, fetchArtifact: (path: string) => Promise<CacheArtifact>) {
+  return comarkContent(target.name, {
+    source: snapshot(
+      () => fetchArtifact(`${target.base}/snapshot/${target.name}.json`),
+      () => fetchArtifact(`${target.base}/manifest.json`)
+    ),
+    plugins: [sqliteFullTextSearch({ database })],
+    logger
+  })
+}
+
+/** Keeps the plugin types: the hub only exposes `search` when its instances carry the full-text-search plugin. */
+type SearchInstance = ReturnType<typeof createInstance>
 
 async function loadDatabase(key: string, targets: SearchTarget[], origin: string): Promise<void> {
   const started = performance.now()
@@ -87,19 +101,12 @@ async function loadDatabase(key: string, targets: SearchTarget[], origin: string
     // Hydrated independently: one target's stale pin (a push rotated its sha mid-session) must not
     // sink the others. Only if every target fails does warmup itself fail.
     const settledContents = await Promise.allSettled(targets.map(async (target) => {
-      const content = comarkContent(target.name, {
-        source: snapshot(
-          () => fetchArtifact(`${target.base}/snapshot/${target.name}.json`),
-          () => fetchArtifact(`${target.base}/manifest.json`)
-        ),
-        plugins: [sqliteFullTextSearch({ database })],
-        logger
-      })
+      const content = createInstance(target, database, fetchArtifact)
       await content.init()
       return content
     }))
 
-    const hydratedContents: AnyComarkContent[] = []
+    const hydratedContents: SearchInstance[] = []
     for (const [index, result] of settledContents.entries()) {
       const target = targets[index]!
       if (result.status === 'fulfilled') {
@@ -135,7 +142,7 @@ async function loadDatabase(key: string, targets: SearchTarget[], origin: string
 /**
  * Drops a hub whose target set is no longer wanted, then resolves with whatever replaced it.
  */
-async function supersede(hub: ContentHub<AnyComarkContent[]>, key: string, stage: string): Promise<void> {
+async function supersede(hub: ContentHub<SearchInstance[]>, key: string, stage: string): Promise<void> {
   log(`discarded ${key} ${stage} — superseded by ${hydration?.key ?? 'a hydration that then failed'}`)
 
   await hub.dispose().catch(error => log(`dispose failed for ${key}`, error))
