@@ -1,0 +1,8 @@
+name: 'Shop'
+slug: 'nuxt-ui-shop'
+description: "Shopify storefront with cart, customer accounts & an AI shopping assistant."
+repo: 'nuxt-ui-templates/shop'
+demo: 'https://shop-template.nuxt.dev'
+featured: true
+category: 'ecommerce'
+official: true

@@ -1,0 +1,7 @@
+name: 'Calendar'
+slug: 'nuxt-ui-calendar'
+description: "Apple Calendar-inspired app with drag & drop, optimistic updates and offline support."
+repo: 'nuxt-ui-templates/calendar'
+demo: 'https://calendar-template.nuxt.dev'
+category: 'app'
+official: true
