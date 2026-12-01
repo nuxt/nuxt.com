@@ -69,7 +69,7 @@ pnpm build
 
 ### MCP Toolkit preview
 
-The toolkit dependency is pinned to [the 1.0 preview of #454](https://github.com/nuxt-modules/mcp-toolkit/pull/454) (`9cfbb1f`), which traces MCP messages for Vercel's MCP observability. Its matching Nitro runtime preview is pinned by the package itself. This branch tests that preview before switching to a published beta. The preview depends on its Nitro runtime by URL, so `pnpm-workspace.yaml` turns off `blockExoticSubdeps` on this branch; remove that setting with the pin.
+The toolkit dependency is pinned to [the 1.0 preview of #454](https://github.com/nuxt-modules/mcp-toolkit/pull/454) at `9cfbb1f`, which traces MCP messages for Vercel's MCP observability. Its matching Nitro runtime preview is pinned by the package itself. This branch tests that preview before switching to a published beta. The preview depends on its Nitro runtime by URL, so `pnpm-workspace.yaml` turns off `blockExoticSubdeps` on this branch; remove that setting with the pin.
 
 ```bash
 pnpm install --frozen-lockfile
