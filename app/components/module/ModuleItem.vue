@@ -229,6 +229,7 @@ const items = computed(() => [
                 target="_blank"
               >
                 <UIcon name="i-lucide-radio" class="size-4 shrink-0" />
+                <span class="sr-only">Updated </span>
                 <span class="text-sm font-medium whitespace-normal">
                   <ClientOnly>
                     {{ relativeDate }}
@@ -248,6 +249,7 @@ const items = computed(() => [
                 target="_blank"
               >
                 <UIcon name="i-lucide-package" class="size-4 shrink-0" />
+                <span class="sr-only">Created </span>
                 <span class="text-sm font-medium whitespace-normal">
                   <ClientOnly>
                     {{ relativeDate }}

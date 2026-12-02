@@ -363,7 +363,7 @@ const clearAllModules = () => {
               name="q"
               icon="i-lucide-search"
               placeholder="Search a module..."
-              aria-label="Search modules"
+              aria-label="Search a module"
               class="w-full"
               size="lg"
               autofocus
@@ -403,7 +403,7 @@ const clearAllModules = () => {
                 variant="outline"
                 @click="orderBy = selectedOrder.key === 'desc' ? 'asc' : 'desc'"
               >
-                <span class="sr-only">Sort by {{ selectedOrder.label }}</span>
+                <span class="sr-only">Change sort order, currently {{ selectedOrder.label }}</span>
               </UButton>
             </div>
           </div>
@@ -445,7 +445,7 @@ const clearAllModules = () => {
               size="lg"
               color="neutral"
               variant="outline"
-              :aria-label="`Sort by ${selectedOrder.label}`"
+              :aria-label="`Change sort order, currently ${selectedOrder.label}`"
               @click="orderBy = selectedOrder.key === 'desc' ? 'asc' : 'desc'"
             />
           </div>
