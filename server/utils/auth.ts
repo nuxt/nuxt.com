@@ -56,7 +56,8 @@ function mcpAdminOAuth() {
   const metadata = mcpAdmin.oauth?.metadata
   if (!metadata) throw new Error('The admin MCP server has no OAuth configuration.')
   const { resource, authorization_servers: [issuer], scopes_supported: scopes = [] } = metadata
-  return { resource, issuer: issuer!, scopes: [...scopes] }
+  // The server doesn't advertise `offline_access` (MCP spec); Better Auth lists it so clients can ask for refresh tokens.
+  return { resource, issuer: issuer!, scopes: ['offline_access', ...scopes] }
 }
 
 async function createAuth() {
