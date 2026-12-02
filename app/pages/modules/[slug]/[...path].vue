@@ -318,6 +318,7 @@ if (import.meta.server) {
             <UTooltip :text="`Health: ${moduleHealth.status} - ${moduleHealth.score}/100`">
               <NuxtLink
                 :to="`https://nuxt.care/?search=npm:${module.npm}`"
+                :aria-label="`${moduleHealth.score} out of 100 health score for ${module.npm}`"
                 class="flex items-center gap-1.5 rounded-sm outline-primary/25 focus-visible:outline-3"
                 target="_blank"
               >

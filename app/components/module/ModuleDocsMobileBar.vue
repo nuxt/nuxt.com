@@ -34,7 +34,7 @@ watch(() => route.path, () => {
         color="neutral"
         variant="link"
         size="xs"
-        aria-label="Open navigation"
+        aria-label="Open navigation menu"
         class="-m-4"
       />
       <template #body>
