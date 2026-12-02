@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { AnimatePresence, motion } from 'motion-v'
-import { MCP_OAUTH_SCOPES, MCP_OAUTH_SCOPE_TOOLS } from '#shared/utils/mcp-admin'
+import { MCP_OAUTH_SCOPES } from '#shared/utils/mcp-admin'
 import type { McpOAuthScope } from '#shared/utils/mcp-admin'
 
 // Better Auth's OAuth provider (`mcp()` in `server/utils/auth.ts`) sends people here with the client's
@@ -41,6 +41,9 @@ const { data: client, error } = await useFetch<{ client_name?: string, logo_uri?
   immediate: Boolean(clientId.value)
 })
 
+// The tools each scope unlocks, from the admin MCP itself. Admin only, like the consent below.
+const { data: scopeTools } = await useFetch<Record<string, string[]>>('/api/admin/mcp-scopes', { server: false })
+
 const errorMessage = computed(() => {
   const body = (error.value as { data?: { error_description?: string, message?: string } } | undefined)?.data
   return body?.error_description || body?.message || error.value?.message
@@ -69,7 +72,7 @@ const data = computed(() => {
     user: { username: user.value.username, avatar: user.value.avatar },
     // `offline_access` only lets the client renew its access, so it's explained in the footnote, not listed.
     scopes: requested.filter((scope): scope is McpOAuthScope => scope in MCP_OAUTH_SCOPES)
-      .map(scope => ({ scope, text: CAN[scope], tools: MCP_OAUTH_SCOPE_TOOLS[scope] })),
+      .map(scope => ({ scope, text: CAN[scope], tools: scopeTools.value?.[scope] ?? [] })),
     staysConnected: requested.includes('offline_access')
   }
 })

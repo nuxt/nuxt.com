@@ -29,7 +29,7 @@ const webVitals = (await import('../../server/mcp-admin/tools/crux-web-vitals'))
 const client = await createMcpTestClient(createMcpHandler({
   oauth: createMcpOAuth({
     resource: 'http://localhost/mcp/admin',
-    authorizationServers: ['http://localhost'],
+    issuer: 'http://localhost',
     verify: (_token, event) => {
       event.context.oauth = { sub: 'admin', scope: 'admin:analytics' }
       return true

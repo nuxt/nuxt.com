@@ -28,7 +28,7 @@ const listVotes = (await import('../../server/mcp-admin/tools/list-agent-votes')
 const handler = createMcpHandler({
   oauth: createMcpOAuth({
     resource: 'http://localhost/mcp/admin',
-    authorizationServers: ['http://localhost'],
+    issuer: 'http://localhost',
     verify: (token, event) => {
       event.context.oauth = { sub: 'admin', scope: token.replaceAll('+', ' ') }
       return true

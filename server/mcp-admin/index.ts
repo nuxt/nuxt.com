@@ -1,6 +1,5 @@
 import { defineMcpServer } from '@nuxtjs/mcp-toolkit/server'
 import { betterAuth } from '@nuxtjs/mcp-toolkit/oauth/better-auth'
-import { MCP_OAUTH_SCOPE_LIST, mcpAdminResource, mcpOAuthIssuer } from '../../shared/utils/mcp-admin'
 import { CURRENT_DOCS_VERSION } from '../../shared/utils/docs'
 
 export default defineMcpServer({
@@ -26,13 +25,10 @@ For recurring tasks, prefer the prompts (\`summarize-feedback\`, \`triage-proble
 
 Default to recent data (last 7-30 days) unless the user asks for a longer window. Always include direct links (path / chat id) so the team can drill down on the website.`,
   // People, and the Nuxi agent through Vercel Connect, sign in with GitHub through Better Auth's
-  // OAuth provider (`mcp()` in `server/utils/auth.ts`), which issues these tokens.
-  oauth: betterAuth({
-    resource: mcpAdminResource(),
-    issuer: mcpOAuthIssuer(),
-    jwks: `${mcpOAuthIssuer()}/api/auth/jwks`,
-    scopesSupported: ['offline_access', ...MCP_OAUTH_SCOPE_LIST]
-  }),
+  // OAuth provider (`mcp()` in `server/utils/auth.ts`), which issues these tokens. The resource is
+  // this server's route and the issuer the site origin, both resolved from the deployment, never the
+  // request; the advertised scopes are the ones the tools declare, plus `offline_access`.
+  oauth: betterAuth(),
   // The role is set at sign-in, and an admin can leave the team after approving a client.
   authorize: ({ sub }) => isMcpAdmin(sub)
 })
