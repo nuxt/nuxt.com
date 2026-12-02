@@ -63,7 +63,7 @@
     "@nuxt/ui": "^4.13.1",
     "@nuxthub/core": "^0.10.13",
     "@nuxtjs/html-validator": "^2.1.0",
-    "@nuxtjs/mcp-toolkit": "https://pkg.pr.new/@nuxtjs/mcp-toolkit@69f1df3",
+    "@nuxtjs/mcp-toolkit": "https://pkg.pr.new/@nuxtjs/mcp-toolkit@1715b8d",
     "@octokit/webhooks-methods": "^6.0.0",
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/instrumentation-undici": "^0.35.1",

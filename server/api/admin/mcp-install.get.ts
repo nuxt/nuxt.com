@@ -1,9 +1,12 @@
+import { mcpAdmin } from 'nitro-mcp-toolkit/servers'
+
 export default defineEventHandler(async (event) => {
   await requireAdminUserSession(event)
 
   // No credentials: MCP clients sign in with GitHub through the endpoint's OAuth flow.
   const name = 'nuxt-admin'
-  const url = mcpAdminResource()
+  const url = mcpAdmin.oauth?.metadata.resource
+  if (!url) throw createError({ statusCode: 500, statusMessage: 'The admin MCP server has no OAuth configuration.' })
   const json = { type: 'http' as const, url }
 
   const cursorConfig = Buffer.from(JSON.stringify(json)).toString('base64')

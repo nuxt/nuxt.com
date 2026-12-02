@@ -9,7 +9,7 @@ import { mcp } from '@better-auth/mcp'
 import { and, eq } from 'drizzle-orm'
 import type { RequestEvent } from 'nuxt/server'
 import { deriveSecret, sendRedirect as sendNuxtRedirect } from 'nuxt/server'
-import { MCP_OAUTH_SCOPE_LIST, mcpAdminResource, mcpOAuthIssuer } from '../../shared/utils/mcp-admin'
+import { mcpAdmin } from 'nitro-mcp-toolkit/servers'
 
 const LAST_SEEN_RESOLUTION_MS = 24 * 60 * 60 * 1000
 
@@ -48,8 +48,20 @@ const fetchClientMetadata: typeof fetchClientMetadataResource = async (input, in
   return new Response(JSON.stringify({ ...document, redirect_uris: redirectUris }), { status: 200, headers })
 }
 
+/**
+ * The resource, issuer and scopes the admin MCP advertises and checks tokens against
+ * (`server/mcp-admin/index.ts`), so its authorization server issues tokens for exactly those.
+ */
+function mcpAdminOAuth() {
+  const metadata = mcpAdmin.oauth?.metadata
+  if (!metadata) throw new Error('The admin MCP server has no OAuth configuration.')
+  const { resource, authorization_servers: [issuer], scopes_supported: scopes = [] } = metadata
+  return { resource, issuer: issuer!, scopes: [...scopes] }
+}
+
 async function createAuth() {
   const { oauth } = useRuntimeConfig()
+  const mcpOAuth = mcpAdminOAuth()
   const discord = nuxtersDiscord.config()
 
   return betterAuth({
@@ -126,17 +138,17 @@ async function createAuth() {
         disableSettingJwtHeader: true,
         // The site origin, not the per-request `baseURL`: tokens and discovery stay the same on every
         // host of a deployment, and the toolkit verifies them against it (`server/mcp-admin/index.ts`).
-        jwt: { issuer: mcpOAuthIssuer() },
+        jwt: { issuer: mcpOAuth.issuer },
         schema: { jwks: { modelName: 'authJwks' } }
       }),
       // The admin MCP's authorization server: people approve MCP clients on `/oauth/authorize` after
       // signing in with GitHub, and only admins can approve (see `hooks` below).
       mcp({
-        resource: mcpAdminResource(),
+        resource: mcpOAuth.resource,
         loginPage: '/login',
         consentPage: '/oauth/authorize',
-        // Better Auth only issues a refresh token when `offline_access` is granted.
-        scopes: ['offline_access', ...MCP_OAUTH_SCOPE_LIST],
+        // The tools' scopes plus `offline_access`, without which Better Auth issues no refresh token.
+        scopes: mcpOAuth.scopes,
         // Every token acts for a person who approved it.
         grantTypes: ['authorization_code', 'refresh_token'],
         // Short-lived, because revoking a client can't reach access tokens already issued.
@@ -145,7 +157,7 @@ async function createAuth() {
         allowDynamicClientRegistration: true,
         allowUnauthenticatedClientRegistration: true,
         clientRegistrationDefaultApplicationType: 'infer',
-        clientRegistrationDefaultScopes: ['offline_access', ...MCP_OAUTH_SCOPE_LIST],
+        clientRegistrationDefaultScopes: mcpOAuth.scopes,
         schema: {
           oauthClient: { modelName: 'authOauthClients' },
           oauthResource: { modelName: 'authOauthResources' },
