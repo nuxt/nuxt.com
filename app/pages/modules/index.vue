@@ -363,6 +363,7 @@ const clearAllModules = () => {
               name="q"
               icon="i-lucide-search"
               placeholder="Search a module..."
+              aria-label="Search modules"
               class="w-full"
               size="lg"
               autofocus
@@ -376,6 +377,7 @@ const clearAllModules = () => {
                   variant="link"
                   size="lg"
                   icon="i-lucide-x"
+                  aria-label="Clear search"
                   @click="q = ''"
                 />
                 <UKbd v-else value="/" class="hidden sm:flex" />
@@ -390,6 +392,7 @@ const clearAllModules = () => {
                 color="neutral"
                 class="w-auto"
                 variant="outline"
+                :aria-label="selectedSort ? `Sort modules by: ${selectedSort.label}` : 'Sort modules by'"
                 @update:model-value="sortBy = filterKey($event)"
               />
 
@@ -415,6 +418,7 @@ const clearAllModules = () => {
               class="flex-1"
               :ui="{ content: 'min-w-fit' }"
               placeholder="Select category"
+              :aria-label="selectedCategory ? `Filter by category: ${selectedCategory.label}` : 'Select category'"
               @update:model-value="category = filterKey($event)"
             />
             <UButton
@@ -433,6 +437,7 @@ const clearAllModules = () => {
               color="neutral"
               class="w-1/3"
               variant="outline"
+              :aria-label="selectedSort ? `Sort modules by: ${selectedSort.label}` : 'Sort modules by'"
               @update:model-value="sortBy = filterKey($event)"
             />
             <UButton
@@ -441,7 +446,9 @@ const clearAllModules = () => {
               color="neutral"
               variant="outline"
               @click="orderBy = selectedOrder.key === 'desc' ? 'asc' : 'desc'"
-            />
+            >
+              <span class="sr-only">Sort by {{ selectedOrder.label }}</span>
+            </UButton>
           </div>
         </div>
 
@@ -577,6 +584,7 @@ const clearAllModules = () => {
                           size="lg"
                           icon="i-custom-ai"
                           class="rounded-s-full"
+                          aria-label="Copy agent prompt to install & configure"
                           @click="copyAgentPrompt"
                         />
                       </UTooltip>
@@ -602,6 +610,7 @@ const clearAllModules = () => {
                         size="lg"
                         icon="i-lucide-x"
                         class="rounded-full"
+                        aria-label="Clear selection"
                         @click="clearAllModules"
                       />
                     </Motion>

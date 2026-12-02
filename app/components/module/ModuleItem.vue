@@ -237,6 +237,7 @@ const items = computed(() => [
                     </template>
                   </ClientOnly>
                 </span>
+                <span class="sr-only"> ({{ module.npm }} on GitHub)</span>
               </NuxtLink>
             </UTooltip>
 
@@ -255,6 +256,7 @@ const items = computed(() => [
                     </template>
                   </ClientOnly>
                 </span>
+                <span class="sr-only"> ({{ module.npm }} on GitHub)</span>
               </NuxtLink>
             </UTooltip>
           </div>
@@ -263,12 +265,13 @@ const items = computed(() => [
             <UTooltip v-if="showAddButton" :text="isAdded ? 'Remove module' : 'Add module'">
               <UButton
                 :icon="isAdded ? 'i-lucide-check' : 'i-lucide-plus'"
+                :aria-pressed="isAdded"
                 color="neutral"
                 size="xs"
                 variant="outline"
                 @click="toggleModule(module)"
               >
-                <span class="sr-only">{{ isAdded ? 'Remove module' : 'Add module' }}</span>
+                <span class="sr-only">{{ isAdded ? `Remove ${module.name} module` : `Add ${module.name} module` }}</span>
               </UButton>
             </UTooltip>
             <UTooltip text="Copy install command">

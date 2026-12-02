@@ -71,7 +71,7 @@ await fetchList()
                 <UColorModeAvatar
                   :light="agency.logo.light"
                   :dark="agency.logo.dark"
-                  :alt="agency.location.title"
+                  alt=""
                   size="lg"
                   class="rounded-none bg-transparent"
                 />

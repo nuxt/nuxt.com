@@ -198,7 +198,7 @@ useNuxtBirthday()
           <UInputCopy value="npm create nuxt@latest" label="npm create nuxt@latest" size="xl" />
         </div>
 
-        <UModal v-model:open="videoModalOpen" :ui="{ content: 'sm:max-w-4xl lg:max-w-5xl aspect-[16/9]' }">
+        <UModal v-model:open="videoModalOpen" title="Nuxt in 100 Seconds" :ui="{ content: 'sm:max-w-4xl lg:max-w-5xl aspect-[16/9]' }">
           <template #content>
             <div class="p-3 h-full">
               <iframe

@@ -34,14 +34,14 @@ const sinceFormat = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'nu
         <div class="flex items-center min-w-0" :class="featured ? 'gap-3' : 'gap-2'">
           <NuxtImg
             :src="sponsor.sponsorLogo"
-            :alt="`${sponsor.sponsorName} logo`"
+            alt=""
             loading="lazy"
             class="object-contain rounded-lg shrink-0"
             :class="featured ? 'h-14 max-w-[200px]' : 'h-10 max-w-[140px]'"
             :height="featured ? 56 : 40"
             :width="featured ? 56 : 40"
           />
-          <span class="font-semibold truncate" :class="featured ? 'text-2xl text-highlighted' : 'text-base hidden sm:block'">{{ sponsor.sponsorName }}</span>
+          <span class="font-semibold truncate" :class="featured ? 'text-2xl text-highlighted' : 'text-base sr-only sm:not-sr-only sm:block'">{{ sponsor.sponsorName }}</span>
         </div>
         <template v-if="featured">
           <p v-if="sponsor.sponsorDescription" class="hidden sm:block text-sm text-muted line-clamp-2 max-w-md">

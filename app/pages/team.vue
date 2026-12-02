@@ -101,7 +101,7 @@ const icons = {
                   variant="link"
                   :to="link.url"
                   :icon="icons[key] || icons.website"
-                  :alt="`Link to ${user.name}'s ${key} profile`"
+                  :aria-label="`${user.name} on ${key}`"
                   target="_blank"
                   size="sm"
                 />
@@ -109,7 +109,7 @@ const icons = {
                   :to="`https://github.com/${user.login}`"
                   color="neutral"
                   variant="link"
-                  :alt="`Link to ${user.name}'s GitHub profile`"
+                  :aria-label="`${user.name} on GitHub`"
                   :icon="icons.github"
                   target="_blank"
                 />
@@ -118,7 +118,7 @@ const icons = {
                   :to="user.websiteUrl"
                   color="neutral"
                   variant="link"
-                  :alt="`Link to ${user.name}'s personal website`"
+                  :aria-label="`${user.name}'s personal website`"
                   :icon="icons.website"
                   target="_blank"
                 />
@@ -131,6 +131,7 @@ const icons = {
                   variant="subtle"
                   icon="i-lucide-heart"
                   label="Sponsor"
+                  :aria-label="`Sponsor ${user.name}`"
                   :ui="{ leadingIcon: 'text-pink-500' }"
                 />
               </div>
