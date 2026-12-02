@@ -445,10 +445,9 @@ const clearAllModules = () => {
               size="lg"
               color="neutral"
               variant="outline"
+              :aria-label="`Sort by ${selectedOrder.label}`"
               @click="orderBy = selectedOrder.key === 'desc' ? 'asc' : 'desc'"
-            >
-              <span class="sr-only">Sort by {{ selectedOrder.label }}</span>
-            </UButton>
+            />
           </div>
         </div>
 

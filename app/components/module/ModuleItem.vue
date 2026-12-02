@@ -271,7 +271,7 @@ const items = computed(() => [
                 variant="outline"
                 @click="toggleModule(module)"
               >
-                <span class="sr-only">{{ isAdded ? `Remove ${module.name} module` : `Add ${module.name} module` }}</span>
+                <span class="sr-only">Add {{ module.name }} module</span>
               </UButton>
             </UTooltip>
             <UTooltip text="Copy install command">

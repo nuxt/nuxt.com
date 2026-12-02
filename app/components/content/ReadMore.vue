@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Comment } from 'vue'
 import { L10N_STRINGS } from '#shared/utils/l10n'
 
 defineOptions({ inheritAttrs: false })
@@ -34,6 +35,9 @@ function extractSlotText(nodes: unknown): string {
     return nodes.map(extractSlotText).join('')
   }
   if (nodes && typeof nodes === 'object' && 'children' in nodes) {
+    if ('type' in nodes && (nodes as { type?: unknown }).type === Comment) {
+      return ''
+    }
     const { children } = nodes as { children?: unknown }
     if (typeof children === 'string' || Array.isArray(children)) {
       return extractSlotText(children)
@@ -45,14 +49,14 @@ function extractSlotText(nodes: unknown): string {
   return ''
 }
 
-const ariaLabel = computed<string>(() => {
+function getAriaLabel(): string {
   const custom = slots.default ? extractSlotText(slots.default()).replace(/\s+/g, ' ').trim() : ''
   return custom || `${label.value.before}${computedTitle.value}${label.value.after}`
-})
+}
 </script>
 
 <template>
-  <ProseCallout icon="i-lucide-bookmark" :to="to" :aria-label="ariaLabel" v-bind="calloutAttrs">
+  <ProseCallout icon="i-lucide-bookmark" :to="to" :aria-label="getAriaLabel()" v-bind="calloutAttrs">
     <slot mdc-unwrap="p">
       {{ label.before }}<span class="font-bold" v-bind="titleAttrs" v-text="computedTitle" />{{ label.after }}
     </slot>

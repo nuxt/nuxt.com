@@ -41,7 +41,7 @@ const sinceFormat = new Intl.DateTimeFormat('en-US', { month: 'short', year: 'nu
             :height="featured ? 56 : 40"
             :width="featured ? 56 : 40"
           />
-          <span class="font-semibold truncate" :class="featured ? 'text-2xl text-highlighted' : 'text-base sr-only sm:not-sr-only sm:block'">{{ sponsor.sponsorName }}</span>
+          <span class="font-semibold truncate" :class="featured ? 'text-2xl text-highlighted' : 'text-base max-sm:sr-only'">{{ sponsor.sponsorName }}</span>
         </div>
         <template v-if="featured">
           <p v-if="sponsor.sponsorDescription" class="hidden sm:block text-sm text-muted line-clamp-2 max-w-md">
