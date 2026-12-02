@@ -444,7 +444,7 @@ useNuxtBirthday()
             class="h-full"
             variant="subtle"
             to="https://go.nuxt.com/github"
-            :aria-label="pageData.stats.community.title"
+            :aria-label="`${pageData.stats.community.title} on GitHub`"
           >
             <div class="flex flex-col items-center justify-around h-full">
               <span class="text-xl font-semibold">
@@ -463,7 +463,7 @@ useNuxtBirthday()
             class="flex-1"
             variant="subtle"
             to="https://go.nuxt.com/x"
-            :aria-label="`${pageData.stats.x} X followers`"
+            :aria-label="`${pageData.stats.x} followers on X`"
           >
             <div class="flex items-center gap-2">
               <div class="rounded-lg bg-default p-2 flex items-center justify-center border border-default">
@@ -482,7 +482,7 @@ useNuxtBirthday()
             class="flex-1"
             variant="subtle"
             to="https://go.nuxt.com/discord"
-            :aria-label="`${pageData.stats.discord} Discord members`"
+            :aria-label="`${pageData.stats.discord} members on Discord`"
           >
             <div class="flex items-center gap-2">
               <div class="rounded-lg bg-default p-2 flex items-center justify-center border border-default">
@@ -619,7 +619,7 @@ useNuxtBirthday()
           </template>
           <NuxtImg
             :src="getWebsiteScreenShotUrl(item)"
-            alt=""
+            :alt="item.name"
             width="646"
             height="363"
             sizes="587px sm:445px lg:646px"
