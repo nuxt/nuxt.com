@@ -1,6 +1,6 @@
 /**
  * What each admin MCP scope lets a client do, for the consent page. The tools declare the scopes
- * they need, and the server advertises them (`mcpAdmin.oauth.metadata` in `server/utils/auth.ts`).
+ * they need, and the server advertises them (`server/mcp-admin/index.ts`).
  */
 export const MCP_OAUTH_SCOPES = {
   'admin:analytics': 'Read docs feedback, agent usage and votes, Google Search Console and Core Web Vitals data',

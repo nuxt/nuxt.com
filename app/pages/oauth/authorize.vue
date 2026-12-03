@@ -1,10 +1,11 @@
 <script setup lang="ts">
 import { AnimatePresence, motion } from 'motion-v'
+import type { McpConsentRequest } from '@nuxtjs/mcp-toolkit/oauth/accounts'
 import { MCP_OAUTH_SCOPES } from '#shared/utils/mcp-admin'
 import type { McpOAuthScope } from '#shared/utils/mcp-admin'
 
-// Better Auth's OAuth provider (`mcp()` in `server/utils/auth.ts`) sends people here with the client's
-// signed authorization request in the query, once they are signed in.
+// The admin MCP (`accounts()` in `server/mcp-admin/index.ts`) sends people here with `?request=<id>`,
+// before or after they sign in, and only once `authorize` let a signed-in account through.
 definePageMeta({
   layout: false,
   colorMode: 'dark'
@@ -16,7 +17,7 @@ useSeoMeta({
 })
 
 const route = useRoute()
-const { user, ready } = useUserSession()
+const { user } = useUserSession()
 
 /** What each scope lets the client do, in plain words. */
 const CAN: Record<McpOAuthScope, string> = {
@@ -32,75 +33,62 @@ const CANNOT = [
   'Access your GitHub account'
 ]
 
-const request = computed(() => new URL(route.fullPath, 'http://localhost').searchParams)
-const clientId = computed(() => request.value.get('client_id'))
+const requestId = computed(() => typeof route.query.request === 'string' ? route.query.request : '')
 
-const { data: client, error } = await useFetch<{ client_name?: string, logo_uri?: string }>('/api/auth/oauth2/public-client', {
-  query: { client_id: clientId },
+const { data: consent, error } = await useFetch<McpConsentRequest>('/mcp/admin/oauth/consent', {
+  query: { request: requestId },
   server: false,
-  immediate: Boolean(clientId.value)
+  immediate: Boolean(requestId.value)
 })
 
-// The tools each scope unlocks, from the admin MCP itself. Admin only, like the consent below.
+// The tools each scope unlocks, from the admin MCP itself. Admin only, so empty before sign-in.
 const { data: scopeTools } = await useFetch<Record<string, string[]>>('/api/admin/mcp-scopes', { server: false })
 
-const errorMessage = computed(() => {
-  const body = (error.value as { data?: { error_description?: string, message?: string } } | undefined)?.data
-  return body?.error_description || body?.message || error.value?.message
-})
-
-// Without a session, Better Auth's `/login` resumes the request after GitHub sign-in.
-watch(ready, (isReady) => {
-  if (isReady && !user.value) navigateTo({ path: '/login', query: route.query })
-}, { immediate: true })
-
 const data = computed(() => {
-  if (!clientId.value || !request.value.get('sig')) return { status: 'error' as const, error: 'This authorization request is incomplete. Start again from your MCP client.' }
-  if (!ready.value || !user.value || !client.value) return null
-  if (user.value.role !== 'admin') return { status: 'error' as const, error: 'The admin MCP server is only available to Nuxt admins.' }
-  const redirect = new URL(request.value.get('redirect_uri')!)
-  const requested = (request.value.get('scope') ?? '').split(' ')
-  const name = client.value.client_name || 'This app'
+  if (!requestId.value || error.value) return { status: 'error' as const, error: 'This authorization request is invalid or expired. Start again from your MCP client.' }
+  if (!consent.value) return null
+  const name = consent.value.clientName
+  const account = consent.value.account
   return {
     status: 'consent' as const,
     client: {
       name,
-      logo: client.value.logo_uri,
+      // Set when the client is identified by a metadata document on that host, which vouches for its name.
+      host: consent.value.clientHost,
       initials: name.split(/\s+/).map(word => word[0]).join('').slice(0, 2).toUpperCase(),
-      redirectHost: redirect.host || redirect.protocol
+      redirectHost: consent.value.redirectHost,
+      localOnly: consent.value.localOnly
     },
-    user: { username: user.value.username, avatar: user.value.avatar },
-    // `offline_access` only lets the client renew its access, so it's explained in the footnote, not listed.
-    scopes: requested.filter((scope): scope is McpOAuthScope => scope in MCP_OAUTH_SCOPES)
-      .map(scope => ({ scope, text: CAN[scope], tools: scopeTools.value?.[scope] ?? [] })),
-    staysConnected: requested.includes('offline_access')
+    user: account && user.value?.id === account.sub
+      ? { username: user.value.username, avatar: user.value.avatar }
+      : account && { username: account.name, avatar: undefined },
+    scopes: consent.value.scopes.filter((scope): scope is McpOAuthScope => scope in MCP_OAUTH_SCOPES)
+      .map(scope => ({ scope, text: CAN[scope], tools: scopeTools.value?.[scope] ?? [] }))
   }
 })
 
 const openScope = ref<McpOAuthScope | null>(null)
 const submitting = ref<'approve' | 'deny' | null>(null)
 const approved = ref(false)
-const submitError = ref<string | null>(null)
 
+/** Posts the decision as a form, so the browser follows the redirect to the client or to GitHub sign-in. */
 async function decide(approve: boolean) {
+  const request = consent.value
+  if (!request) return
   submitting.value = approve ? 'approve' : 'deny'
-  submitError.value = null
-  try {
-    const { url } = await $fetch<{ url: string }>('/api/auth/oauth2/consent', {
-      method: 'POST',
-      body: { accept: approve, oauth_query: request.value.toString() }
-    })
-    if (approve) {
-      // Let the connection mark settle before leaving the page.
-      approved.value = true
-      await new Promise(resolve => setTimeout(resolve, 600))
-    }
-    window.location.href = url
-  } catch (err) {
-    const body = (err as { data?: { message?: string, error_description?: string } }).data
-    submitError.value = body?.error_description || body?.message || 'Could not complete the authorization.'
-    submitting.value = null
+  if (approve) {
+    // Let the connection mark settle before leaving the page.
+    approved.value = true
+    await new Promise(resolve => setTimeout(resolve, 600))
   }
+  const form = document.createElement('form')
+  form.method = 'POST'
+  form.action = request.form.action
+  for (const [name, value] of Object.entries({ request: request.form.request, csrf: request.form.csrf, action: approve ? 'approve' : 'deny' })) {
+    form.append(Object.assign(document.createElement('input'), { type: 'hidden', name, value }))
+  }
+  document.body.append(form)
+  form.submit()
 }
 
 const ease = [0.22, 1, 0.36, 1] as const
@@ -108,23 +96,13 @@ const ease = [0.22, 1, 0.36, 1] as const
 
 <template>
   <div class="min-h-dvh bg-default flex flex-col items-center justify-center px-5 py-12 antialiased">
-    <div v-if="error || data?.status === 'error'" class="w-full max-w-sm flex flex-col gap-3 text-center">
+    <div v-if="data?.status === 'error'" class="w-full max-w-sm flex flex-col gap-3 text-center">
       <h1 class="text-lg font-semibold text-highlighted">
-        {{ error ? 'Something went wrong' : 'Cannot authorize this app' }}
+        Cannot authorize this app
       </h1>
       <p class="text-sm/6 text-muted">
-        {{ error ? errorMessage : data?.status === 'error' && data.error }}
+        {{ data.error }}
       </p>
-      <UButton
-        v-if="!error && clientId && user"
-        label="Return to the app"
-        color="neutral"
-        variant="outline"
-        block
-        class="mt-3"
-        :loading="submitting === 'deny'"
-        @click="decide(false)"
-      />
     </div>
 
     <motion.div
@@ -136,7 +114,7 @@ const ease = [0.22, 1, 0.36, 1] as const
     >
       <div class="flex flex-col items-center text-center md:items-start md:text-left md:col-start-1 md:row-start-1">
         <div class="flex items-center" aria-hidden="true">
-          <UAvatar :src="data.client.logo" :text="data.client.initials" size="xl" class="rounded-xl ring ring-default bg-elevated" />
+          <UAvatar :text="data.client.initials" size="xl" class="rounded-xl ring ring-default bg-elevated" />
           <div class="relative w-16 h-px mx-1 bg-accented overflow-hidden">
             <span v-if="!approved" class="connector-pulse absolute inset-y-0 w-6 bg-linear-to-r from-transparent via-primary to-transparent" />
             <motion.span
@@ -168,9 +146,15 @@ const ease = [0.22, 1, 0.36, 1] as const
         <h1 class="mt-6 text-xl md:text-2xl font-semibold text-highlighted text-balance tracking-[-0.01em]">
           {{ data.client.name }} wants to access the Nuxt admin MCP
         </h1>
-        <p class="mt-2 flex items-center gap-1.5 text-sm text-muted">
+        <p v-if="data.user" class="mt-2 flex items-center gap-1.5 text-sm text-muted">
           <UAvatar :src="data.user.avatar" :alt="data.user.username" size="3xs" />
           as <span class="text-highlighted font-medium">@{{ data.user.username }}</span>
+        </p>
+        <p v-else class="mt-2 text-sm text-muted">
+          You'll sign in with GitHub next.
+        </p>
+        <p class="mt-1 text-xs text-dimmed">
+          {{ data.client.host ? `Published by ${data.client.host}` : 'Registered itself: its name is not verified' }}
         </p>
       </div>
 
@@ -236,12 +220,12 @@ const ease = [0.22, 1, 0.36, 1] as const
         </div>
 
         <UAlert
-          v-if="submitError"
+          v-if="data.client.localOnly"
           class="mt-4"
-          color="error"
+          color="warning"
           variant="subtle"
           icon="i-lucide-triangle-alert"
-          :title="submitError"
+          title="This app only receives sign-ins on this computer, and any program running on it can use its name. Allow it only if you started this sign-in yourself."
         />
       </div>
 
@@ -273,7 +257,7 @@ const ease = [0.22, 1, 0.36, 1] as const
 
         <p class="mt-5 text-xs/5 text-dimmed text-center text-pretty md:order-first md:mt-0 md:mb-5 md:text-left">
           You'll return to <span class="font-mono text-muted">{{ data.client.redirectHost }}</span>.
-          {{ data.staysConnected ? 'It stays connected while you use it, until 30 days without use or until you leave the Nuxt admins.' : 'Access ends when you leave the Nuxt admins.' }}
+          It stays connected while you use it, until 30 days without use or until you leave the Nuxt admins.
         </p>
       </div>
     </motion.div>

@@ -36,9 +36,6 @@
   },
   "dependencies": {
     "@ai-sdk/mcp": "^2.0.106",
-    "@better-auth/cimd": "1.7.28",
-    "@better-auth/mcp": "1.7.28",
-    "@better-auth/oauth-provider": "1.7.28",
     "@chat-adapter/discord": "^4.45.0",
     "@chat-adapter/state-memory": "^4.45.0",
     "@chat-adapter/state-redis": "^4.45.0",
@@ -63,7 +60,7 @@
     "@nuxt/ui": "^4.13.1",
     "@nuxthub/core": "^0.10.13",
     "@nuxtjs/html-validator": "^2.1.0",
-    "@nuxtjs/mcp-toolkit": "https://pkg.pr.new/@nuxtjs/mcp-toolkit@6d72930",
+    "@nuxtjs/mcp-toolkit": "https://pkg.pr.new/@nuxtjs/mcp-toolkit@6226a45",
     "@octokit/webhooks-methods": "^6.0.0",
     "@opentelemetry/api": "^1.10.0",
     "@opentelemetry/instrumentation-undici": "^0.35.1",
