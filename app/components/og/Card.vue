@@ -27,7 +27,7 @@ defineProps<{
         <span v-if="version" class="w-[4px] h-[4px] mx-[12px] rounded-full bg-neutral-600" />
         <span v-if="version" class="text-neutral-400">{{ version }}</span>
       </div>
-      <h1 class="m-0 w-[1000px] text-[64px] font-medium leading-[1.05] tracking-[-0.03em] text-white line-clamp-2" style="font-family: Outfit; text-wrap: balance">
+      <h1 class="m-0 w-[1000px] text-[64px] font-medium leading-[1.2] tracking-[-0.03em] text-white line-clamp-2" style="font-family: Outfit; text-wrap: balance">
         {{ title }}
       </h1>
       <p v-if="description" class="m-0 mt-4 w-[880px] text-[22px] leading-[1.45] text-neutral-400 line-clamp-2">
