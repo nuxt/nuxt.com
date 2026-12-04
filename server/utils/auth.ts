@@ -81,8 +81,10 @@ async function createAuth() {
         }
       })
     },
-    // The site has no other way to sign in, and accounts are only deleted through `/api/account`.
-    disabledPaths: ['/update-user', '/change-email', '/delete-user', '/sign-in/email', '/sign-up/email'],
+    disabledPaths: [
+      // The site has no other way to sign in, and accounts are only deleted through `/api/account`.
+      '/update-user', '/change-email', '/delete-user', '/sign-in/email', '/sign-up/email'
+    ],
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
         if (ctx.path === '/sign-in/social' && (ctx.body as { provider?: string } | undefined)?.provider !== 'github') {
@@ -106,6 +108,16 @@ async function createAuth() {
       }
     }
   })
+}
+
+async function isAdmin(user: { role?: string, username?: string }) {
+  return user.role === 'admin' && typeof user.username === 'string' && await isAuthorizedAdmin(user.username)
+}
+
+/** Whether the user behind an admin MCP access token (`sub`) is still an admin. */
+export async function isMcpAdmin(userId: string) {
+  const [user] = await db.select({ role: schema.users.role, username: schema.users.username }).from(schema.users).where(eq(schema.users.id, userId)).limit(1)
+  return !!user && await isAdmin(user)
 }
 
 async function roleFor(username: unknown): Promise<AuthUser['role']> {

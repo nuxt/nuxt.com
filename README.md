@@ -64,8 +64,27 @@ To regenerate the image, delete the generated one in `public/assets/templates`.
 Build the application for production:
 
 ```bash
-pnpm generate
+pnpm build
 ```
+
+### MCP Toolkit preview
+
+The toolkit dependency is pinned to [the 1.0 preview of #454](https://github.com/nuxt-modules/mcp-toolkit/pull/454) at `9cfbb1f`, which traces MCP messages for Vercel's MCP observability. Its matching Nitro runtime preview is pinned by the package itself. This branch tests that preview before switching to a published beta. The preview depends on its Nitro runtime by URL, so `pnpm-workspace.yaml` turns off `blockExoticSubdeps` on this branch; remove that setting with the pin.
+
+```bash
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+The public server card at `/.well-known/mcp/server-card.json` contains only the public catalog. Admin tools and prompts live separately in `server/mcp-admin` and are discovered by the `admin` server configured in `nuxt.config.ts`. Each server keeps its metadata and instructions in its own `index.ts`. The admin index also defines authentication.
+
+### Admin MCP OAuth
+
+People connect to `/mcp/admin` with their GitHub login. The endpoint is its own authorization server (`accounts()` in `server/mcp-admin/index.ts`): it reads the Better Auth session and issues tokens that only work on `/mcp/admin`. An MCP client discovers it from the `401` challenge, registers itself or uses an HTTPS client ID metadata document (CIMD), and opens `/mcp/admin/oauth/authorize`. Signed in, a non-admin is refused there; otherwise you approve the client on `/oauth/authorize`, and signed out you approve first and then go through `/login`. The client exchanges the code with PKCE and gets a 10-minute access token and a refresh token. A grant ends after 30 days without a refresh. Every request re-checks that you're still an admin, which is also how access is taken away: nothing is stored, so there is no consent list to revoke.
+
+Tools and prompts declare `scopes`: `admin:chats` for chat transcripts and votes, `admin:templates` for template checks, `admin:analytics` for everything else. Clients, codes and tokens are encrypted with a key the toolkit derives from `NUXT_APP_SECRET`, so changing that secret signs every MCP client out. A CIMD client may authenticate with `private_key_jwt`. The Nuxi agent signs in that way through Vercel Connect, always against `https://nuxt.com/mcp/admin` (also from local dev, with a Vercel OIDC token from `vercel env pull`): the `nuxt.com/nuxi` connector is created on first use, and an admin installs it once from the Connect dashboard and approves it on nuxt.com's consent page; the grant then follows that admin's access. Locally, run `pnpm dev` and connect a client to `http://localhost:3000/mcp/admin`; set `NUXT_ADMIN_GITHUB_LOGINS` to your login.
+
+Public tools and resources use native Nitro cached functions with their existing 10-minute, 30-minute or 1-hour lifetimes. Cache keys include the request origin and parsed arguments. No MCP client credentials are needed for the public endpoint.
 
 ### Running Evals for the MCP Server
 
