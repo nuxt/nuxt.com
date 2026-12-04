@@ -2,16 +2,19 @@ import { createError } from 'h3'
 import { describe, expect, it, vi } from 'vitest'
 
 /** A few of the site's redirect rules, as Nitro's matcher returns them. */
-const RULES: Record<string, { to: string, _redirectStripBase?: string }> = {
+const RULES: Record<string, { to: string, _redirectStripBase?: string, base?: string }> = {
   '/docs': { to: '/docs/getting-started/introduction' },
   '/docs/4.x': { to: '/docs/4.x/getting-started/introduction' },
-  '/docs/4.x/examples/hello-world': { to: '/docs/examples/**', _redirectStripBase: '/docs/4.x/examples' }
+  // Nitro v2
+  '/docs/4.x/examples/hello-world': { to: '/docs/examples/**', _redirectStripBase: '/docs/4.x/examples' },
+  // Nitro v3
+  '/docs/3.x/examples/hello-world': { to: '/docs/examples/**', base: '/docs/3.x/examples' }
 }
 
 vi.stubGlobal('createError', createError)
 vi.stubGlobal('defineEventHandler', <T>(handler: T) => handler)
 vi.stubGlobal('sendRedirect', (_event: unknown, location: string, status: number) => ({ location, status }))
-vi.stubGlobal('getRouteRules', (event: { path: string }) => ({ redirect: RULES[event.path] }))
+vi.mock('nuxt/server', () => ({ matchRouteRules: (path: string) => ({ redirect: RULES[path] }) }))
 
 type Middleware = (event: { path: string }) => unknown
 const middleware = (await import('../../server/middleware/l10n')).default as unknown as Middleware
@@ -31,6 +34,7 @@ describe('l10n middleware', () => {
 
   it('should follow wildcard redirect rules to the English page', () => {
     expect(middleware({ path: '/fr/docs/4.x/examples/hello-world' })).toEqual({ location: '/docs/examples/hello-world', status: 302 })
+    expect(middleware({ path: '/fr/docs/3.x/examples/hello-world' })).toEqual({ location: '/docs/examples/hello-world', status: 302 })
   })
 
   it('should send agents, raw markdown and the rest of the site to English', () => {

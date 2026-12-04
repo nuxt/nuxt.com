@@ -270,12 +270,12 @@ export default defineNuxtConfig({
     '/mcp/badge.svg': { headers: { 'content-security-policy': 'default-src \'none\'; style-src \'unsafe-inline\'; sandbox' } },
     // Main navigation
     '/api/navigation/**': { isr: CONTENT_ISR },
-    '/api/l10n/*/navigation/**': { isr: CONTENT_ISR },
+    '/api/l10n/:locale/navigation/**': { isr: CONTENT_ISR },
     // `sha` fetches a page past the cache once the editor sees a save served.
-    '/api/l10n/*/get/**': { isr: { expiration: CONTENT_ISR, allowQuery: ['sha'] } },
+    '/api/l10n/:locale/get/**': { isr: { expiration: CONTENT_ISR, allowQuery: ['sha'] } },
     '/api/l10n/indexable': { isr: CONTENT_ISR },
     '/api/content/blob/**': { isr: true },
-    '/api/content/pull/*/*/blob/**': { isr: true },
+    '/api/content/pull/:repo/:number/blob/**': { isr: true },
     '/pull/**': { isr: CONTENT_ISR, robots: 'noindex, nofollow' },
     // Redirects
     '/docs': { redirect: '/docs/getting-started/introduction', prerender: false },
@@ -621,6 +621,9 @@ export default defineNuxtConfig({
     // Bundle the HTML tokenizer so unused parser code and package files are omitted.
     // Entries match by prefix, so `parse5` also covers `parse5-sax-parser`.
     externals: { inline: ['parse5', 'entities'] },
+    // Nitro v3 bundles every dependency, but the Vercel runtime cache driver (`hub.kv`) loads
+    // `@vercel/functions` with `createRequire` at runtime, so ship it in `node_modules`.
+    traceDeps: ['@vercel/functions'],
     experimental: {
       // `pnpm nuxters:sync` (server/tasks/nuxters/sync.ts)
       tasks: true
@@ -692,6 +695,21 @@ export default defineNuxtConfig({
           }
         }
       }
+    },
+    // TODO: remove once `@workflow/nitro` fixes its `require` banner on Nitro v3.
+    // The banner reads `typeof require` at the top of every server chunk, which throws
+    // "Cannot access 'require' before initialization" in a chunk that declares its own
+    // `const require` (Nitro v3 bundles `@vercel/otel`, which does). Reading
+    // `globalThis.require` skips that binding. Registered on `nitro:init` to run after
+    // the workflow module's own `rollup:before` hook.
+    'nitro:init': (nitro) => {
+      nitro.hooks.hook('rollup:before', (_nitro, config) => {
+        for (const output of [config.output].flat()) {
+          if (typeof output?.banner === 'string') {
+            output.banner = output.banner.replace('typeof require ', 'typeof globalThis.require ')
+          }
+        }
+      })
     }
   },
   agentDiscovery: {
