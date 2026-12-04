@@ -1,7 +1,7 @@
 ---
 title: Modelence
 description: 'Deploy your Nuxt Application to Modelence.'
-logoSrc: '/assets/integrations/modelence.svg'
+logoIcon: 'i-custom-modelence'
 category: Hosting
 nitroPreset: 'node-server'
 website: 'https://modelence.com/'
