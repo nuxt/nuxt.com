@@ -27,7 +27,7 @@ Nuxt supports deploying on [Modelence](https://modelence.com/) with minimal conf
     }
     ```
 
-    If you use pnpm or Yarn, replace `npm ci` with `corepack enable && pnpm install --frozen-lockfile` or `yarn install --frozen-lockfile`, and `npm run build` with `pnpm build` or `yarn build`.
+    If you use pnpm or Yarn, replace `npm ci` with `corepack enable && pnpm install --frozen-lockfile` or `corepack enable && yarn install --frozen-lockfile`, and `npm run build` with `pnpm build` or `yarn build`.
 
 2. From your project's root directory, run the deploy command. It opens the browser, where you sign in and pick or create the application, then it uploads your project and follows the build until the app is live.
 
