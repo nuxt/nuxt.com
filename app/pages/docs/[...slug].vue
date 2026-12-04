@@ -275,9 +275,10 @@ if (import.meta.server) {
   })
 
   defineOgImage('Docs.takumi', {
-    headline: breadcrumb.value.length ? breadcrumb.value.map(link => link.label).join(' > ') : '',
+    headline: breadcrumb.value[0]?.label,
     title,
-    description
+    description,
+    version: `v${docsVersion.value}`
   })
 }
 
