@@ -59,6 +59,37 @@ const icons = {
   bluesky: 'i-simple-icons-bluesky',
   github: 'i-simple-icons-github'
 }
+
+const socialLabels: Record<string, string> = {
+  twitter: 'X',
+  twitch: 'Twitch',
+  youtube: 'YouTube',
+  instagram: 'Instagram',
+  linkedin: 'LinkedIn',
+  mastodon: 'Mastodon',
+  bluesky: 'Bluesky',
+  github: 'GitHub',
+  npm: 'npm',
+  facebook: 'Facebook',
+  reddit: 'Reddit',
+  threads: 'Threads'
+}
+
+function getSocialLabel(name: string, key: string | number, url: string) {
+  const provider = socialLabels[key]
+  if (provider) {
+    return `${name} on ${provider}`
+  }
+  try {
+    const hostname = new URL(url).hostname.replace(/^www\./, '')
+    if (hostname) {
+      return `${name} on ${hostname}`
+    }
+  } catch {
+    // ignore invalid URL
+  }
+  return `${name}'s website`
+}
 </script>
 
 <template>
@@ -101,7 +132,7 @@ const icons = {
                   variant="link"
                   :to="link.url"
                   :icon="icons[key] || icons.website"
-                  :aria-label="`${user.name} on ${key}`"
+                  :aria-label="getSocialLabel(user.name, key, link.url)"
                   target="_blank"
                   size="sm"
                 />

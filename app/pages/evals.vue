@@ -272,7 +272,7 @@ const columns: TableColumn<ModelRow>[] = [
       'icon': 'i-lucide-chevron-right',
       'square': true,
       'size': 'sm',
-      'aria-label': `${row.getIsExpanded() ? 'Collapse' : 'Expand'} ${row.original.model} details`,
+      'aria-label': `Toggle ${row.original.model} details`,
       'aria-expanded': row.getIsExpanded(),
       'ui': {
         leadingIcon: ['transition-transform', row.getIsExpanded() ? 'duration-200 rotate-90' : '']
