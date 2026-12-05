@@ -312,7 +312,7 @@ const noRightAside = computed(() => route.path.includes('/examples/'))
           color="neutral"
           variant="link"
           size="xs"
-          aria-label="Open navigation"
+          aria-label="Open navigation menu"
           class="-m-4"
         />
         <template #body>
@@ -328,13 +328,15 @@ const noRightAside = computed(() => route.path.includes('/examples/'))
       <UDrawer
         v-if="!noRightAside"
         v-model:open="onThisPageDrawerOpen"
+        title="On this page"
         direction="right"
         :handle="false"
         side="right"
         inset
         no-body-styles
         :ui="{
-          content: 'w-full max-w-2/3'
+          content: 'w-full max-w-2/3',
+          header: 'sr-only'
         }"
         @update:open="refreshHeading"
       >

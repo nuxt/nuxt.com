@@ -50,7 +50,7 @@ function copyValue() {
             '!text-primary cursor-default': copied,
             'cursor-copy': !copied
           }"
-          aria-label="copy button"
+          :aria-label="copied ? 'Copied to clipboard' : 'Copy to clipboard'"
           @click="copyValue"
         />
       </template>

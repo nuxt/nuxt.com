@@ -59,6 +59,37 @@ const icons = {
   bluesky: 'i-simple-icons-bluesky',
   github: 'i-simple-icons-github'
 }
+
+const socialLabels: Record<string, string> = {
+  twitter: 'X',
+  twitch: 'Twitch',
+  youtube: 'YouTube',
+  instagram: 'Instagram',
+  linkedin: 'LinkedIn',
+  mastodon: 'Mastodon',
+  bluesky: 'Bluesky',
+  npm: 'npm',
+  facebook: 'Facebook',
+  reddit: 'Reddit',
+  threads: 'Threads',
+  hometown: 'Hometown'
+}
+
+function getSocialLabel(name: string, key: string | number, url: string) {
+  const provider = socialLabels[key]
+  if (provider) {
+    return `${name} on ${provider}`
+  }
+  try {
+    const hostname = new URL(url).hostname.replace(/^www\./, '')
+    if (hostname) {
+      return `${name} on ${hostname}`
+    }
+  } catch {
+    // ignore invalid URL
+  }
+  return `${name}'s website`
+}
 </script>
 
 <template>
@@ -90,7 +121,14 @@ const icons = {
               variant="subtle"
             >
               <template #leading>
-                <UAvatar provider="ipx" :src="`https://ipx.nuxt.com/f_auto,s_80x80/gh_avatar/${user.login}`" :srcset="`https://ipx.nuxt.com/f_auto,s_160x160/gh_avatar/${user.login} 2x`" size="3xl" class="mx-auto" />
+                <UAvatar
+                  provider="ipx"
+                  :src="`https://ipx.nuxt.com/f_auto,s_80x80/gh_avatar/${user.login}`"
+                  :srcset="`https://ipx.nuxt.com/f_auto,s_160x160/gh_avatar/${user.login} 2x`"
+                  alt=""
+                  size="3xl"
+                  class="mx-auto"
+                />
               </template>
 
               <div class="flex items-center justify-center gap-1">
@@ -101,7 +139,7 @@ const icons = {
                   variant="link"
                   :to="link.url"
                   :icon="icons[key] || icons.website"
-                  :alt="`Link to ${user.name}'s ${key} profile`"
+                  :aria-label="getSocialLabel(user.name, key, link.url)"
                   target="_blank"
                   size="sm"
                 />
@@ -109,7 +147,7 @@ const icons = {
                   :to="`https://github.com/${user.login}`"
                   color="neutral"
                   variant="link"
-                  :alt="`Link to ${user.name}'s GitHub profile`"
+                  :aria-label="`${user.name} on GitHub`"
                   :icon="icons.github"
                   target="_blank"
                 />
@@ -118,7 +156,7 @@ const icons = {
                   :to="user.websiteUrl"
                   color="neutral"
                   variant="link"
-                  :alt="`Link to ${user.name}'s personal website`"
+                  :aria-label="`${user.name}'s personal website`"
                   :icon="icons.website"
                   target="_blank"
                 />
@@ -131,6 +169,7 @@ const icons = {
                   variant="subtle"
                   icon="i-lucide-heart"
                   label="Sponsor"
+                  :aria-label="`Sponsor ${user.name}`"
                   :ui="{ leadingIcon: 'text-pink-500' }"
                 />
               </div>

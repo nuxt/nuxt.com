@@ -149,7 +149,7 @@ const items = computed(() => [
         <UAvatar
           :src="moduleImage(module.icon)"
           :icon="moduleIcon(module.category)"
-          :alt="module.name"
+          alt=""
           size="md"
           class="rounded-md bg-transparent"
         />
@@ -186,6 +186,7 @@ const items = computed(() => [
               <NuxtLink
                 class="flex items-center gap-1 rounded-sm hover:text-highlighted outline-primary/25 focus-visible:outline-3"
                 :to="`https://npmx.dev/package-stats/${module.npm}/v/${module.stats.version}?granularity=monthly`"
+                :aria-label="`${formatNumber(module.stats.downloads)} monthly npm downloads for ${module.npm}`"
                 target="_blank"
               >
                 <UIcon name="i-lucide-circle-arrow-down" class="size-4 shrink-0" />
@@ -197,6 +198,7 @@ const items = computed(() => [
               <NuxtLink
                 class="flex items-center gap-1 rounded-sm hover:text-highlighted outline-primary/25 focus-visible:outline-3"
                 :to="`https://github.com/${module.repo}`"
+                :aria-label="`${formatNumber(module.stats.stars || 0)} GitHub stars for ${module.npm}`"
                 target="_blank"
               >
                 <UIcon name="i-lucide-star" class="size-4 shrink-0" />
@@ -208,6 +210,7 @@ const items = computed(() => [
               <UTooltip :text="`Health: ${module.health.status} - ${module.health.score}/100`">
                 <NuxtLink
                   :to="`https://nuxt.care/?search=npm:${module.npm}`"
+                  :aria-label="`${module.health.score} out of 100 health score for ${module.npm}`"
                   class="flex items-center gap-1 rounded-sm hover:text-highlighted outline-primary/25 focus-visible:outline-3"
                   target="_blank"
                 >
@@ -226,6 +229,7 @@ const items = computed(() => [
                 target="_blank"
               >
                 <UIcon name="i-lucide-radio" class="size-4 shrink-0" />
+                <span class="sr-only">Updated </span>
                 <span class="text-sm font-medium whitespace-normal">
                   <ClientOnly>
                     {{ relativeDate }}
@@ -234,6 +238,7 @@ const items = computed(() => [
                     </template>
                   </ClientOnly>
                 </span>
+                <span class="sr-only"> ({{ module.npm }} on GitHub)</span>
               </NuxtLink>
             </UTooltip>
 
@@ -244,6 +249,7 @@ const items = computed(() => [
                 target="_blank"
               >
                 <UIcon name="i-lucide-package" class="size-4 shrink-0" />
+                <span class="sr-only">Created </span>
                 <span class="text-sm font-medium whitespace-normal">
                   <ClientOnly>
                     {{ relativeDate }}
@@ -252,6 +258,7 @@ const items = computed(() => [
                     </template>
                   </ClientOnly>
                 </span>
+                <span class="sr-only"> ({{ module.npm }} on GitHub)</span>
               </NuxtLink>
             </UTooltip>
           </div>
@@ -260,12 +267,13 @@ const items = computed(() => [
             <UTooltip v-if="showAddButton" :text="isAdded ? 'Remove module' : 'Add module'">
               <UButton
                 :icon="isAdded ? 'i-lucide-check' : 'i-lucide-plus'"
+                :aria-pressed="isAdded"
                 color="neutral"
                 size="xs"
                 variant="outline"
                 @click="toggleModule(module)"
               >
-                <span class="sr-only">{{ isAdded ? 'Remove module' : 'Add module' }}</span>
+                <span class="sr-only">Add {{ module.name }} module</span>
               </UButton>
             </UTooltip>
             <UTooltip text="Copy install command">

@@ -195,7 +195,7 @@ useNuxtBirthday()
           <UInputCopy value="npm create nuxt@latest" label="npm create nuxt@latest" size="xl" />
         </div>
 
-        <UModal v-model:open="videoModalOpen" :ui="{ content: 'sm:max-w-4xl lg:max-w-5xl aspect-[16/9]' }">
+        <UModal v-model:open="videoModalOpen" title="Nuxt in 100 Seconds" :ui="{ content: 'sm:max-w-4xl lg:max-w-5xl aspect-[16/9]' }">
           <template #content>
             <div class="p-3 h-full">
               <iframe
@@ -393,7 +393,12 @@ useNuxtBirthday()
     >
       <div class="flex flex-col md:flex-row gap-4">
         <div class="md:w-1/4 flex flex-col gap-4">
-          <UPageCard class="flex-1" variant="subtle" :to="`https://npmx.dev/package-stats/nuxt/v/${stats.version}?granularity=monthly`">
+          <UPageCard
+            class="flex-1"
+            variant="subtle"
+            :to="`https://npmx.dev/package-stats/nuxt/v/${stats.version}?granularity=monthly`"
+            :aria-label="`${formatNumber(stats.monthlyDownloads)} monthly downloads on npm`"
+          >
             <div class="flex items-center gap-3">
               <div class="rounded-lg bg-default p-2 flex items-center justify-center border border-default">
                 <UIcon name="i-simple-icons-npm" class="text-red-500 size-6" />
@@ -409,7 +414,12 @@ useNuxtBirthday()
             </div>
           </UPageCard>
 
-          <UPageCard class="flex-1" variant="subtle" to="https://go.nuxt.com/github">
+          <UPageCard
+            class="flex-1"
+            variant="subtle"
+            to="https://go.nuxt.com/github"
+            :aria-label="`${formatNumber(stats.stars)} GitHub stars`"
+          >
             <div class="flex items-center gap-2">
               <div class="rounded-lg bg-default p-2 flex items-center justify-center border border-default">
                 <UIcon name="i-simple-icons-github" class="size-6" />
@@ -427,7 +437,12 @@ useNuxtBirthday()
         </div>
 
         <div class="md:w-1/2">
-          <UPageCard class="h-full" variant="subtle" to="https://go.nuxt.com/github">
+          <UPageCard
+            class="h-full"
+            variant="subtle"
+            to="https://go.nuxt.com/github"
+            :aria-label="`${pageData.stats.community.title} on GitHub`"
+          >
             <div class="flex flex-col items-center justify-around h-full">
               <span class="text-xl font-semibold">
                 {{ pageData.stats.community.title }}
@@ -441,7 +456,12 @@ useNuxtBirthday()
         </div>
 
         <div class="md:w-1/4 flex flex-col gap-4">
-          <UPageCard class="flex-1" variant="subtle" to="https://go.nuxt.com/x">
+          <UPageCard
+            class="flex-1"
+            variant="subtle"
+            to="https://go.nuxt.com/x"
+            :aria-label="`${pageData.stats.x} followers on X`"
+          >
             <div class="flex items-center gap-2">
               <div class="rounded-lg bg-default p-2 flex items-center justify-center border border-default">
                 <UIcon name="i-simple-icons-x" class="size-6" />
@@ -455,7 +475,12 @@ useNuxtBirthday()
             </div>
           </UPageCard>
 
-          <UPageCard class="flex-1" variant="subtle" to="https://go.nuxt.com/discord">
+          <UPageCard
+            class="flex-1"
+            variant="subtle"
+            to="https://go.nuxt.com/discord"
+            :aria-label="`${pageData.stats.discord} members on Discord`"
+          >
             <div class="flex items-center gap-2">
               <div class="rounded-lg bg-default p-2 flex items-center justify-center border border-default">
                 <UIcon name="i-simple-icons-discord" class="text-indigo-400 size-6" />

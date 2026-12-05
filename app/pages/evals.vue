@@ -272,7 +272,8 @@ const columns: TableColumn<ModelRow>[] = [
       'icon': 'i-lucide-chevron-right',
       'square': true,
       'size': 'sm',
-      'aria-label': 'Expand',
+      'aria-label': `Toggle ${row.original.model} details`,
+      'aria-expanded': row.getIsExpanded(),
       'ui': {
         leadingIcon: ['transition-transform', row.getIsExpanded() ? 'duration-200 rotate-90' : '']
       },
@@ -453,6 +454,7 @@ const tableMeta = {
               :items="categories"
               multiple
               placeholder="All Categories"
+              :aria-label="selectedCategories.length ? `Filter by category: ${selectedCategories.join(', ')}` : 'Filter by category: All Categories'"
               color="neutral"
               variant="subtle"
               size="md"
@@ -468,6 +470,7 @@ const tableMeta = {
               :items="agents"
               multiple
               placeholder="All Agents"
+              :aria-label="selectedAgents.length ? `Filter by agent: ${selectedAgents.join(', ')}` : 'Filter by agent: All Agents'"
               color="neutral"
               variant="subtle"
               size="md"

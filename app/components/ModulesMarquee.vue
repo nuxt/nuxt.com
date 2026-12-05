@@ -44,7 +44,7 @@ watch(() => props.modules, (newVal?: Module[]) => {
 </script>
 
 <template>
-  <div class="absolute isolate inset-0 overflow-hidden">
+  <div class="absolute isolate inset-0 overflow-hidden" aria-hidden="true">
     <!-- reduced-motion="user": under prefers-reduced-motion the tiles skip the scale and only fade in -->
     <MotionConfig reduced-motion="user">
       <div class="flex flex-col justify-between pt-4">
@@ -79,7 +79,7 @@ watch(() => props.modules, (newVal?: Module[]) => {
             <UAvatar
               :src="moduleImage(module.icon)"
               :icon="moduleIcon(module.category)"
-              :alt="module.name"
+              alt=""
               size="lg"
               class="rounded-none bg-transparent"
             />

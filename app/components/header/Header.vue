@@ -100,7 +100,7 @@ function onWidthTransitionEnd(event: TransitionEvent) {
                 color="neutral"
                 square
                 :label="stats ? formatNumber(stats.stars) : '...'"
-                aria-label="Nuxt on GitHub"
+                :aria-label="stats ? `Nuxt on GitHub (${formatNumber(stats.stars)} stars)` : 'Nuxt on GitHub'"
                 :ui="{
                   label: 'hidden sm:inline-flex'
                 }"
