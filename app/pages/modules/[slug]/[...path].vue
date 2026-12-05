@@ -338,7 +338,7 @@ if (import.meta.server) {
               :target="maintainer.nuxter ? undefined : '_blank'"
               class="flex items-center gap-1.5 rounded-sm hover:text-primary outline-primary/25 focus-visible:outline-3"
             >
-              <UAvatar provider="ipx" :src="`https://ipx.nuxt.com/f_auto,s_20x20/gh_avatar/${maintainer.github}`" :srcset="`https://ipx.nuxt.com/f_auto,s_40x40/gh_avatar/${maintainer.github} 2x`" :alt="maintainer.github" size="xs" />
+              <UAvatar provider="ipx" :src="`https://ipx.nuxt.com/f_auto,s_20x20/gh_avatar/${maintainer.github}`" :srcset="`https://ipx.nuxt.com/f_auto,s_40x40/gh_avatar/${maintainer.github} 2x`" alt="" size="xs" />
               <span class="text-sm font-medium">{{ maintainer.github }}</span>
             </NuxtLink>
 

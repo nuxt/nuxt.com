@@ -68,11 +68,11 @@ const socialLabels: Record<string, string> = {
   linkedin: 'LinkedIn',
   mastodon: 'Mastodon',
   bluesky: 'Bluesky',
-  github: 'GitHub',
   npm: 'npm',
   facebook: 'Facebook',
   reddit: 'Reddit',
-  threads: 'Threads'
+  threads: 'Threads',
+  hometown: 'Hometown'
 }
 
 function getSocialLabel(name: string, key: string | number, url: string) {
@@ -121,7 +121,14 @@ function getSocialLabel(name: string, key: string | number, url: string) {
               variant="subtle"
             >
               <template #leading>
-                <UAvatar provider="ipx" :src="`https://ipx.nuxt.com/f_auto,s_80x80/gh_avatar/${user.login}`" :srcset="`https://ipx.nuxt.com/f_auto,s_160x160/gh_avatar/${user.login} 2x`" size="3xl" class="mx-auto" />
+                <UAvatar
+                  provider="ipx"
+                  :src="`https://ipx.nuxt.com/f_auto,s_80x80/gh_avatar/${user.login}`"
+                  :srcset="`https://ipx.nuxt.com/f_auto,s_160x160/gh_avatar/${user.login} 2x`"
+                  alt=""
+                  size="3xl"
+                  class="mx-auto"
+                />
               </template>
 
               <div class="flex items-center justify-center gap-1">
