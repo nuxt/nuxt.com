@@ -1,0 +1,13 @@
+name: 'Sash & Brick'
+slug: 'sash-and-brick'
+description: 'An estate agency site with map search and filters, its content in Nohead.'
+repo: 'nohead-io/starter-real-estate-nuxt'
+demo: 'https://starter-real-estate.nohead.io'
+category: 'app'
+deploy:
+  env:
+    - 'NOHEAD_API_KEY'
+    - 'NOHEAD_SEARCH_TOKEN'
+    - 'NOHEAD_FORM_KEY'
+    - 'NUXT_PUBLIC_SITE_URL'
+  providers: ['cloudflare']
