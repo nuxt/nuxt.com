@@ -150,12 +150,11 @@ useHead({
     : []
 })
 
-await fetchList()
-
 if (import.meta.server) {
-  // Rounded down to the ten, so the card URL only changes every ten new modules.
-  defineOgImage('Modules.takumi', { count: Math.floor(modules.value.length / 10) * 10 })
+  defineOgImage('Modules.takumi')
 }
+
+await fetchList()
 
 const lastSelectedIndex = ref<number | null>(null)
 

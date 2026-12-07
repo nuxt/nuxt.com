@@ -1,8 +1,4 @@
 <script lang='ts' setup>
-defineProps<{
-  count?: number
-}>()
-
 // One flat grid of identical module tiles behind the range. Opacity falls off quadratically
 // from the Nuxt tile, so the grid dissolves into the dark instead of ending on an edge.
 // Icons are handed out nearest-first, so the best-known logos sit in the light.
@@ -39,7 +35,7 @@ const glow = { left: `${mark.left + TILE / 2 - 5}px`, top: `${mark.top + TILE / 
 
 <!--
   The /modules card: a wall of real module icons lit from the Nuxt tile, sinking behind
-  the particle range, with the landing card's centred two-tone title and the live count.
+  the particle range, with the landing card's centred two-tone title. Static: it never changes per request.
 -->
 <template>
   <div class="relative w-full h-full flex bg-[#0a0a0a]" style="font-family: Inter">
@@ -70,7 +66,7 @@ const glow = { left: `${mark.left + TILE / 2 - 5}px`, top: `${mark.top + TILE / 
         <span class="text-[#00DC82]">Modules</span>
       </h1>
       <p class="m-0 mt-5 flex text-[22px] text-neutral-400">
-        <span v-if="count" class="text-white">{{ count }}+ modules&nbsp;</span>
+        <span class="text-white">370+ modules&nbsp;</span>
         <span>built by the Nuxt team and the community.</span>
       </p>
     </div>
