@@ -1,4 +1,4 @@
-import type { feedback, users, chats, messages, votes, agentDailyUsage } from '@nuxthub/db/schema'
+import type { feedback, users, chats, messages, votes, agentDailyUsage, agentFeedback } from '@nuxthub/db/schema'
 
 export type Feedback = typeof feedback.$inferSelect
 export type NewFeedback = typeof feedback.$inferInsert
@@ -19,3 +19,5 @@ export type AgentDailyUsage = typeof agentDailyUsage.$inferSelect
 export type NewAgentDailyUsage = typeof agentDailyUsage.$inferInsert
 
 export type MessagePart = { type: string, text?: string }
+
+export type AgentFeedback = typeof agentFeedback.$inferSelect

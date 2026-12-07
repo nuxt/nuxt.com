@@ -1,5 +1,6 @@
 import { sqliteTable, text, integer, uniqueIndex, index, primaryKey } from 'drizzle-orm/sqlite-core'
 import type { NuxterSocialAccount } from '../../shared/types/nuxters'
+import type { AgentFeedbackReport } from '../../shared/utils/agent-feedback'
 import { TEMPLATE_CHECK_PHASES, type TemplateCheckPhaseTiming } from '../utils/templates/check-report'
 
 const timestamps = {
@@ -79,6 +80,33 @@ export const feedback = sqliteTable('feedback', {
   createdAt: integer({ mode: 'timestamp' }).notNull(),
   updatedAt: integer({ mode: 'timestamp' }).notNull()
 }, table => [uniqueIndex('path_fingerprint_idx').on(table.path, table.fingerprint)])
+
+/**
+ * Reports that coding agents drafted about Nuxt, its CLI, modules, docs, MCP or Nuxi, and that a person reviewed
+ * and sent from `/agent-feedback`. `report` is the validated payload (see `shared/utils/agent-feedback.ts`).
+ */
+export const agentFeedback = sqliteTable('agent_feedback', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  product: text('product').notNull(),
+  module: text('module'),
+  triggerReason: text('trigger_reason').notNull(),
+  title: text('title').notNull(),
+  // Groups near-identical reports so triage sees one row with a count.
+  signature: text('signature').notNull(),
+  report: text('report', { mode: 'json' }).notNull().$type<AgentFeedbackReport>(),
+  agent: text('agent').notNull(),
+  model: text('model').notNull(),
+  nuxtVersion: text('nuxt_version'),
+  // `new` until someone triages it; `duplicate` and `issue` link to GitHub through `issueUrl`.
+  status: text('status', { enum: ['new', 'triaged', 'issue', 'duplicate', 'dismissed'] }).notNull().default('new'),
+  issueUrl: text('issue_url'),
+  fingerprint: text('fingerprint').notNull(),
+  ...timestamps
+}, table => [
+  index('agent_feedback_signature_idx').on(table.signature),
+  index('agent_feedback_created_at_idx').on(table.createdAt),
+  uniqueIndex('agent_feedback_fingerprint_signature_idx').on(table.fingerprint, table.signature)
+])
 
 /**
  * Contribution stats per GitHub user and period, collected by github.com/nuxt/nuxters

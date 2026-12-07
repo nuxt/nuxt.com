@@ -139,6 +139,8 @@ export default defineNuxtConfig({
     content: true
   },
   runtimeConfig: {
+    // `NUXT_AGENT_FEEDBACK_ENABLED=false` stops new reports and makes `nuxt feedback --instructions` print nothing.
+    agentFeedback: { enabled: true },
     public: {
       eveEnabled: nuxiEnabled,
       // Nuxt UI prose headings read this MDC setting to render anchor links, which comark doesn't set.
@@ -260,6 +262,9 @@ export default defineNuxtConfig({
     '/admin': { ssr: false },
     '/admin/**': { ssr: false },
     '/admin/login': { redirect: '/login?redirect=/admin', prerender: false },
+    // Rendered without the report, which stays in the URL fragment that only the browser reads.
+    '/agent-feedback': { prerender: true, robots: 'noindex' },
+    '/agent-feedback/*.md': { headers: { 'cache-control': 'public, max-age=3600' } },
     // Auth-protected client-side area — never SSR'd.
     '/dashboard': { ssr: false },
     '/dashboard/**': { ssr: false },

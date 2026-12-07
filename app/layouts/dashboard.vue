@@ -50,6 +50,10 @@ const adminNavItems = computed<NavigationMenuItem[][]>(() => {
     label: 'Analytics',
     icon: 'i-lucide-chart-bar',
     to: '/admin/analytics'
+  }, {
+    label: 'Agent feedback',
+    icon: 'i-custom-nuxi',
+    to: '/admin/agent-feedback'
   }]]
 })
 
