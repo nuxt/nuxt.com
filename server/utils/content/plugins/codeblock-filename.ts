@@ -2,21 +2,29 @@ import { defineComarkPlugin } from 'comark'
 import { visit } from 'comark/utils'
 
 /**
- * First balanced `[...]` group in `meta`, nested brackets included,
- * so `twoslash [server/api/[id].ts]` yields `server/api/[id].ts`.
+ * First non-empty balanced `[...]` group in `meta`, nested brackets included,
+ * so `twoslash [server/api/[id].ts]` yields `server/api/[id].ts`. Empty groups (`[]`) are skipped.
  */
 function findFilename(meta: string): { start: number, end: number, filename: string } | undefined {
-  const start = meta.indexOf('[')
-  if (start === -1) return
+  let start = meta.indexOf('[')
 
-  let depth = 0
-  for (let i = start; i < meta.length; i++) {
-    if (meta[i] === '[') depth++
-    else if (meta[i] === ']' && --depth === 0) {
-      // Same unescaping as comark's own `[filename]` parsing.
-      const filename = meta.slice(start + 1, i).replace(/\\\\/g, '').trim()
-      return filename ? { start, end: i + 1, filename } : undefined
+  while (start !== -1) {
+    let depth = 0
+    let end = -1
+    for (let i = start; i < meta.length; i++) {
+      if (meta[i] === '[') depth++
+      else if (meta[i] === ']' && --depth === 0) {
+        end = i
+        break
+      }
     }
+    if (end === -1) return
+
+    // Same unescaping as comark's own `[filename]` parsing.
+    const filename = meta.slice(start + 1, end).replace(/\\\\/g, '').trim()
+    if (filename) return { start, end: end + 1, filename }
+
+    start = meta.indexOf('[', end + 1)
   }
 }
 
