@@ -29,7 +29,7 @@ OUTPUT: The share link, to give to the user as is.`,
     // play.nuxt.com builds the link, so it stays in the format the playground reads.
     try {
       // Without files or a repo, the link is the bare starter, which the API wants as files: {}.
-      return await $fetch<{ url: string }>('https://play.nuxt.com/api/share', { method: 'POST', body: body.repo ? body : { files: {}, ...body } })
+      return await $fetch<{ url: string }>('https://play.nuxt.com/api/share', { method: 'POST', body: body.repo ? body : { ...body, files: body.files ?? {} } })
     } catch (error: unknown) {
       const err = error as Error & { statusCode?: number, data?: { message?: string } }
       throw createError({ statusCode: err.statusCode ?? 502, message: err.data?.message ?? `play.nuxt.com could not create the link: ${err.message}` })
