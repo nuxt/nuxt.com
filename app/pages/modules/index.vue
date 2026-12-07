@@ -151,7 +151,10 @@ useHead({
 })
 
 if (import.meta.server) {
-  defineOgImage('Modules.takumi')
+  defineOgImage('Modules.takumi', {}, {
+    // The card is the same for every request, so render it once and reuse it
+    cacheMaxAgeSeconds: 60 * 60 * 24
+  })
 }
 
 await fetchList()
