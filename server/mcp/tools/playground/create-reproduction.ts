@@ -19,7 +19,7 @@ OUTPUT: The share link, to give to the user as is.`,
   },
   annotations: {
     readOnlyHint: true,
-    openWorldHint: false
+    openWorldHint: true
   },
   inputExamples: [
     { files: { 'app/app.vue': '<script setup lang="ts">\nconst count = useState(\'count\', () => 0)\n</script>\n\n<template>\n  <button @click="count++">{{ count }}</button>\n</template>\n' } },
@@ -28,7 +28,8 @@ OUTPUT: The share link, to give to the user as is.`,
   async handler(body) {
     // play.nuxt.com builds the link, so it stays in the format the playground reads.
     try {
-      return await $fetch<{ url: string }>('https://play.nuxt.com/api/share', { method: 'POST', body })
+      // Without files or a repo, the link is the bare starter, which the API wants as files: {}.
+      return await $fetch<{ url: string }>('https://play.nuxt.com/api/share', { method: 'POST', body: body.repo ? body : { files: {}, ...body } })
     } catch (error: unknown) {
       const err = error as Error & { statusCode?: number, data?: { message?: string } }
       throw createError({ statusCode: err.statusCode ?? 502, message: err.data?.message ?? `play.nuxt.com could not create the link: ${err.message}` })
