@@ -22,8 +22,8 @@ const redactedCount = ref(0)
 const original = ref<AgentFeedbackReport | null>(null)
 const similar = ref<{ title: string, number: number, repo: string, url: string, comments: number }[]>([])
 
-onMounted(() => {
-  const encoded = new URLSearchParams(location.hash.slice(1)).get('report')
+function readReport(hash: string) {
+  const encoded = new URLSearchParams(hash.slice(1)).get('report')
   if (!encoded) {
     status.value = 'missing'
     return
@@ -45,6 +45,15 @@ onMounted(() => {
   $fetch('/api/agent-feedback/similar', { query: { title: report.title, product: report.product } })
     .then(({ issues }) => { similar.value = issues })
     .catch(() => {})
+}
+
+const nuxtApp = useNuxtApp()
+const router = useRouter()
+onMounted(() => {
+  // A prerendered page opened with a fragment hydrates at its rendered path, and Nuxt restores the fragment only
+  // once hydration resolves: read it then, from the router, which has it before the address bar does.
+  if (nuxtApp.isHydrating) nuxtApp.hooks.hookOnce('app:suspense:resolve', () => readReport(router.currentRoute.value.hash))
+  else readReport(location.hash)
 })
 
 const privacy = computed(() => draft.value ? findPrivacyIssues(draft.value) : [])
