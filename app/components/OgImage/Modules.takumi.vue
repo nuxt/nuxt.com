@@ -1,4 +1,21 @@
 <script lang='ts' setup>
+// One icon per tile the card draws, best known first. Each loads from the icon host
+// and reads on black without a square background of its own.
+const ICONS = [
+  'pinia.svg', 'tailwindcss.png', 'supabase.png', 'i18n.png', 'sentry.svg', 'clerk.svg', 'posthog.svg', 'directus.svg',
+  'vueuse.svg', 'nuxthub.svg', 'color-mode.png', 'algolia.svg', 'bootstrap-icons.svg', 'cloudflare.svg', 'cloudinary.png',
+  'element-plus.svg', 'storyblok.png', 'strapi.png', 'sanity.png', 'vuetify-logo-v3-dark.svg', 'unocss.svg', 'plausible.svg',
+  'partytown.svg', 'nuxt-charts.svg', 'pinia-colada.png', 'netlify.svg', 'quasar.svg', 'echarts.svg', 'convex.svg',
+  'appwrite.png', 'stripe.png', 'storybook.png', 'swiper.svg', 'tresjs.svg', 'vuefire.svg', 'electron.svg', 'shopify.png',
+  'leaflet.png', 'lucide-icons.svg', 'medusa.svg', 'eslint.png', 'ionic.svg', 'og-image.svg', 'api-party.svg',
+  'contentstack.png', 'emotion.png', 'nuxt-coolify.svg', 'nuxt-mongoose.svg', 'arco-design.svg', 'graphql-client.svg',
+  'nuxt-mapbox.svg', 'paypal.svg', 'pinia-orm.svg', 'prismic.png', 'schema-org.svg', 'laravel.png', 'shopware.svg',
+  'simple-sitemap.svg', 'storefront-ui.svg', 'vant.png', 'v-gsap.svg', 'bootstrap.png', 'onyx.svg', 'vue-final-modal.svg',
+  'disqus.svg', 'ant-design-vue.svg', 'antdv-next.svg', 'api-shield.png', 'bcms.png', 'bugsnag.png', 'bulma.png', 'calendly.svg',
+  'chiffre.png', 'comark.svg', 'content-assets.png', 'content-island.png', 'cookie-control.png', 'csurf.svg',
+  'custom-elements.png', 'darkmode.png', 'drupal-ce.png'
+]
+
 // One flat grid of identical module tiles behind the range. Opacity falls off quadratically
 // from the Nuxt tile, so the grid dissolves into the dark instead of ending on an edge.
 // Icons are handed out nearest-first, so the best-known logos sit in the light.
@@ -25,7 +42,7 @@ const tiles = order.map((i, n) => {
     left: c.x,
     top: c.y,
     opacity: n === 0 ? 0.9 : Math.max(0, 1 - (c.d / REACH) ** 2),
-    src: n === 0 ? '' : `https://ipx.nuxt.com/s_80x80/gh/nuxt/modules/main/icons/${OG_MODULE_ICONS[(n - 1) % OG_MODULE_ICONS.length]}`
+    src: n === 0 ? '' : `https://ipx.nuxt.com/s_80x80/gh/nuxt/modules/main/icons/${ICONS[n - 1]}`
   }
 }).filter(t => t.opacity >= 0.03)
 // The glow sits under the Nuxt tile, so its centre dot is hidden.
