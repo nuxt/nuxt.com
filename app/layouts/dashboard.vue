@@ -53,7 +53,7 @@ const adminNavItems = computed<NavigationMenuItem[][]>(() => {
   }, {
     label: 'Agent feedback',
     icon: 'i-custom-nuxi',
-    to: '/admin/agent-feedback'
+    to: '/admin/agent-reports'
   }]]
 })
 
