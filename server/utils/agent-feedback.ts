@@ -11,30 +11,11 @@ export const agentFeedbackGroupsQuerySchema = z.object({
 export const agentFeedbackTriageSchema = z.object({
   signature: z.string().min(1).max(500),
   status: z.enum(AGENT_FEEDBACK_STATUSES),
-  issueUrl: z.string().url().regex(/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:issues|pull|discussions)\/\d+$/, 'Use a GitHub issue, pull request or discussion URL.').optional()
-}).refine(input => input.issueUrl || (input.status !== 'issue' && input.status !== 'duplicate'), {
-  message: 'Set `issueUrl` to the GitHub issue when the status is `issue` or `duplicate`.',
-  path: ['issueUrl']
+  issueUrl: z.string().regex(/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:issues|pull|discussions)\/\d+$/, 'Use a GitHub issue, pull request or discussion URL.').optional()
 })
 
-export interface AgentFeedbackGroup {
-  signature: string
-  reports: number
-  status: typeof AGENT_FEEDBACK_STATUSES[number]
-  issueUrl: string | null
-  firstAt: Date
-  lastAt: Date
-  title: string
-  product: string
-  outcomes: string[]
-  nuxtVersions: string[]
-  agents: string[]
-  /** The most recent report of the group. */
-  report: AgentFeedbackReport
-}
-
 /** Reports grouped by problem (signature), most reported first. Shared by the admin page and the admin MCP. */
-export async function listAgentFeedbackGroups(query: z.output<typeof agentFeedbackGroupsQuerySchema>): Promise<AgentFeedbackGroup[]> {
+export async function listAgentFeedbackGroups(query: z.output<typeof agentFeedbackGroupsQuerySchema>) {
   const filters: SQL[] = [
     eq(schema.agentFeedback.status, query.status),
     gte(schema.agentFeedback.createdAt, new Date(Date.now() - query.sinceDays * 24 * 60 * 60 * 1000))
@@ -79,11 +60,14 @@ export async function listAgentFeedbackGroups(query: z.output<typeof agentFeedba
 
 /** Sets the triage status of every report in a group. Returns how many reports changed. */
 export async function triageAgentFeedbackGroup({ signature, status, issueUrl }: z.output<typeof agentFeedbackTriageSchema>): Promise<number> {
+  const linked = status === 'issue' || status === 'duplicate'
+  if (linked && !issueUrl) throw createError({ statusCode: 400, statusMessage: 'Set `issueUrl` to the GitHub issue when the status is `issue` or `duplicate`.' })
   const updated = await db
     .update(schema.agentFeedback)
-    .set({ status, issueUrl: status === 'issue' || status === 'duplicate' ? issueUrl : null })
+    .set({ status, issueUrl: linked ? issueUrl : null })
     .where(eq(schema.agentFeedback.signature, signature))
     .returning({ id: schema.agentFeedback.id })
+  if (!updated.length) throw createError({ statusCode: 404, statusMessage: 'No reports with this signature' })
   return updated.length
 }
 

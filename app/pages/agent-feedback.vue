@@ -105,22 +105,25 @@ const attached = computed(() => {
 
 const nuxiMood = computed<NuxiMood>(() => ({ sent: 'excited', discarded: 'wistful', missing: 'confused', invalid: 'confused', sending: 'thinking' } as Partial<Record<typeof status.value, NuxiMood>>)[status.value] ?? 'happy')
 
-function removeAt(list: string[], index: number) {
-  if (list.length > 1) list.splice(index, 1)
+const LISTS = [
+  { key: 'steps', label: 'Steps to reproduce', item: 'Reproduction step', add: 'Add step', max: 4, maxlength: 240 },
+  { key: 'observed', label: 'What happened', item: 'Observed result', add: 'Add fact', max: 3, maxlength: 160 }
+] as const
+
+async function focusField(selector: string) {
+  await nextTick()
+  document.querySelector<HTMLTextAreaElement>(selector)?.focus()
 }
 
 /** Adds an empty entry and puts the cursor in it. */
-async function addTo(list: string[], label: string) {
+function addTo(list: string[], label: string) {
   list.push('')
-  await nextTick()
-  document.querySelector<HTMLTextAreaElement>(`textarea[aria-label="${label} ${list.length}"]`)?.focus()
+  focusField(`textarea[aria-label="${label} ${list.length}"]`)
 }
 
-async function addWorkaround() {
-  if (!draft.value) return
-  draft.value.comparison = ''
-  await nextTick()
-  document.querySelector<HTMLTextAreaElement>('textarea[aria-labelledby="af-comparison"]')?.focus()
+function addWorkaround() {
+  draft.value!.comparison = ''
+  focusField('textarea[aria-labelledby="af-comparison"]')
 }
 
 const edited = computed(() => !!draft.value && !!original.value && JSON.stringify(draft.value) !== JSON.stringify(original.value))
@@ -133,10 +136,9 @@ function flagged(field: string) {
   return privacy.value.some(finding => finding.field === field)
 }
 
-/** One field style everywhere: a hairline border, a stronger one on hover, a faint fill on focus. */
+/** Reads as plain text at rest; a soft fill on hover and focus shows it is editable. */
 function field(name: string, heading = false) {
   return [
-    // Reads as plain text at rest; a soft fill on hover and focus shows it is editable.
     'w-full rounded-md px-2.5 py-1.5 bg-transparent ring ring-inset ring-transparent outline-none resize-none [field-sizing:content] transition-[box-shadow,background-color] duration-150',
     'hover:bg-elevated/50 focus:bg-elevated/70 focus:ring-primary/40',
     // `md:` sizes override the defaults Nuxt UI adds at that breakpoint.
@@ -248,88 +250,45 @@ function discard() {
         />
 
         <dl class="mt-6 divide-y divide-default border-t border-default">
-          <div class="grid gap-2 py-5 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-6">
+          <div v-for="list in LISTS" :key="list.key" class="grid gap-2 py-5 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-6">
             <dt class="text-sm/6 text-muted sm:pt-1.5">
-              Steps to reproduce
+              {{ list.label }}
             </dt>
             <dd>
-              <ol class="space-y-1.5">
-                <li v-for="(_, i) in draft.steps" :key="`step-${i}`" class="group flex gap-2 items-start">
-                  <span class="pt-1.5 w-4 shrink-0 text-sm/6 text-dimmed tabular-nums">{{ i + 1 }}.</span>
+              <component :is="list.key === 'steps' ? 'ol' : 'ul'" class="space-y-1.5">
+                <li v-for="(_, i) in draft[list.key]" :key="`${list.key}-${i}`" class="group flex gap-2 items-start">
+                  <span class="pt-1.5 w-4 shrink-0 text-sm/6 text-dimmed tabular-nums">{{ list.key === 'steps' ? `${i + 1}.` : '•' }}</span>
                   <UTextarea
-                    v-model="draft.steps[i]"
-                    :aria-label="`Reproduction step ${i + 1}`"
+                    v-model="draft[list.key][i]"
+                    :aria-label="`${list.item} ${i + 1}`"
                     variant="none"
                     autoresize
                     :rows="1"
-                    :maxlength="240"
+                    :maxlength="list.maxlength"
                     class="flex-1 min-w-0"
-                    :ui="{ base: field(`steps.${i}`) }"
+                    :ui="{ base: field(`${list.key}.${i}`) }"
                   />
                   <UButton
-                    v-if="draft.steps.length > 1"
+                    v-if="draft[list.key].length > 1"
                     icon="i-lucide-x"
                     color="neutral"
                     variant="ghost"
                     size="xs"
                     class="mt-1 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
-                    :aria-label="`Remove reproduction step ${i + 1} from report`"
-                    @click="removeAt(draft.steps, i)"
+                    :aria-label="`Remove ${list.item.toLowerCase()} ${i + 1} from report`"
+                    @click="draft[list.key].splice(i, 1)"
                   />
                 </li>
-              </ol>
+              </component>
               <UButton
-                v-if="draft.steps.length < 4"
-                label="Add step"
+                v-if="draft[list.key].length < list.max"
+                :label="list.add"
                 icon="i-lucide-plus"
                 color="neutral"
                 variant="link"
                 size="sm"
                 class="mt-1 ml-4 text-muted"
-                @click="addTo(draft.steps, 'Reproduction step')"
-              />
-            </dd>
-          </div>
-
-          <div class="grid gap-2 py-5 sm:grid-cols-[9rem_minmax(0,1fr)] sm:gap-6">
-            <dt class="text-sm/6 text-muted sm:pt-1.5">
-              What happened
-            </dt>
-            <dd>
-              <ul class="space-y-1.5">
-                <li v-for="(_, i) in draft.observed" :key="`observed-${i}`" class="group flex gap-2 items-start">
-                  <span class="pt-1.5 w-4 shrink-0 text-sm/6 text-dimmed">•</span>
-                  <UTextarea
-                    v-model="draft.observed[i]"
-                    :aria-label="`Observed result ${i + 1}`"
-                    variant="none"
-                    autoresize
-                    :rows="1"
-                    :maxlength="160"
-                    class="flex-1 min-w-0"
-                    :ui="{ base: field(`observed.${i}`) }"
-                  />
-                  <UButton
-                    v-if="draft.observed.length > 1"
-                    icon="i-lucide-x"
-                    color="neutral"
-                    variant="ghost"
-                    size="xs"
-                    class="mt-1 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
-                    :aria-label="`Remove observed result ${i + 1} from report`"
-                    @click="removeAt(draft.observed, i)"
-                  />
-                </li>
-              </ul>
-              <UButton
-                v-if="draft.observed.length < 3"
-                label="Add fact"
-                icon="i-lucide-plus"
-                color="neutral"
-                variant="link"
-                size="sm"
-                class="mt-1 ml-4 text-muted"
-                @click="addTo(draft.observed, 'Observed result')"
+                @click="addTo(draft[list.key], list.item)"
               />
             </dd>
           </div>

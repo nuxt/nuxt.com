@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { TabsItem } from '@nuxt/ui'
-import type { AgentFeedbackGroup } from '~~/server/utils/agent-feedback'
 
 definePageMeta({
   layout: 'dashboard',
@@ -20,7 +19,7 @@ const status = ref<Status>('new')
 const sinceDays = ref(30)
 const product = ref<string>('all')
 
-const { data: groups, status: fetchStatus, refresh } = await useFetch<AgentFeedbackGroup[]>('/api/admin/agent-feedback', {
+const { data: groups, status: fetchStatus, refresh } = await useFetch('/api/admin/agent-feedback', {
   query: { status, sinceDays, product: computed(() => product.value === 'all' ? undefined : product.value), limit: 100 },
   default: () => []
 })
@@ -65,8 +64,6 @@ async function triage(next: Status) {
   }
 }
 
-const validIssueUrl = computed(() => /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+\/(?:issues|pull|discussions)\/\d+$/.test(issueUrl.value.trim()))
-
 function issueLabel(url: string) {
   const [, repo, number] = url.match(/^https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/\w+\/(\d+)$/) ?? []
   return repo ? `${repo}#${number}` : url
@@ -75,8 +72,6 @@ function issueLabel(url: string) {
 function formatDate(date: string | Date) {
   return new Date(date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
-
-const VERSION_LABELS: Record<string, string> = { nuxt: 'Nuxt', nitro: 'Nitro', cli: 'Nuxt CLI', module: 'Module' }
 
 const context = computed(() => {
   const group = selected.value
@@ -87,7 +82,7 @@ const context = computed(() => {
     { label: 'Setup', value: [report.setup.mode, report.setup.builder, ...report.setup.relevantFeatures ?? []].join(', ') },
     { label: 'Outcomes', value: group.outcomes.join(', ') },
     { label: 'Nuxt versions', value: group.nuxtVersions.join(', ') },
-    ...Object.entries(report.versions).filter(([name]) => name !== 'nuxt').map(([name, version]) => ({ label: VERSION_LABELS[name] ?? name, value: version })),
+    { label: 'Latest versions', value: Object.entries(report.versions).map(([name, version]) => `${name} ${version}`).join(', ') },
     { label: 'Agents', value: group.agents.join(', ') },
     { label: 'First seen', value: formatDate(group.firstAt) }
   ].filter(row => row.value)
@@ -224,7 +219,7 @@ const context = computed(() => {
                   label="Link issue"
                   color="neutral"
                   variant="outline"
-                  :disabled="!validIssueUrl"
+                  :disabled="!issueUrl.trim()"
                   :loading="triaging === 'issue'"
                   @click="triage('issue')"
                 />
@@ -232,7 +227,7 @@ const context = computed(() => {
                   label="Duplicate"
                   color="neutral"
                   variant="outline"
-                  :disabled="!validIssueUrl"
+                  :disabled="!issueUrl.trim()"
                   :loading="triaging === 'duplicate'"
                   @click="triage('duplicate')"
                 />

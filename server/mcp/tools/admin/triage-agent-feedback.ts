@@ -13,10 +13,6 @@ This tool never files issues. To file one, give the maintainer the \`issueDraft.
   },
   enabled: event => isMcpAdmin(event),
   async handler(input) {
-    const parsed = agentFeedbackTriageSchema.safeParse(input)
-    if (!parsed.success) throw createError({ statusCode: 400, statusMessage: parsed.error.issues.map(issue => issue.message).join('\n') })
-    const updated = await triageAgentFeedbackGroup(parsed.data)
-    if (!updated) throw createError({ statusCode: 404, statusMessage: 'No reports with this signature' })
-    return { updated, status: parsed.data.status }
+    return { updated: await triageAgentFeedbackGroup(input), status: input.status }
   }
 })
