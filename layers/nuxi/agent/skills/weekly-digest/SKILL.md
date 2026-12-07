@@ -82,7 +82,7 @@ AI agent:
 8. `admin-mcp__agent-usage-stats` — web chat counts and vote quality
 9. `admin-mcp__list-agent-chats` — `hasDownvotes=true`, `limit=5` (shared or public chats only; private chats are never readable)
 10. `admin-mcp__list-agent-votes` — `onlyDownvotes=true`, `limit=15`
-11. `vercel-mcp__list_agent_runs` over the window, with the configured Nuxt `teamId` and `projectId` → Slack / Discord / web run split (discover eve project via `list_agent_run_projects` with `teamId` first).
+11. Activity per surface, from step 13 (no extra call): the `request_count` of each `surface:*` row. Web chat counts stay in the *Web chats* bullet from step 8. Do not use `vercel-mcp__list_agent_runs` for now: Vercel stores no traces for the Nuxi eve service, so Agent Runs reports 0 runs. A `request_count` counts model calls (one reply makes several), not runs or sessions; label it "model requests" and never present it as runs.
 12. `ai_gateway__report` — `groupBy=model` over the window → **Nuxi-scoped** spend/tokens only (tool filters by tags / API key name). Asking for a `groupBy` always forces tag scoping when an API key name is configured — check `scope.mode`, not `scope.matchedRows`: whenever `scope.mode` is `"tags"` and `scope.note` names an API key, that result only covers tagged traffic and can undercount the real historical total, even if `scope.matchedRows` is non-zero. Re-run with no `groupBy` for the full key-name-scoped total. If that ungrouped report is still unavailable or empty, present the tagged numbers but label them explicitly as partial (tagged traffic only) — never as the complete historical spend. If both come back empty, say spend is not attributable yet — **never** quote account-wide / other-product totals (no fable, no team-wide $).
 13. `ai_gateway__report` — `groupBy=tag` over the window → spend per `surface:*` (web / Slack / Discord / schedules). Skip the split if only `app:nuxi` comes back, which means the window predates per-surface tagging.
 
@@ -91,7 +91,6 @@ AI agent:
 - Docs page: `<https://nuxt.com/docs/…|Page title>`
 - Chat review: `<https://nuxt.com/dashboard/chat/<id>|Open chat>`
 - Analytics: `<https://vercel.com/nuxt-js/nuxt/analytics|Vercel Web Analytics>`
-- Agent runs: `<https://vercel.com/nuxt-js/nuxt/observability/agent-runs|Vercel Agent Runs>`
 - AI Gateway: `<https://vercel.com/nuxt-js/nuxt/ai-gateway|Vercel AI Gateway>`
 
 **Output template:**
@@ -145,7 +144,8 @@ _HTTP requests, not tool calls, sessions, or unique agents._
 
 :robot_face: **AI agent**
 • *Web chats* — 178 sessions, 114 users, 4 up / 1 down — <https://nuxt.com/dashboard/chat/abc123|worst chat>
-• *Runs* — 340 runs (180 Slack / 30 Discord / 130 web) — <https://vercel.com/nuxt-js/nuxt/observability/agent-runs|Agent Runs>
+• *Activity* — 2,140 model requests (1,210 web / 640 Slack / 90 Discord / 200 schedules) — <https://vercel.com/nuxt-js/nuxt/ai-gateway|AI Gateway>
+  (or, when step 13 returns only `app:nuxi`: *Activity* — per-surface split not attributable for this window)
 • *Spend* — $12.40, 1.8M tokens (mostly anthropic/claude-sonnet-4.6) — web $7.10 / Slack $4.20 / Discord $1.10 — <https://vercel.com/nuxt-js/nuxt/ai-gateway|AI Gateway>
   (or: *Spend* — not attributable yet for this window — <https://vercel.com/nuxt-js/nuxt/ai-gateway|AI Gateway>)
 
