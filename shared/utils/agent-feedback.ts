@@ -1,4 +1,4 @@
-import { z } from 'zod'
+import type { AgentFeedbackReport } from './agent-feedback-schema'
 
 // One contract for agent feedback, shared by `nuxt feedback`, which drafts a report, the review page that
 // decodes and edits it, the API that stores it, and admin triage. A report travels to the review page in the URL fragment,
@@ -35,45 +35,6 @@ export const AGENT_FEEDBACK_MODES = ['dev', 'build', 'generate', 'preview', 'tes
 export const AGENT_FEEDBACK_BUILDERS = ['vite', 'webpack', 'rspack', 'unknown'] as const
 export const AGENT_FEEDBACK_REASONING_EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max', 'unknown'] as const
 
-const text = (max: number) => z.string().trim().min(1).max(max)
-
-export const agentFeedbackReportSchema = z.strictObject({
-  schemaVersion: z.literal(AGENT_FEEDBACK_SCHEMA_VERSION),
-  product: z.enum(AGENT_FEEDBACK_PRODUCTS),
-  /** npm package name, only for `product: 'module'`. */
-  module: z.string().trim().regex(/^(@[\w.-]+\/)?[\w.-]+$/).max(100).optional(),
-  /** A nuxt.com docs path, such as `/docs/4.x/guide/directory-structure/app/pages`, when docs are involved. */
-  docsPath: z.string().trim().regex(/^\/[\w./-]*$/).max(200).optional(),
-  triggerReason: z.enum(AGENT_FEEDBACK_REASONS),
-  title: text(100),
-  setup: z.strictObject({
-    mode: z.enum(AGENT_FEEDBACK_MODES),
-    builder: z.enum(AGENT_FEEDBACK_BUILDERS),
-    relevantFeatures: z.array(text(32)).max(3).optional()
-  }),
-  steps: z.array(text(240)).min(1).max(4),
-  observed: z.array(text(160)).min(1).max(3),
-  expected: text(200),
-  comparison: text(180).optional(),
-  frequency: z.enum(['once', 'reproduced']),
-  outcome: z.enum(['blocked', 'worked-around', 'resolved']),
-  versions: z.strictObject({
-    nuxt: text(64).optional(),
-    nitro: text(64).optional(),
-    cli: text(64).optional(),
-    module: text(64).optional()
-  }),
-  agent: text(64),
-  agentVersion: text(64),
-  model: text(100),
-  reasoningEffort: z.enum(AGENT_FEEDBACK_REASONING_EFFORTS)
-}).refine(report => report.product !== 'module' || report.module, {
-  message: 'Set `module` to the npm package name when `product` is `module`.',
-  path: ['module']
-})
-
-export type AgentFeedbackReport = z.infer<typeof agentFeedbackReportSchema>
-
 /** Base64url without padding, UTF-8 safe, in the browser and on the server. */
 export function encodeAgentFeedbackReport(report: AgentFeedbackReport): string {
   const bytes = new TextEncoder().encode(JSON.stringify(report))
@@ -91,9 +52,23 @@ export function decodeAgentFeedbackReport(encoded: string): { report: AgentFeedb
   } catch {
     return { error: 'The report must contain base64url-encoded JSON.' }
   }
-  const parsed = agentFeedbackReportSchema.safeParse(json)
-  if (!parsed.success) return { error: parsed.error.issues.map(issue => `${issue.path.join('.') || 'report'}: ${issue.message}`).join('\n') }
-  return { report: parsed.data }
+  if (!isAgentFeedbackReport(json)) return { error: 'The report is missing fields or uses values this page does not know.' }
+  return { report: json }
+}
+
+/**
+ * Whether decoded JSON has the shape the review page renders. A plain check, so the page does not ship zod;
+ * the API validates the full schema when the report is sent.
+ */
+function isAgentFeedbackReport(value: any): value is AgentFeedbackReport {
+  const strings = (list: unknown) => Array.isArray(list) && list.every(item => typeof item === 'string')
+  return value?.schemaVersion === AGENT_FEEDBACK_SCHEMA_VERSION
+    && AGENT_FEEDBACK_PRODUCTS.includes(value.product)
+    && AGENT_FEEDBACK_REASONS.includes(value.triggerReason)
+    && [value.title, value.expected, value.agent, value.agentVersion, value.model].every(field => typeof field === 'string')
+    && strings(value.steps) && strings(value.observed)
+    && typeof value.setup === 'object' && strings(value.setup?.relevantFeatures ?? [])
+    && typeof value.versions === 'object' && value.versions !== null
 }
 
 export interface PrivacyFinding {

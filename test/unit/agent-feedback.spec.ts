@@ -5,9 +5,9 @@ import {
   decodeAgentFeedbackReport,
   encodeAgentFeedbackReport,
   findPrivacyIssues,
-  redactPrivateData,
-  type AgentFeedbackReport
+  redactPrivateData
 } from '../../shared/utils/agent-feedback'
+import { agentFeedbackReportSchema, type AgentFeedbackReport } from '../../shared/utils/agent-feedback-schema'
 
 function report(overrides: Partial<AgentFeedbackReport> = {}): AgentFeedbackReport {
   return {
@@ -39,11 +39,17 @@ describe('agent feedback reports', () => {
     expect(decodeAgentFeedbackReport(encoded)).toEqual({ report: original })
   })
 
-  it('rejects a module report without the module name, and unknown fields', () => {
+  it('rejects a report the review page cannot render', () => {
     const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url')
+    const { steps: _, ...withoutSteps } = report()
 
-    expect(decodeAgentFeedbackReport(encode(report({ product: 'module' })))).toEqual({ error: expect.stringContaining('module') })
-    expect(decodeAgentFeedbackReport(encode({ ...report(), sourceCode: 'x' }))).toHaveProperty('error')
+    expect(decodeAgentFeedbackReport(encode(withoutSteps))).toHaveProperty('error')
+    expect(decodeAgentFeedbackReport(encode(report({ product: 'vue' as AgentFeedbackReport['product'] })))).toHaveProperty('error')
+  })
+
+  it('refuses a module report without the module name, and unknown fields, when sent', () => {
+    expect(agentFeedbackReportSchema.safeParse(report({ product: 'module' })).error?.issues[0]?.path).toEqual(['module'])
+    expect(agentFeedbackReportSchema.safeParse({ ...report(), sourceCode: 'x' }).success).toBe(false)
   })
 
   it('flags private data but allows nuxt.com docs links', () => {

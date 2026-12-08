@@ -57,13 +57,10 @@ onMounted(() => {
 })
 
 const privacy = computed(() => draft.value ? findPrivacyIssues(draft.value) : [])
-const validation = computed(() => draft.value ? agentFeedbackReportSchema.safeParse(draft.value) : null)
-const validationErrors = computed(() => validation.value && !validation.value.success
-  ? [...new Set(validation.value.error.issues.map((issue) => {
-      const field = FIELD_LABELS[String(issue.path[0])] ?? issue.path.join('.')
-      return issue.code === 'too_small' && issue.origin === 'string' ? `${field}: fill in or remove the empty entry` : `${field}: ${issue.message}`
-    }))]
-  : [])
+// Lengths are capped by the inputs, so an empty entry is the only thing an edit can break; the API checks the rest.
+const validationErrors = computed(() => Object.entries(FIELD_LABELS)
+  .filter(([key]) => [draft.value?.[key as keyof AgentFeedbackReport]].flat().some(value => typeof value === 'string' && !value.trim()))
+  .map(([, label]) => `${label}: fill in or remove the empty entry`))
 const canSend = computed(() => status.value === 'editing' && !validationErrors.value.length)
 
 const FIELD_LABELS: Record<string, string> = {
@@ -176,7 +173,7 @@ async function send() {
     const statusCode = (error as { statusCode?: number }).statusCode
     toast.add({
       title: statusCode === 429 ? 'Too many reports today' : 'Failed to send feedback',
-      description: statusCode === 429 ? 'Thank you! Try again tomorrow.' : 'Please try again later',
+      description: statusCode === 429 ? 'Thank you! Try again tomorrow.' : statusCode === 400 ? 'The report does not match the format. Ask your agent to run `nuxt feedback` again.' : 'Please try again later',
       color: 'error',
       icon: 'i-lucide-circle-alert'
     })

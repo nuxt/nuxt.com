@@ -1,6 +1,6 @@
 import { sqliteTable, text, integer, uniqueIndex, index, primaryKey } from 'drizzle-orm/sqlite-core'
 import type { NuxterSocialAccount } from '../../shared/types/nuxters'
-import type { AgentFeedbackReport } from '../../shared/utils/agent-feedback'
+import type { AgentFeedbackReport } from '../../shared/utils/agent-feedback-schema'
 import { TEMPLATE_CHECK_PHASES, type TemplateCheckPhaseTiming } from '../utils/templates/check-report'
 
 const timestamps = {
