@@ -1,6 +1,6 @@
 ---
-title: Built for the agentic era
-highlight: agentic era
+title: Made for humans. Perfect for agents.
+highlight: Perfect for agents.
 head:
   title: Nuxt for AI Agents
   description: Coding agents build Nuxt apps with fewer tokens and clear errors to fix, and the apps they ship work for the agents your users bring.

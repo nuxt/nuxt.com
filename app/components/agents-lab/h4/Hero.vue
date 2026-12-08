@@ -60,12 +60,12 @@ const typed = ref(promptA)
         </NuxtLink>
 
         <h1 class="title font-heading font-semibold text-highlighted">
-          Built for people.<br>
-          <span class="text-primary">Ready for agents.</span>
+          Made for humans.<br>
+          <span class="text-primary">Perfect for agents.</span>
         </h1>
 
         <p class="lede text-pretty text-muted">
-          We built Nuxt's conventions so people always know where things go. That turns out to be what an agent needs too: to build your app, and to use the one you ship.
+          We built Nuxt's conventions so humans always know where things go. That turns out to be what an agent needs too: to build your app, and to use the one you ship.
         </p>
 
         <div class="ctas flex flex-wrap gap-3">
