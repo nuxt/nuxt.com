@@ -696,6 +696,15 @@ export default defineNuxtConfig({
           }
         }
       }
+    },
+    'nitro:init': (nitro) => {
+      // TODO: drop once nuxt-agent-discovery dedupes it. On Vercel it sends the homepage `Link` header from
+      // its own `^/$` route, but also as a `/` route rule, which Nitro emits as a second `^/$` route that its
+      // dedupe skips, so the header went out twice. The module's route alone covers cached responses too.
+      const home = nitro.options.routeRules['/']
+      if (!nitro.options.preset.includes('vercel') || !home?.headers?.Link) return
+      const { Link: _, ...headers } = home.headers
+      home.headers = Object.keys(headers).length ? headers : undefined
     }
   },
   agentDiscovery: {
