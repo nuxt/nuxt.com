@@ -50,7 +50,6 @@ const META_TAG = /<meta\b[^>]*>/gi
 const REFRESH_HTTP_EQUIV = /\bhttp-equiv\s*=\s*["']?refresh\b/i
 const META_CONTENT = /\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i
 const REFRESH_URL = /(?:^|[;,\s])url\s*=\s*["']?([^"']+)/i
-const HTML_COMMENT = /<!--[\s\S]*?-->/g
 const CHARACTER_REFERENCE = /&(#x[\da-f]+|#\d+|amp|quot|apos|lt|gt);/gi
 const NAMED_REFERENCES: Record<string, string> = { amp: '&', quot: '"', apos: '\'', lt: '<', gt: '>' }
 
@@ -85,7 +84,13 @@ function detectFramework(html: string): string | undefined {
 
 /** The http(s) URL a `<meta http-equiv="refresh">` tag sends the browser to, unless it reloads the same page. */
 function metaRefreshTarget(html: string, pageUrl: string): string | undefined {
-  for (const [tag] of html.replace(HTML_COMMENT, '').matchAll(META_TAG)) {
+  // Markup inside `<!-- -->` is inert; an unclosed comment runs to the end of the document.
+  const active = html.split('<!--').map((part, i) => {
+    if (i === 0) return part
+    const end = part.indexOf('-->')
+    return end === -1 ? '' : part.slice(end + 3)
+  }).join(' ')
+  for (const [tag] of active.matchAll(META_TAG)) {
     if (!REFRESH_HTTP_EQUIV.test(tag)) continue
     const content = META_CONTENT.exec(tag)
     const target = REFRESH_URL.exec(decodeCharacterReferences(content?.[1] ?? content?.[2] ?? ''))?.[1]?.trim()
