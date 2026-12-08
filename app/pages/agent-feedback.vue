@@ -147,13 +147,26 @@ function field(name: string, heading = false) {
   ].filter(Boolean).join(' ')
 }
 
+const done = computed(() => status.value === 'sent' || status.value === 'discarded')
+
+/** Nuxi grows from the header into the confirmation while the form fades out; instant without the API or with reduced motion. */
+function finish(update: () => void) {
+  if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return update()
+  document.startViewTransition(async () => {
+    update()
+    await nextTick()
+  })
+}
+
 async function send() {
   if (!draft.value || !canSend.value) return
   status.value = 'sending'
   try {
     const { reports } = await $fetch('/api/agent-feedback', { method: 'POST', body: redactPrivateData(draft.value).report })
-    similarReports.value = reports
-    status.value = 'sent'
+    finish(() => {
+      similarReports.value = reports
+      status.value = 'sent'
+    })
     // Drop the report from the address bar and history now that it is sent.
     history.replaceState(null, '', location.pathname)
   } catch (error) {
@@ -169,21 +182,24 @@ async function send() {
 }
 
 function discard() {
-  status.value = 'discarded'
-  draft.value = null
+  finish(() => {
+    status.value = 'discarded'
+    draft.value = null
+  })
   history.replaceState(null, '', location.pathname)
 }
 </script>
 
 <template>
   <UContainer class="max-w-6xl py-10 sm:py-14">
-    <header class="pb-8 border-b border-default">
-      <div class="min-w-0 max-w-3xl">
-        <p class="flex items-center gap-2 text-sm text-muted">
-          <AgentNuxiIcon :mood="nuxiMood" :interactive="false" class="w-6 h-auto shrink-0 text-primary" />
+    <header :class="done ? 'flex flex-col items-center py-16 sm:py-24 text-center' : 'pb-8 border-b border-default'">
+      <AgentNuxiIcon v-if="done" :mood="nuxiMood" :interactive="false" class="w-24 h-auto mb-6 text-primary [view-transition-name:af-nuxi]" />
+      <div class="min-w-0 max-w-3xl" :class="done ? '[view-transition-name:af-done]' : '[view-transition-name:af-text]'">
+        <p v-if="!done" class="flex items-center gap-2 text-sm text-muted">
+          <AgentNuxiIcon :mood="nuxiMood" :interactive="false" class="w-6 h-auto shrink-0 text-primary [view-transition-name:af-nuxi]" />
           Agent feedback
         </p>
-        <h1 class="mt-2 text-3xl sm:text-4xl font-semibold tracking-tight text-highlighted">
+        <h1 class="text-3xl sm:text-4xl font-semibold tracking-tight text-highlighted" :class="!done && 'mt-2'">
           {{ status === 'sent' ? 'Report sent' : status === 'discarded' ? 'Report discarded' : 'Review before sending' }}
         </h1>
         <!-- One reserved line on wide screens, so the font swap moves nothing below. -->
@@ -236,7 +252,7 @@ function discard() {
       </div>
     </div>
 
-    <form v-else-if="draft && (status === 'editing' || status === 'sending')" class="grid gap-12 pt-8 lg:grid-cols-[minmax(0,1fr)_16rem] [font-variant-ligatures:none]" @submit.prevent="send">
+    <form v-else-if="draft && (status === 'editing' || status === 'sending')" class="grid gap-12 pt-8 [view-transition-name:af-form] lg:grid-cols-[minmax(0,1fr)_16rem] [font-variant-ligatures:none]" @submit.prevent="send">
       <div class="min-w-0">
         <UTextarea
           v-model="draft.title"
@@ -442,3 +458,41 @@ function discard() {
     </form>
   </UContainer>
 </template>
+
+<style>
+::view-transition-group(af-nuxi) {
+  animation-duration: 0.6s;
+  animation-timing-function: cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+
+/* The small icon would blur as it scales up: hand over to the large one right away. */
+::view-transition-old(af-nuxi) {
+  animation: af-fade-out 0.15s both;
+}
+
+::view-transition-old(af-text),
+::view-transition-old(af-form) {
+  animation: af-fade-out 0.2s ease-in both;
+}
+
+::view-transition-old(af-form) {
+  transform-origin: top;
+  animation-name: af-sink;
+}
+
+::view-transition-new(af-done) {
+  animation: af-rise 0.45s 0.15s cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes af-fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes af-sink {
+  to { opacity: 0; transform: translateY(12px) scale(0.98); filter: blur(4px); }
+}
+
+@keyframes af-rise {
+  from { opacity: 0; transform: translateY(12px); filter: blur(4px); }
+}
+</style>
