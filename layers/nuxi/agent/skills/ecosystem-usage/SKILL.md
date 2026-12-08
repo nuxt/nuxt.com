@@ -34,7 +34,7 @@ A tool-call concurrency limit is not a total-query limit. Continue with addition
    - Filter: `contains(http_accept, 'text/markdown') and environment eq 'production'`
    - For Nuxt and Nuxt UI separately, query ungrouped, then group by `request_path` (limit 10) and `client_user_agent` (limit 10).
 4. Agent discovery and intake on each project:
-   - Filter: `(request_path eq '/llms.txt' or request_path eq '/llms-full.txt' or request_path eq '/sitemap.md' or request_path eq '/openapi.json' or request_path eq '/.well-known/mcp/server-card.json') and environment eq 'production'`
+   - Filter: `(request_path eq '/llms.txt' or request_path eq '/llms-full.txt' or request_path eq '/sitemap.md' or request_path eq '/openapi.json' or request_path eq '/mcp/server-card' or request_path eq '/.well-known/ai-catalog.json' or request_path eq '/.well-known/mcp/server-card.json') and environment eq 'production'`
    - For Nuxt and Nuxt UI separately, query ungrouped, then group by `request_path` (limit 10), `client_user_agent` (limit 10), or `bot_category` + `bot_name` (limit 10).
    - Keep these separate from content reads: fetching an index or server card does not prove the client consumed a documentation page.
 5. curl traffic, only when explicitly requested:

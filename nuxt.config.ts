@@ -268,6 +268,8 @@ export default defineNuxtConfig({
     '/api/internal/**': { headers: { 'cache-control': 'no-store' } },
     // Static image: nothing in it should ever run, even when opened directly
     // TODO: remove once @nuxtjs/mcp-toolkit ships nuxt-modules/mcp-toolkit#387, which sends this header itself
+    // The pre-SEP-2127 card location; the toolkit now serves the card at the MCP endpoint.
+    '/.well-known/mcp/server-card.json': { redirect: { to: '/mcp/server-card', statusCode: 301 } },
     '/mcp/badge.svg': { headers: { 'content-security-policy': 'default-src \'none\'; style-src \'unsafe-inline\'; sandbox' } },
     // Main navigation
     '/api/navigation/**': { isr: CONTENT_ISR },
@@ -723,7 +725,7 @@ export default defineNuxtConfig({
     discovery: {
       mcpServerCard: false,
       links: [
-        { rel: 'service-desc', href: '/.well-known/mcp/server-card.json', type: 'application/json', title: 'Nuxt MCP server card', anchor: '/mcp' },
+        { rel: 'service-desc', href: '/mcp/server-card', type: 'application/mcp-server-card+json', title: 'Nuxt MCP server card', anchor: '/mcp' },
         { rel: 'service', href: '/mcp', title: 'Nuxt MCP endpoint', header: false },
         { rel: 'service-doc', href: `/docs/${CURRENT_DOCS_VERSION}/guide/ai/mcp`, type: 'text/html', anchor: '/mcp', header: false },
         { rel: 'service-desc', href: '/openapi.json', type: 'application/vnd.oai.openapi+json', title: 'OpenAPI specification: machine-readable API surface', anchor: '/' },
@@ -883,14 +885,15 @@ export default defineNuxtConfig({
           { title: 'Modules', description: 'Every published Nuxt module, as markdown', href: 'https://nuxt.com/raw/modules.md' },
           { title: 'Changelog', description: 'Releases of Nuxt and its official modules', href: 'https://nuxt.com/raw/changelog.md' },
           { title: 'Design system', description: 'Brand and design guidelines', href: 'https://nuxt.com/design.md' },
-          { title: 'MCP server card', description: 'Tools agents can call directly', href: 'https://nuxt.com/.well-known/mcp/server-card.json' }
+          { title: 'MCP server card', description: 'Tools agents can call directly', href: 'https://nuxt.com/mcp/server-card' }
         ]
       }
     ] as Array<LLMsSection & { navigation?: string }>
   },
   mcp: {
     servers: {
-      default: { install: true },
+      // `discovery` publishes the Server Card at /mcp/server-card and lists it in /.well-known/ai-catalog.json (SEP-2127).
+      default: { install: true, discovery: true },
       admin: { dir: 'mcp-admin' }
     }
   },

@@ -174,7 +174,7 @@ export function createOpenApiDocument(options: { url: string, discovery: OpenApi
         'This specification covers the public, read-only endpoints agents can use to read the documentation, the module directory and the team metadata.',
         '',
         `- Markdown documentation: ${MARKDOWN_DESCRIPTION}`,
-        `- MCP server: \`POST ${url}/mcp\` (streamable HTTP). See ${url}/.well-known/mcp/server-card.json`,
+        `- MCP server: \`POST ${url}/mcp\` (streamable HTTP). See ${url}/mcp/server-card`,
         `- LLM indexes: ${url}/llms.txt and ${url}/llms-full.txt`,
         '',
         'No authentication is required and no endpoint mutates state.'

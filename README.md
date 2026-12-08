@@ -76,7 +76,7 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-The public server card at `/.well-known/mcp/server-card.json` contains only the public catalog. Admin tools and prompts live separately in `server/mcp-admin` and are discovered by the `admin` server configured in `nuxt.config.ts`. Each server keeps its metadata and instructions in its own `index.ts`. The admin index also defines authentication.
+The public server's Server Card is at `/mcp/server-card` and listed in `/.well-known/ai-catalog.json`; `/.well-known/mcp/server-card.json` redirects there. The admin server publishes no card. Admin tools and prompts live separately in `server/mcp-admin` and are discovered by the `admin` server configured in `nuxt.config.ts`. Each server keeps its metadata and instructions in its own `index.ts`. The admin index also defines authentication.
 
 ### Admin MCP OAuth
 
