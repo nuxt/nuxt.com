@@ -50,6 +50,17 @@ const META_TAG = /<meta\b[^>]*>/gi
 const REFRESH_HTTP_EQUIV = /\bhttp-equiv\s*=\s*["']?refresh\b/i
 const META_CONTENT = /\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i
 const REFRESH_URL = /(?:^|[;,\s])url\s*=\s*["']?([^"']+)/i
+const HTML_COMMENT = /<!--[\s\S]*?-->/g
+const CHARACTER_REFERENCE = /&(#x[\da-f]+|#\d+|amp|quot|apos|lt|gt);/gi
+const NAMED_REFERENCES: Record<string, string> = { amp: '&', quot: '"', apos: '\'', lt: '<', gt: '>' }
+
+function decodeCharacterReferences(value: string): string {
+  return value.replace(CHARACTER_REFERENCE, (_, ref: string) => {
+    if (ref[0] !== '#') return NAMED_REFERENCES[ref.toLowerCase()]!
+    const codePoint = ref[1] === 'x' || ref[1] === 'X' ? Number.parseInt(ref.slice(2), 16) : Number(ref.slice(1))
+    return codePoint <= 0x10FFFF ? String.fromCodePoint(codePoint) : '\uFFFD'
+  })
+}
 
 /** Bot-protection interstitials served with a 2xx status. */
 const CHALLENGE_PAGE = /<title[^>]*>\s*(?:Just a moment|Access Denied|Attention Required|Request Rejected|Pardon Our Interruption|Verify you are (?:a )?human)|cf-chl-|_Incapsula_Resource|px-captcha|\/_sec\/cp_challenge/i
@@ -74,10 +85,10 @@ function detectFramework(html: string): string | undefined {
 
 /** The http(s) URL a `<meta http-equiv="refresh">` tag sends the browser to, unless it reloads the same page. */
 function metaRefreshTarget(html: string, pageUrl: string): string | undefined {
-  for (const [tag] of html.matchAll(META_TAG)) {
+  for (const [tag] of html.replace(HTML_COMMENT, '').matchAll(META_TAG)) {
     if (!REFRESH_HTTP_EQUIV.test(tag)) continue
     const content = META_CONTENT.exec(tag)
-    const target = REFRESH_URL.exec(content?.[1] ?? content?.[2] ?? '')?.[1]?.trim()
+    const target = REFRESH_URL.exec(decodeCharacterReferences(content?.[1] ?? content?.[2] ?? ''))?.[1]?.trim()
     const url = target ? URL.parse(target, pageUrl) : null
     if (url && /^https?:$/.test(url.protocol) && url.href !== new URL(pageUrl).href) return url.href
   }

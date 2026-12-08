@@ -127,6 +127,18 @@ describe('checkShowcaseWebsite', () => {
     expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['https://www.foxconn.com/', 'https://www.foxconn.com/zh-tw'])
   })
 
+  it('follows only the active refresh tag, with its attribute decoded', async () => {
+    const pages: Record<string, string> = {
+      'https://site.example/': page('<!-- <meta http-equiv="refresh" content="0; url=/retired"> --><meta http-equiv="refresh" content="0; url=/landing?lang=zh&amp;region=tw">'),
+      'https://site.example/landing?lang=zh&region=tw': page('', '<div id="__nuxt"></div>')
+    }
+    const fetchMock = vi.fn(async (url: string) => respond(url, pages[url] ?? '', 'text/html'))
+    vi.stubGlobal('fetch', fetchMock)
+
+    expect(await checkShowcaseWebsite({ name: 'Site', url: 'https://site.example/' })).toMatchObject({ verdict: 'nuxt' })
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['https://site.example/', 'https://site.example/landing?lang=zh&region=tw'])
+  })
+
   it('skips the body of a non-HTML response', async () => {
     const pull = vi.fn()
     const body = new ReadableStream({ pull }, { highWaterMark: 0 })
