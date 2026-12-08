@@ -103,7 +103,7 @@ const attached = computed(() => {
   ]
 })
 
-const nuxiMood = computed<NuxiMood>(() => ({ sent: 'excited', discarded: 'wistful', missing: 'confused', invalid: 'confused', sending: 'thinking' } as Partial<Record<typeof status.value, NuxiMood>>)[status.value] ?? 'happy')
+const nuxiMood = computed<NuxiMood>(() => ({ sent: 'happy', discarded: 'idle', missing: 'confused', invalid: 'confused', sending: 'thinking' } as Partial<Record<typeof status.value, NuxiMood>>)[status.value] ?? 'happy')
 
 const LISTS = [
   { key: 'steps', label: 'Steps to reproduce', item: 'Reproduction step', add: 'Add step', max: 4, maxlength: 240 },
@@ -149,13 +149,15 @@ function field(name: string, heading = false) {
 
 const done = computed(() => status.value === 'sent' || status.value === 'discarded')
 
+const sparkles = ref(false)
+
 /** Nuxi grows from the header into the confirmation while the form fades out; instant without the API or with reduced motion. */
-function finish(update: () => void) {
+async function finish(update: () => void) {
   if (!document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return update()
-  document.startViewTransition(async () => {
+  await document.startViewTransition(async () => {
     update()
     await nextTick()
-  })
+  }).finished
 }
 
 async function send() {
@@ -166,7 +168,7 @@ async function send() {
     finish(() => {
       similarReports.value = reports
       status.value = 'sent'
-    })
+    }).then(() => { sparkles.value = true })
     // Drop the report from the address bar and history now that it is sent.
     history.replaceState(null, '', location.pathname)
   } catch (error) {
@@ -193,7 +195,10 @@ function discard() {
 <template>
   <UContainer class="max-w-6xl py-10 sm:py-14">
     <header :class="done ? 'flex flex-col items-center py-16 sm:py-24 text-center' : 'pb-8 border-b border-default'">
-      <AgentNuxiIcon v-if="done" :mood="nuxiMood" :interactive="false" class="w-24 h-auto mb-6 text-primary [view-transition-name:af-nuxi]" />
+      <span v-if="done" class="relative mb-6 text-primary [view-transition-name:af-nuxi]">
+        <AgentNuxiIcon :mood="nuxiMood" :interactive="false" class="w-24 h-auto" />
+        <FeedbackSparkles :show="sparkles" class="scale-150" />
+      </span>
       <div class="min-w-0 max-w-3xl" :class="done ? '[view-transition-name:af-done]' : '[view-transition-name:af-text]'">
         <p v-if="!done" class="flex items-center gap-2 text-sm text-muted">
           <AgentNuxiIcon :mood="nuxiMood" :interactive="false" class="w-6 h-auto shrink-0 text-primary [view-transition-name:af-nuxi]" />
@@ -461,8 +466,8 @@ function discard() {
 
 <style>
 ::view-transition-group(af-nuxi) {
-  animation-duration: 0.6s;
-  animation-timing-function: cubic-bezier(0.34, 1.5, 0.64, 1);
+  animation-duration: 0.5s;
+  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 /* The small icon would blur as it scales up: hand over to the large one right away. */
