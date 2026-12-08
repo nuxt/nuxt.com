@@ -18,7 +18,7 @@ export default defineMcpTool({
   scopes: ['admin:analytics'],
   description: `Aggregated feedback metrics: global counts per rating, top problematic pages (most negative feedback), and an average satisfaction score.
 
-WHEN TO USE: Start here to get a high-level read on docs satisfaction over a window, then drill down with \`admin_list_feedback\` on the worst-scoring pages.
+WHEN TO USE: Start here to get a high-level read on docs satisfaction over a window, then drill down with \`list-feedback\` on the worst-scoring pages.
 
 OUTPUT: Returns global stats, breakdown by rating, and a list of pages sorted by lowest average score (worst first).`,
   inputSchema: inputSchema.meta({ examples: [

@@ -14,7 +14,7 @@ export default defineMcpTool({
   scopes: ['admin:analytics'],
   description: `Lists user feedback entries from the docs site, with filters for rating, page path, and date range.
 
-WHEN TO USE: Use this tool to surface what users are saying about specific docs pages, especially negative feedback ("not-helpful" / "confusing"). Combine with \`admin_feedback_stats\` for aggregated trends first, then drill down with this tool.
+WHEN TO USE: Use this tool to surface what users are saying about specific docs pages, especially negative feedback ("not-helpful" / "confusing"). Combine with \`feedback-stats\` for aggregated trends first, then drill down with this tool.
 
 OUTPUT: Returns feedback rows (id, rating, comment, path, title, country, dates) ordered by most recent first. Pass \`pathContains\` to filter by URL substring (e.g., "data-fetching") and \`ratings\` to focus on negatives.`,
   inputSchema: inputSchema.meta({ examples: [

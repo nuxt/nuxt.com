@@ -16,8 +16,8 @@ const inputSchema = z.object({
   endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().describe('End date (YYYY-MM-DD, inclusive). Default: 3 days ago (last complete data).'),
   dimensions: z.array(z.enum(DIMENSIONS)).max(3).default(['query']).describe('Dimensions to group by. Empty array returns totals only.'),
   filters: z.array(z.object({
-    dimension: z.enum(['query', 'page', 'country', 'device', 'searchAppearance']),
-    operator: z.enum(['contains', 'equals', 'notContains', 'notEquals', 'includingRegex', 'excludingRegex']).default('contains'),
+    dimension: z.enum(['query', 'page', 'country', 'device', 'searchAppearance']).describe('Dimension to filter on.'),
+    operator: z.enum(['contains', 'equals', 'notContains', 'notEquals', 'includingRegex', 'excludingRegex']).default('contains').describe('Match operator (default contains).'),
     expression: z.string().describe('Value to match. Countries are ISO 3166-1 alpha-3 lowercase (e.g. "fra"); devices are DESKTOP, MOBILE, TABLET. Regex uses RE2 syntax.')
   })).default([]).describe('Filters, all combined with AND.'),
   type: z.enum(['web', 'image', 'video', 'news', 'discover', 'googleNews']).default('web').describe('Search type.'),

@@ -9,7 +9,7 @@ function extractText(parts: MessagePart[]): string {
 }
 
 const inputSchema = z.object({
-  chatId: z.string().min(1).describe('The chat session id (UUID-style string returned by list_agent_chats).'),
+  chatId: z.string().min(1).describe('The chat session id (UUID-style string returned by list-agent-chats).'),
   includeRawParts: z.boolean().default(false).describe('If true, include the raw `parts` array on every message. Off by default to keep responses small.')
 })
 

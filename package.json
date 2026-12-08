@@ -35,7 +35,6 @@
     "templates:check": "nuxt task run templates:check"
   },
   "dependencies": {
-    "@ai-sdk/mcp": "^2.0.106",
     "@chat-adapter/discord": "^4.45.0",
     "@chat-adapter/state-memory": "^4.45.0",
     "@chat-adapter/state-redis": "^4.45.0",
