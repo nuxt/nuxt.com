@@ -132,6 +132,23 @@ evalite('Evaluate Nuxt MCP Module Tools', {
   scorers: [async ({ output, expected }) => toolCallAccuracy({ actualCalls: output, expectedCalls: expected })]
 })
 
+evalite('Evaluate Nuxt MCP Playground Tools', {
+  data: async () => [
+    { input: 'Make a shareable reproduction of a Nuxt app where useState(\'count\', () => 0) in app/app.vue shows a button that increments it.', expected: [{ toolName: 'create-reproduction' }] },
+    { input: 'Give me a play.nuxt.com link of the hello-world example from https://github.com/nuxt/examples/tree/main/examples/hello-world on Nuxt 5', expected: [{ toolName: 'create-reproduction', input: { repo: 'https://github.com/nuxt/examples/tree/main/examples/hello-world', nuxt: 5 } }] }
+  ],
+  task: async (input) => {
+    const mcpClient = await createMCPClient({ transport: { type: 'http', url: MCP_URL } })
+    try {
+      const result = await generateText({ model, prompt: input, providerOptions, tools: await mcpClient.tools(), stopWhen: isStepCount(3) })
+      return result.toolCalls ?? []
+    } finally {
+      await mcpClient.close()
+    }
+  },
+  scorers: [async ({ output, expected }) => toolCallAccuracy({ actualCalls: output, expectedCalls: expected })]
+})
+
 evalite('Evaluate Nuxt MCP Cross-Tool Workflows', {
   data: async () => [
     { input: 'I want to build an e-commerce site with Nuxt 4. What modules do I need and where should I deploy it?', expected: [{ toolName: 'list-modules' }, { toolName: 'list-deploy-providers' }] },
