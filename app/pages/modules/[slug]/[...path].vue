@@ -195,10 +195,12 @@ if (import.meta.server) {
     ogTitle: `${title.value} · Nuxt Modules`
   })
 
-  // A docs page reads like `/docs` ones: the trail above the page title, e.g. `@nuxt/icon > Guide` + `Server Bundle`.
+  // A docs page reads like `/docs` ones: the trail above the page title, e.g. `@nuxt/icon · Guide` + `Server Bundle`.
   defineOgImage('Module.takumi', {
-    icon: module.value?.icon,
-    headline: isDocsPage.value ? breadcrumb.value.compact.slice(0, -1).map(item => item.label).join(' > ') : 'Nuxt Modules',
+    name: module.value!.name,
+    icon: module.value!.icon,
+    category: module.value!.category,
+    headline: isDocsPage.value ? breadcrumb.value.compact.slice(0, -1).map(item => item.label).join(' · ') : 'Modules',
     title: isDocsPage.value ? docsFm.value.title : module.value!.npm,
     description: description.value
   })

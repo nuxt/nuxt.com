@@ -896,7 +896,12 @@ export default defineNuxtConfig({
   },
   ogImage: {
     cacheMaxAgeSeconds: 0,
+    defaults: {
+      extension: 'jpeg',
+      takumi: { devicePixelRatio: 2 }
+    },
     security: {
+      maxDimension: 2400,
       renderTimeout: 60000
     }
   },

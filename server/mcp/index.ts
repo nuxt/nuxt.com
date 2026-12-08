@@ -11,6 +11,7 @@ export default defineMcpServer({
 - Deployment: \`list-deploy-providers\`, \`get-deploy-provider\`.
 - Latest versions and what changed: \`get-changelog\` (nuxt/nuxt, nuxt/ui, ...), release posts with \`list-blog-posts\` and \`get-blog-post\`.
 - Contributors: \`list-nuxters\`, \`get-nuxter\`.
+- Reproductions and runnable demos: \`create-reproduction\` returns a play.nuxt.com link that opens the files in the browser.
 
 Paths are returned by the tools; don't guess them.`,
   icons: [
