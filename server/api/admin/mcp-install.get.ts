@@ -1,4 +1,4 @@
-import { mcpAdmin } from 'nitro-mcp-toolkit/servers'
+import { mcpAdmin } from '@nuxtjs/mcp-toolkit/servers'
 
 export default defineEventHandler(async (event) => {
   await requireAdminUserSession(event)

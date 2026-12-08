@@ -890,7 +890,7 @@ export default defineNuxtConfig({
   },
   mcp: {
     servers: {
-      default: {},
+      default: { install: true },
       admin: { dir: 'mcp-admin' }
     }
   },
