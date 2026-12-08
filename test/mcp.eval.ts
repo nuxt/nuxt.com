@@ -26,7 +26,14 @@ const providerOptions = {
 
 let cachedTools: ReturnType<typeof toAiSdkTools> | undefined
 function getMcpTools() {
-  return cachedTools ??= toAiSdkTools({ fetch: request => fetch(request) }, { url: MCP_URL })
+  if (!cachedTools) {
+    const pending = toAiSdkTools({ fetch: request => fetch(request) }, { url: MCP_URL }).catch((error) => {
+      if (cachedTools === pending) cachedTools = undefined
+      throw error
+    })
+    cachedTools = pending
+  }
+  return cachedTools
 }
 
 async function runEvalTask(prompt: string, maxSteps?: number) {
