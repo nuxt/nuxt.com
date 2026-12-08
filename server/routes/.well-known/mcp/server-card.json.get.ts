@@ -1,4 +1,4 @@
-import { mcp } from 'nitro-mcp-toolkit/servers'
+import { mcp } from '@nuxtjs/mcp-toolkit/servers'
 import { getAgentSiteUrl } from '#agent-discovery'
 import { CURRENT_DOCS_VERSION } from '#shared/utils/docs'
 

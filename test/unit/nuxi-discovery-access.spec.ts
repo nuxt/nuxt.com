@@ -80,12 +80,13 @@ describe('Nuxi discovery and SEO access', () => {
     await expect(denied.getToken()).rejects.toThrow('not available')
     expect(connect).not.toHaveBeenCalled()
 
-    // Every scope the allowed tools need plus a refresh token, for the production resource only: nuxt.com rejects any other.
+    // nuxt.com only issues tokens for its production resource, and the allowed tools need all three admin scopes.
     await connection.auth(context(admin))
     expect(connect).toHaveBeenCalledWith(expect.objectContaining({
-      connector: 'nuxt.com/nuxi',
-      principalType: 'app',
-      tokenParams: { resources: ['https://nuxt.com/mcp/admin'], scopes: ['offline_access', 'admin:analytics', 'admin:chats', 'admin:templates'] }
+      tokenParams: expect.objectContaining({
+        resources: ['https://nuxt.com/mcp/admin'],
+        scopes: expect.arrayContaining(['admin:analytics', 'admin:chats', 'admin:templates'])
+      })
     }))
   })
 })

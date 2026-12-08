@@ -1,5 +1,5 @@
-import { createMcpHandler, createMcpOAuth, defineMcpTool } from 'nitro-mcp-toolkit'
-import { createMcpTestClient, textOf } from 'nitro-mcp-toolkit/testing'
+import { createMcpHandler, createMcpOAuth, defineMcpTool } from '@nuxtjs/mcp-toolkit/server'
+import { createMcpTestClient, textOf } from '@nuxtjs/mcp-toolkit/testing'
 import { z } from 'zod'
 import { createClient } from '@libsql/client'
 import { drizzle } from 'drizzle-orm/libsql'
@@ -20,28 +20,33 @@ vi.stubGlobal('createError', createError)
 vi.stubGlobal('adminReadableChat', adminReadableChat)
 vi.stubGlobal('schema', schema)
 vi.stubGlobal('db', db)
+vi.stubGlobal('isMcpAdmin', async (sub: string) => sub === 'admin')
 
+const adminServer = (await import('../../server/mcp-admin/index')).default
 const listChats = (await import('../../server/mcp-admin/tools/list-agent-chats')).default
 const getChat = (await import('../../server/mcp-admin/tools/get-agent-chat')).default
 const listVotes = (await import('../../server/mcp-admin/tools/list-agent-votes')).default
-// The bearer token is the granted scope list, so each client chooses what it may reach.
+// The bearer token is `<user>|<granted scopes>`, so each client chooses who it is and what it may reach.
 const handler = createMcpHandler({
   oauth: createMcpOAuth({
     resource: 'http://localhost/mcp/admin',
     issuer: 'http://localhost',
     verify: (token, event) => {
-      event.context.oauth = { sub: 'admin', scope: token.replaceAll('+', ' ') }
+      const [sub = '', scope = ''] = token.split('|')
+      event.context.oauth = { sub, scope: scope.replaceAll('+', ' ') }
       return true
     }
   }),
+  // The admin server's own check, so a user who is not (or no longer) an admin is refused on every call.
+  authorize: adminServer.authorize,
   tools: [
     { ...listChats, name: 'list-agent-chats' },
     { ...getChat, name: 'get-agent-chat' },
     { ...listVotes, name: 'list-agent-votes' }
   ]
 })
-const client = await createMcpTestClient(handler, { headers: { authorization: 'Bearer admin:chats' } })
-const analyticsClient = await createMcpTestClient(handler, { headers: { authorization: 'Bearer admin:analytics' } })
+const client = await createMcpTestClient(handler, { headers: { authorization: 'Bearer admin|admin:chats' } })
+const analyticsClient = await createMcpTestClient(handler, { headers: { authorization: 'Bearer admin|admin:analytics' } })
 afterAll(() => Promise.all([client.close(), analyticsClient.close()]))
 
 async function callTool(name: string, args: Record<string, unknown>) {
@@ -87,6 +92,10 @@ describe('admin agent chat tools', () => {
     for (const name of ['list-agent-chats', 'get-agent-chat', 'list-agent-votes']) {
       await expect(analyticsClient.callTool({ name, arguments: { chatId: 'public' } })).rejects.toThrow(/admin:chats/)
     }
+  })
+
+  it('refuses a user who is not an admin, even with every scope', async () => {
+    await expect(createMcpTestClient(handler, { headers: { authorization: 'Bearer user|admin:analytics+admin:chats+admin:templates' } })).rejects.toThrow('HTTP 403')
   })
 
   it('does not read private chats', async () => {

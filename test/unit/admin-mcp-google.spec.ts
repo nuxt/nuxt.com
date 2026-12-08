@@ -1,5 +1,5 @@
-import { createMcpHandler, createMcpOAuth, defineMcpTool } from 'nitro-mcp-toolkit'
-import { createMcpTestClient, textOf } from 'nitro-mcp-toolkit/testing'
+import { createMcpHandler, createMcpOAuth, defineMcpTool } from '@nuxtjs/mcp-toolkit/server'
+import { createMcpTestClient, textOf } from '@nuxtjs/mcp-toolkit/testing'
 import { createVerify, generateKeyPairSync } from 'node:crypto'
 import { createError } from 'h3'
 import { afterAll, describe, expect, it, vi } from 'vitest'
