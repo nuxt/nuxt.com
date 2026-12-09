@@ -1,34 +1,25 @@
-import { createError, defineHandler, getRequestURL, useRuntimeConfig } from 'nuxt/server'
+import { mcpAdmin } from '@nuxtjs/mcp-toolkit/servers'
+import { createError, defineHandler } from 'nuxt/server'
 
 export default defineHandler(async (event) => {
   await requireAdminUserSession(event)
 
-  const { mcpAdminToken } = useRuntimeConfig()
-  if (!mcpAdminToken) {
-    throw createError({
-      status: 503,
-      statusText: 'MCP admin token is not configured (NUXT_MCP_ADMIN_TOKEN env variable).'
-    })
-  }
-
+  // No credentials: MCP clients sign in with GitHub through the endpoint's OAuth flow.
   const name = 'nuxt-admin'
-  const url = `${getRequestURL(event, { xForwardedProto: true }).origin}/mcp/admin`
-  const headers = { Authorization: `Bearer ${mcpAdminToken}` }
-  const json = { type: 'http' as const, url, headers }
+  const url = mcpAdmin.oauth?.metadata.resource
+  if (!url) throw createError({ status: 500, statusText: 'The admin MCP server has no OAuth configuration.' })
+  const json = { type: 'http' as const, url }
 
   const cursorConfig = Buffer.from(JSON.stringify(json)).toString('base64')
-  const cursorDeeplink = `cursor://anysphere.cursor-deeplink/mcp/install?name=${encodeURIComponent(name)}&config=${encodeURIComponent(cursorConfig)}`
-
-  const vscodeDeeplink = `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name, ...json }))}`
 
   return {
     name,
     url,
-    token: mcpAdminToken,
     json,
     deeplinks: {
-      cursor: cursorDeeplink,
-      vscode: vscodeDeeplink
-    }
+      cursor: `cursor://anysphere.cursor-deeplink/mcp/install?name=${encodeURIComponent(name)}&config=${encodeURIComponent(cursorConfig)}`,
+      vscode: `vscode:mcp/install?${encodeURIComponent(JSON.stringify({ name, ...json }))}`
+    },
+    claudeCode: `claude mcp add --transport http ${name} ${url}`
   }
 })
