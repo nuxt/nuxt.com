@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import type { UIMessage } from 'ai'
 import { lastChatHandoffKey, readChatHandoff } from '../../composables/eve/handoff'
+import { isChatSaved, waitForChatWrite } from '../../composables/useChatDetail'
 
 const {
   isOpen,
@@ -10,11 +11,12 @@ const {
   pageContextDismissed,
   pendingPrompt
 } = useNuxtAgent()
-const { loggedIn } = useUserSession()
+const { loggedIn, user } = useUserSession()
+const { chatList } = useChats()
 
 type ActiveChat = { id: string, messages: UIMessage[], sessionCursor?: ChatSessionCursor | null }
 // The panel unmounts on the chat page: come back to the conversation the user was on.
-const active = shallowRef<ActiveChat>({ id: lastChatHandoffKey() ?? crypto.randomUUID(), messages: [] })
+const active = shallowRef<ActiveChat>({ id: lastChatHandoffKey(user.value?.id ?? null) ?? crypto.randomUUID(), messages: [] })
 const chatId = computed(() => active.value.id)
 const initialMessages = computed(() => active.value.messages)
 let loadToken = 0
@@ -57,10 +59,15 @@ async function setActiveChat(id: string) {
 
 // The chat page takes over this chat, live turn included. A docked panel stays open,
 // so going back to the docs shows the same conversation beside the page.
-function openFullScreen() {
-  if (!isAgentDockedBreakpoint.value) isOpen.value = false
+// A signed-in chat page needs the saved row, so it waits for a save still in flight and
+// falls back to a new chat when there is none.
+async function openFullScreen() {
   const id = active.value.id
-  navigateTo(readChatHandoff(id) ? `/dashboard/chat/${id}` : '/dashboard/chat')
+  if (loggedIn.value) await waitForChatWrite(id)
+  const saved = isChatSaved(id) || !!chatList.value?.some(c => c.id === id)
+  const canContinue = readChatHandoff(id, user.value?.id ?? null) && (!loggedIn.value || saved)
+  if (!isAgentDockedBreakpoint.value) isOpen.value = false
+  navigateTo(canContinue ? `/dashboard/chat/${id}` : '/dashboard/chat')
 }
 
 // The chat (Eve client, prompt, messages, shaders) is a multi-MB chunk: load it on first open, not on every page.

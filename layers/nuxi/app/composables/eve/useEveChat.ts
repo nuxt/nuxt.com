@@ -15,8 +15,8 @@ export interface UseEveChatOptions {
   /** Resolved before every turn — ephemeral, never persisted to session history. */
   clientContext?: () => string | undefined
   onFinish?: (result: EveChatFinish) => void | Promise<void>
-  /** The chat id: continues the conversation the docs panel or chat page left, and leaves this one for the other. */
-  handoffKey?: string
+  /** Continues the conversation the docs panel or chat page left for this chat and account, and leaves this one for the other. */
+  handoff?: { key: string, account: string | null }
 }
 
 export interface EveChatFinish {
@@ -48,7 +48,7 @@ export function useEveChat(options: UseEveChatOptions): AgentChatHandle & {
 } {
   // Taken over from the panel or page: show its seed and events as they were, and
   // keep following a turn that is still running instead of sending it again.
-  const handoff = options.handoffKey ? readChatHandoff(options.handoffKey) : undefined
+  const handoff = options.handoff ? readChatHandoff(options.handoff.key, options.handoff.account) : undefined
   const cursor = handoff ? handoff.cursor : options.sessionCursor
   let finishedSinceHandoff = false
 
@@ -115,8 +115,8 @@ export function useEveChat(options: UseEveChatOptions): AgentChatHandle & {
 
   const seedMessages = computed(() => handoff ? handoff.seed : toValue(options.initialMessages) ?? [])
 
-  if (options.handoffKey && import.meta.client) {
-    onScopeDispose(registerChatHandoff(options.handoffKey, () => {
+  if (options.handoff && import.meta.client) {
+    onScopeDispose(registerChatHandoff(options.handoff.key, options.handoff.account, () => {
       // Drop a partly received line: the next client reads it again from the stream.
       const events = agent.events.value
       let end = events.length

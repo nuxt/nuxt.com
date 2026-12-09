@@ -85,6 +85,16 @@ export function patchChatDetailCache(
 }
 
 const chatWrites = new Map<string, Promise<unknown>>()
+const savedChats = new Set<string>()
+
+/** Chats with a database row, created in this tab. A handoff alone does not mean the chat was saved. */
+export function markChatSaved(chatId: string) {
+  savedChats.add(chatId)
+}
+
+export function isChatSaved(chatId: string) {
+  return savedChats.has(chatId)
+}
 
 /**
  * A message is saved while it is already on its way to Nuxi, so anything that reads

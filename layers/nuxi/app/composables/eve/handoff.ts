@@ -15,26 +15,27 @@ export interface ChatHandoff {
  * is on screen. The chat that mounted last registers here, so the other picks up its
  * conversation (and an in-flight turn) instead of starting over. Client-only, in memory.
  */
-let current: { key: string, owner: symbol, read: () => ChatHandoff } | null = null
+let current: { key: string, account: string | null, owner: symbol, read: () => ChatHandoff } | null = null
 
-export function registerChatHandoff(key: string, read: () => ChatHandoff) {
+/** `account` is the signed-in user's id (null when signed out): a handoff never reaches another account. */
+export function registerChatHandoff(key: string, account: string | null, read: () => ChatHandoff) {
   const owner = Symbol(key)
-  current = { key, owner, read }
+  current = { key, account, owner, read }
   return () => {
     // Freeze the last state so a component mounting later can still read it.
     if (current?.owner !== owner) return
     const snapshot = read()
-    current = { key, owner, read: () => snapshot }
+    current = { key, account, owner, read: () => snapshot }
   }
 }
 
-export function readChatHandoff(key: string): ChatHandoff | undefined {
-  if (current?.key !== key) return
+export function readChatHandoff(key: string, account: string | null): ChatHandoff | undefined {
+  if (current?.key !== key || current.account !== account) return
   const handoff = current.read()
   return handoff.seed.length || handoff.events.length ? handoff : undefined
 }
 
 /** The chat the user was last on, if it has a conversation to continue. */
-export function lastChatHandoffKey(): string | undefined {
-  return current && readChatHandoff(current.key) ? current.key : undefined
+export function lastChatHandoffKey(account: string | null): string | undefined {
+  return current && readChatHandoff(current.key, account) ? current.key : undefined
 }

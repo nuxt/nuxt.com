@@ -10,6 +10,8 @@ import {
 import {
   clearNavigationChatId,
   consumeFreshChat,
+  isChatSaved,
+  markChatSaved,
   patchChatDetailCache,
   seedChatDetailCache,
   trackChatWrite,
@@ -323,7 +325,7 @@ function resumeChatSession(options: {
 export function useNuxiChat(options: UseNuxiChatOptions) {
   const agent = useNuxtAgent()
   const chats = useChats()
-  const { loggedIn } = useUserSession()
+  const { loggedIn, user } = useUserSession()
   const { track } = useAnalytics()
   const toast = useToast()
   const chatId = computed(() => toValue(options.chatId))
@@ -336,11 +338,15 @@ export function useNuxiChat(options: UseNuxiChatOptions) {
 
   const chatExistsInDb = ref((toValue(options.initialMessages)?.length ?? 0) > 0)
 
+  // Seeded messages come from the database, so the row exists, and stays known when the chat is handed off.
   watch(
     () => toValue(options.initialMessages)?.length ?? 0,
     (length) => {
-      if (length > 0) chatExistsInDb.value = true
-    }
+      if (length === 0) return
+      chatExistsInDb.value = true
+      markChatSaved(chatId.value)
+    },
+    { immediate: true }
   )
 
   const useContext = computed(() =>
@@ -365,7 +371,7 @@ export function useNuxiChat(options: UseNuxiChatOptions) {
     initialMessages: seedMessages,
     sessionCursor: options.data?.value?.sessionCursor ?? options.sessionCursor ?? null,
     headers: buildEveHeaders(options.chatId),
-    handoffKey: chatId.value,
+    handoff: { key: chatId.value, account: user.value?.id ?? null },
     clientContext: () => [
       useContext.value && agent.currentPage.value ? `Current page: ${agent.currentPage.value}` : undefined,
       livePreview.clientContext()
@@ -382,7 +388,6 @@ export function useNuxiChat(options: UseNuxiChatOptions) {
   })
 
   useNuxiPreview(eveChat)
-  if (eveChat.handedOff) chatExistsInDb.value = true
 
   // The server can stop a turn at the daily limit; resync so the limit banner shows.
   watch(() => eveChat.status, (status, previous) => {
@@ -411,18 +416,15 @@ export function useNuxiChat(options: UseNuxiChatOptions) {
     }
 
     const id = chatId.value
-    if (!chatExistsInDb.value) {
+    // Settle the previous save first: whether it created the row decides between create and append.
+    await waitForChatWrite(id)
+    if (!chatExistsInDb.value && !isChatSaved(id)) {
+      seedChatDetailCache(id, await createChatWithMessage(id, parts, metadata))
+      markChatSaved(id)
       chatExistsInDb.value = true
-      try {
-        seedChatDetailCache(id, await createChatWithMessage(id, parts, metadata))
-      } catch (error) {
-        chatExistsInDb.value = false
-        throw error
-      }
       return
     }
 
-    await waitForChatWrite(id)
     const message = await appendUserMessageToChat(id, parts, metadata)
     patchChatDetailCache(id, { messages: uiMessagesToRows([message]) })
   }
