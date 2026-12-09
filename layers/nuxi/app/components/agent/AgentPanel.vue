@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import type { UIMessage } from 'ai'
+import { lastChatHandoffKey, readChatHandoff } from '../../composables/eve/handoff'
+import { isChatSaved, waitForChatWrite } from '../../composables/useChatDetail'
 
 const {
   isOpen,
@@ -9,11 +11,12 @@ const {
   pageContextDismissed,
   pendingPrompt
 } = useNuxtAgent()
+const { loggedIn, user } = useUserSession()
 const { chatList } = useChats()
-const { loggedIn } = useUserSession()
 
 type ActiveChat = { id: string, messages: UIMessage[], sessionCursor?: ChatSessionCursor | null }
-const active = shallowRef<ActiveChat>({ id: crypto.randomUUID(), messages: [] })
+// The panel unmounts on the chat page: come back to the conversation the user was on.
+const active = shallowRef<ActiveChat>({ id: lastChatHandoffKey(user.value?.id ?? null) ?? crypto.randomUUID(), messages: [] })
 const chatId = computed(() => active.value.id)
 const initialMessages = computed(() => active.value.messages)
 let loadToken = 0
@@ -54,11 +57,20 @@ async function setActiveChat(id: string) {
   }
 }
 
-function openFullScreen() {
-  isOpen.value = false
+// The chat page takes over this chat, live turn included. A docked panel stays open,
+// so going back to the docs shows the same conversation beside the page.
+// A signed-in chat page needs the saved row, so it waits for a save still in flight and
+// falls back to a new chat when there is none.
+async function openFullScreen() {
   const id = active.value.id
-  const isPersisted = chatList.value?.some(c => c.id === id)
-  navigateTo(isPersisted ? `/dashboard/chat/${id}` : '/dashboard/chat')
+  const token = loadToken
+  if (loggedIn.value) await waitForChatWrite(id)
+  // The user picked or started another chat while the save finished.
+  if (token !== loadToken) return
+  const saved = isChatSaved(id) || !!chatList.value?.some(c => c.id === id)
+  const canContinue = readChatHandoff(id, user.value?.id ?? null) && (!loggedIn.value || saved)
+  if (!isAgentDockedBreakpoint.value) isOpen.value = false
+  navigateTo(canContinue ? `/dashboard/chat/${id}` : '/dashboard/chat')
 }
 
 // The chat (Eve client, prompt, messages, shaders) is a multi-MB chunk: load it on first open, not on every page.
