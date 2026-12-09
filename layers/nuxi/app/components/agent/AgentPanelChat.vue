@@ -73,7 +73,7 @@ watch(isOpen, (value) => {
 
 <template>
   <div class="flex h-full min-h-0 flex-1 flex-col">
-    <div class="flex-1 min-h-0 overflow-y-auto p-4">
+    <div class="nuxi-chat-thread flex-1 min-h-0 overflow-y-auto p-4">
       <AgentChatMessages
         :chat="chat"
         :chat-id="chatId"

@@ -25,10 +25,10 @@ export interface EveChatFinish {
 }
 
 function toChatStatus(status: UseEveAgentStatus, error: Error | undefined): AgentChatStatus {
-  // `resuming` (catching up on an attached session) has no `AgentChatStatus`
-  // equivalent — surface it as busy until the check settles.
-  if (status === 'resuming') return 'submitted'
-  if (status === 'busy') return 'streaming'
+  // `resuming` only follows a turn handed over mid-answer, so it shows as the answer it
+  // continues. As `submitted` it would swap the thinking indicator for the reply once the
+  // stream caught up, which cancels the view transition that brought the chat here.
+  if (status === 'resuming' || status === 'busy') return 'streaming'
   return error ? 'error' : 'ready'
 }
 
