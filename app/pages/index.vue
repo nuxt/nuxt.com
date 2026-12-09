@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { joinURL } from 'ufo'
 import type { Module } from '#shared/types'
 import { ProseCodeTree, ProsePre } from '#components'
 
@@ -69,7 +68,6 @@ function openVideoModal() {
   videoModalOpen.value = true
 }
 
-const site = useSiteConfig()
 const title = 'Nuxt: The Full-Stack Vue Framework'
 const description = 'Build fast, production-ready web apps with Vue. File-based routing, auto-imports, and server-side rendering — all configured out of the box.'
 
@@ -83,10 +81,9 @@ useCanonical('/raw/index.md')
 if (import.meta.server) {
   useSeoMeta({
     ogTitle: title,
-    ogDescription: description,
-    ogImage: joinURL(site.url, '/new-social.jpg'),
-    twitterImage: joinURL(site.url, '/new-social.jpg')
+    ogDescription: description
   })
+  defineOgImage('Landing.takumi')
 
   useSchemaOrg([
     defineSoftwareApp({

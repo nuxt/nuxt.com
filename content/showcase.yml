@@ -561,3 +561,12 @@ websites:
       height: 31.859
     screenshotOptions:
       delay: 4
+  - name: Monday Merch
+    url: https://www.mondaymerch.com/
+    industry: Retail & Food
+    logo:
+      width: 121.064
+      height: 14.057
+    screenshotOptions:
+      removeElements: ['.mm-shop-chat-launcher', '.mm-shop-chat-frame']
+      delay: 8
