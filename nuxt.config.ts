@@ -47,7 +47,6 @@ export default defineNuxtConfig({
     'motion-v/nuxt',
     'nuxt-llms',
     '@nuxthub/core',
-    'nuxt-auth-utils',
     'nuxt-schema-org',
     '@nuxtjs/mcp-toolkit',
     '@nuxtjs/robots',
@@ -103,7 +102,19 @@ export default defineNuxtConfig({
   },
   app: {
     pageTransition: false,
-    layoutTransition: false
+    layoutTransition: false,
+    head: {
+      meta: [
+        // WebMCP origin trials for https://nuxt.com, so Chrome and Edge offer the `experimental.webmcp` tools to
+        // agents. Each browser ignores the other's token, and other origins, such as previews, ignore both.
+        // The keys keep both: unhead otherwise dedupes meta tags by `http-equiv` and keeps only the last.
+        // Chrome, expires 2027-03-30: https://developer.chrome.com/origintrials
+        { 'key': 'origin-trial-chrome', 'http-equiv': 'origin-trial', 'content': 'AmqDCjZQy1dUxsmO437qW0AIowIm5VQBK1TzyNKMure66TZ1FSdI8hXBmqtVygFcOoI3f0XHPylFPj/jQEKoBw8AAABIeyJvcmlnaW4iOiJodHRwczovL251eHQuY29tOjQ0MyIsImZlYXR1cmUiOiJXZWJNQ1AiLCJleHBpcnkiOjE4MDYzNjQ4MDB9' },
+        // Edge, expires 2027-01-10, before its trial ends: renew it at
+        // https://developer.microsoft.com/en-us/microsoft-edge/origin-trials/trials/0b76fe60-b266-458e-a285-04e375c0c31a
+        { 'key': 'origin-trial-edge', 'http-equiv': 'origin-trial', 'content': 'A/K+DT4TujT7/8iAQTdnOJKdXs2Dve1XB7iPbPbU5O14uqhIt4UhBOOxT9lgK/VjwNy+S5MzM5I8bDCkG8y0E5gAAABIeyJvcmlnaW4iOiJodHRwczovL251eHQuY29tOjQ0MyIsImZlYXR1cmUiOiJXZWJNQ1AiLCJleHBpcnkiOjE3OTk1ODE2Mzd9' }
+      ]
+    }
   },
   css: ['~/assets/css/main.css'],
   site: {
@@ -138,6 +149,11 @@ export default defineNuxtConfig({
       }
     },
     mcpAdminToken: '',
+    // Sign-in with GitHub and Discord linking (`server/utils/auth.ts`)
+    oauth: {
+      github: { clientId: '', clientSecret: '' },
+      discord: { clientId: '', clientSecret: '' }
+    },
     // Service account added as a user of the Search Console property (admin MCP `search-console-*` tools)
     googleSearchConsole: {
       clientEmail: '',
@@ -222,6 +238,8 @@ export default defineNuxtConfig({
     '/enterprise/**': { isr: CONTENT_ISR },
     // Filtered from the query, like `/modules`.
     '/templates': { isr: { expiration: CONTENT_ISR, allowQuery: ['category', 'status', 'sort', 'q'], passQuery: true } },
+    // The template moved from nuxt-modules/shopify to nuxt-ui-templates/shop.
+    '/templates/nuxt-shopify': { redirect: { to: '/templates/nuxt-ui-shop', statusCode: 301 } },
     // nuxt.new redirects here (`nuxt.new/s/ui` → `/new/s/ui`).
     '/new': { redirect: '/templates' },
     '/showcase': { isr: CONTENT_ISR },
@@ -588,7 +606,15 @@ export default defineNuxtConfig({
       }
     },
     // `nuxt-workers` breaks under the Vite environment API.
-    viteEnvironmentApi: false
+    viteEnvironmentApi: false,
+    // Builds the server route matcher once instead of on every request. Nothing here calls `router.addRoute()`.
+    staticRoutes: true,
+    // `staticRoutes` turns this on, but it 404s paths no page matches before the app runs: localised docs
+    // (`/fr/docs/**`) and pull previews (`/pull/**`) only match through the router history base in `app/router.options.ts`.
+    early404: false,
+    // WebMCP tools for agents in the browser: `get_page_markdown` (app.vue), `search_docs` (Search.vue) and
+    // `search_modules` (pages/modules/index.vue), plus Nuxt's own `navigate`.
+    webmcp: true
   },
   compatibilityDate: '2026-01-14',
   nitro: {
@@ -633,7 +659,12 @@ export default defineNuxtConfig({
         'valibot',
         'zod',
         'date-fns',
-        'ai'
+        'ai',
+        'eve/vue',
+        'botid/client/core',
+        'verkit',
+        'comark-content/client',
+        'comark/plugins/security'
       ],
       // Pre-bundling `@sqlite.org/sqlite-wasm` breaks the wasm asset it resolves against its own module URL.
       exclude: ['shaders', '@sqlite.org/sqlite-wasm']
@@ -724,11 +755,6 @@ export default defineNuxtConfig({
       }
     }
   },
-  auth: {
-    // Pages are cached (ISR on Vercel): a session fetched while rendering would be cached with the
-    // page for every visitor, and the browser would never fetch its own. Always fetch it client-side.
-    loadStrategy: 'client-only'
-  },
   eslint: {
     config: {
       stylistic: {
@@ -810,11 +836,10 @@ export default defineNuxtConfig({
   },
   image: {
     format: ['webp', 'jpeg', 'jpg', 'png', 'svg'],
-    provider: 'ipx',
+    // ipx.nuxt.com only fetches from the production site
+    provider: process.env.VERCEL_ENV === 'preview' ? 'none' : 'ipx',
     // Opt-out escape hatch for images IPX must not touch, used by `DocsProseImg`.
-    providers: {
-      none: { provider: 'none' }
-    }
+    none: {}
   },
   llms: {
     prerender: false,
@@ -882,6 +907,7 @@ export default defineNuxtConfig({
 - Deployment: \`list-deploy-providers\`, \`get-deploy-provider\`.
 - Latest versions and what changed: \`get-changelog\` (nuxt/nuxt, nuxt/ui, ...), release posts with \`list-blog-posts\` and \`get-blog-post\`.
 - Contributors: \`list-nuxters\`, \`get-nuxter\`.
+- Reproductions and runnable demos: \`create-reproduction\` returns a play.nuxt.com link that opens the files in the browser.
 
 Paths are returned by the tools; don't guess them.`,
     icons: [
@@ -891,7 +917,12 @@ Paths are returned by the tools; don't guess them.`,
   },
   ogImage: {
     cacheMaxAgeSeconds: 0,
+    defaults: {
+      extension: 'jpeg',
+      takumi: { devicePixelRatio: 2 }
+    },
     security: {
+      maxDimension: 2400,
       renderTimeout: 60000
     }
   },

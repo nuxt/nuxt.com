@@ -94,6 +94,22 @@ describe('resolveReadmeUrls', () => {
     ])
   })
 
+  it('plays a bare user-attachments url as a video, like GitHub', async () => {
+    const markdown = [
+      'https://github.com/user-attachments/assets/3f2a-9c1',
+      'Demo: https://github.com/user-attachments/assets/b',
+      '[Demo](https://github.com/user-attachments/assets/c)',
+      '![Shot](https://github.com/user-attachments/assets/d)'
+    ].join('\n\n')
+
+    expect(await urls(markdown, 'nuxt/image')).toEqual([
+      ['video', 'src', 'https://github.com/user-attachments/assets/3f2a-9c1'],
+      ['a', 'href', 'https://github.com/user-attachments/assets/b'],
+      ['a', 'href', 'https://github.com/user-attachments/assets/c'],
+      ['img', 'src', 'https://github.com/user-attachments/assets/d']
+    ])
+  })
+
   it('keeps the descriptors of every srcset candidate', async () => {
     const markdown = '<img srcset="./a.png 1x, ./b.png 2x" src="./a.png">'
 
