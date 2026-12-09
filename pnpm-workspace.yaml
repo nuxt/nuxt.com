@@ -1,7 +1,4 @@
 shamefullyHoist: true
-# TODO: remove with the @nuxtjs/mcp-toolkit preview pin, before merging. Its pkg.pr.new build depends on
-# nitro-mcp-toolkit by URL, and since pnpm 12.23 the lockfile check refuses that subdependency.
-blockExoticSubdeps: false
 strictPeerDependencies: false
 
 overrides:
@@ -42,8 +39,8 @@ minimumReleaseAgeExclude:
   - '@comark/vue@0.9.0 || 0.9.1'
   - comark@0.9.0
   - comark-content@0.5.1 || 0.6.0 || 0.6.2
-  - '@nuxtjs/mcp-toolkit@1.0.0-beta.2'
-  - nitro-mcp-toolkit@1.0.0-beta.2
+  - '@nuxtjs/mcp-toolkit@1.0.0-beta.3'
+  - nitro-mcp-toolkit@1.0.0-beta.3
 
 permissions:
   '@nuxtjs/sitemap':
