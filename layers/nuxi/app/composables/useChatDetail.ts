@@ -84,6 +84,24 @@ export function patchChatDetailCache(
   nuxtApp.payload.data[key] = data.value
 }
 
+const chatWrites = new Map<string, Promise<unknown>>()
+
+/**
+ * A message is saved while it is already on its way to Nuxi, so anything that reads
+ * or extends the chat row (its detail, a sync, the next message) waits for the save.
+ */
+export function trackChatWrite<T>(chatId: string, write: Promise<T>): Promise<T> {
+  const done = write.catch(() => {}).finally(() => {
+    if (chatWrites.get(chatId) === done) chatWrites.delete(chatId)
+  })
+  chatWrites.set(chatId, done)
+  return write
+}
+
+export function waitForChatWrite(chatId: string) {
+  return chatWrites.get(chatId)
+}
+
 const freshChatKey = (chatId: string) => `nuxi-fresh-chat:${chatId}`
 
 export function markChatAsFresh(chatId: string) {
@@ -145,6 +163,7 @@ export function useChatDetail(chatId: MaybeRefOrGetter<string>) {
     const isCurrent = () => token === fetchSeq && id.value === chatIdValue
 
     try {
+      await waitForChatWrite(chatIdValue)
       const detail = await $fetch<ChatDetail>(`/api/chats/${chatIdValue}`)
       // Seed the shared cache so navigating back to this chat resolves synchronously.
       nuxtApp.payload.data[chatDetailCacheKey(chatIdValue)] = detail

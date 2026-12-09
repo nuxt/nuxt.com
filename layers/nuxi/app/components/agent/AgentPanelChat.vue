@@ -157,6 +157,7 @@ watch(isOpen, (value) => {
           :usage="usage"
           variant="naked"
           size="sm"
+          class="[view-transition-name:chat-prompt]"
           :submit-disabled="chat.status === 'ready' && !(prompt.canSubmit ?? input.trim())"
           :ui="{
             root: 'px-4 pb-2',

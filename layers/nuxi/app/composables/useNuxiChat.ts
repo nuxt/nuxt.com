@@ -12,7 +12,9 @@ import {
   consumeFreshChat,
   patchChatDetailCache,
   seedChatDetailCache,
-  uiMessagesToRows
+  trackChatWrite,
+  uiMessagesToRows,
+  waitForChatWrite
 } from './useChatDetail'
 import { hasVisibleParts } from './eve/adapter'
 import { useEveChat } from './eve/useEveChat'
@@ -54,6 +56,7 @@ interface SyncChatOptions {
 
 /** User messages are persisted at send time — only assistant output needs syncing. */
 async function syncChatToDb(id: string, messages: UIMessage[], cursor?: ChatSessionCursor) {
+  await waitForChatWrite(id)
   const assistantMessages = messages.filter(
     message => message.role === 'assistant' && hasVisibleParts(message.parts)
   )
@@ -362,6 +365,7 @@ export function useNuxiChat(options: UseNuxiChatOptions) {
     initialMessages: seedMessages,
     sessionCursor: options.data?.value?.sessionCursor ?? options.sessionCursor ?? null,
     headers: buildEveHeaders(options.chatId),
+    handoffKey: chatId.value,
     clientContext: () => [
       useContext.value && agent.currentPage.value ? `Current page: ${agent.currentPage.value}` : undefined,
       livePreview.clientContext()
@@ -378,6 +382,7 @@ export function useNuxiChat(options: UseNuxiChatOptions) {
   })
 
   useNuxiPreview(eveChat)
+  if (eveChat.handedOff) chatExistsInDb.value = true
 
   // The server can stop a turn at the daily limit; resync so the limit banner shows.
   watch(() => eveChat.status, (status, previous) => {
@@ -405,15 +410,21 @@ export function useNuxiChat(options: UseNuxiChatOptions) {
       ...(useContext.value && agent.currentPage.value ? { pagePath: agent.currentPage.value } : {})
     }
 
+    const id = chatId.value
     if (!chatExistsInDb.value) {
-      const detail = await createChatWithMessage(chatId.value, parts, metadata)
-      seedChatDetailCache(chatId.value, detail)
       chatExistsInDb.value = true
+      try {
+        seedChatDetailCache(id, await createChatWithMessage(id, parts, metadata))
+      } catch (error) {
+        chatExistsInDb.value = false
+        throw error
+      }
       return
     }
 
-    const message = await appendUserMessageToChat(chatId.value, parts, metadata)
-    patchChatDetailCache(chatId.value, { messages: uiMessagesToRows([message]) })
+    await waitForChatWrite(id)
+    const message = await appendUserMessageToChat(id, parts, metadata)
+    patchChatDetailCache(id, { messages: uiMessagesToRows([message]) })
   }
 
   async function send(inputValue: NuxiChatSendInput) {
@@ -431,16 +442,15 @@ export function useNuxiChat(options: UseNuxiChatOptions) {
       queryLength: getMessageTextLength(parts)
     })
 
+    // Saving runs alongside the send, so Nuxi starts without waiting on the database.
     if (loggedIn.value && persist) {
-      try {
-        await persistUserMessage(parts)
-      } catch {
+      void trackChatWrite(chatId.value, persistUserMessage(parts)).catch(() => {
         toast.add({
           description: 'Failed to save message',
           icon: 'i-lucide-alert-circle',
           color: 'error'
         })
-      }
+      })
     }
 
     await eveChat.send(typeof inputValue === 'string' ? inputValue : { parts })
@@ -487,6 +497,11 @@ export function useNuxiChat(options: UseNuxiChatOptions) {
       if (loggedIn.value && options.dataStatus?.value !== 'success') return
 
       resumeDone.value = true
+      // A handed-off chat already holds its live turn: resending its prompt would answer it twice.
+      if (eveChat.handedOff) {
+        clearNavigationChatId()
+        return
+      }
       resumeChatSession({
         chat,
         send,
