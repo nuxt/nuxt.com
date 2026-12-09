@@ -196,7 +196,7 @@ importers:
     dependencies:
       '@agent-browser/eve':
         specifier: ^0.43.0
-        version: 0.43.0(@vercel/sandbox@3.9.1)(eve@1.6.0(7f46eaec68b806ef9824bb3ce3e68922))
+        version: 0.43.0(@vercel/sandbox@3.9.1)(eve@1.6.0(69c06ea2bd97123367ced94c84c0931f))
       '@ai-sdk/mcp':
         specifier: ^2.0.106
         version: 2.0.106(zod@4.6.7)
@@ -11357,10 +11357,10 @@ packages:
 
 snapshots:
 
-  '@agent-browser/eve@0.43.0(@vercel/sandbox@3.9.1)(eve@1.6.0(7f46eaec68b806ef9824bb3ce3e68922))':
+  '@agent-browser/eve@0.43.0(@vercel/sandbox@3.9.1)(eve@1.6.0(69c06ea2bd97123367ced94c84c0931f))':
     dependencies:
       '@agent-browser/sandbox': 0.43.0(@vercel/sandbox@3.9.1)
-      eve: 1.6.0(7f46eaec68b806ef9824bb3ce3e68922)
+      eve: 1.6.0(69c06ea2bd97123367ced94c84c0931f)
       zod: 4.4.3
     transitivePeerDependencies:
       - '@vercel/sandbox'
