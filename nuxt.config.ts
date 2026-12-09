@@ -659,7 +659,12 @@ export default defineNuxtConfig({
         'valibot',
         'zod',
         'date-fns',
-        'ai'
+        'ai',
+        'eve/vue',
+        'botid/client/core',
+        'verkit',
+        'comark-content/client',
+        'comark/plugins/security'
       ],
       // Pre-bundling `@sqlite.org/sqlite-wasm` breaks the wasm asset it resolves against its own module URL.
       exclude: ['shaders', '@sqlite.org/sqlite-wasm']
@@ -902,6 +907,7 @@ export default defineNuxtConfig({
 - Deployment: \`list-deploy-providers\`, \`get-deploy-provider\`.
 - Latest versions and what changed: \`get-changelog\` (nuxt/nuxt, nuxt/ui, ...), release posts with \`list-blog-posts\` and \`get-blog-post\`.
 - Contributors: \`list-nuxters\`, \`get-nuxter\`.
+- Reproductions and runnable demos: \`create-reproduction\` returns a play.nuxt.com link that opens the files in the browser.
 
 Paths are returned by the tools; don't guess them.`,
     icons: [
@@ -911,7 +917,12 @@ Paths are returned by the tools; don't guess them.`,
   },
   ogImage: {
     cacheMaxAgeSeconds: 0,
+    defaults: {
+      extension: 'jpeg',
+      takumi: { devicePixelRatio: 2 }
+    },
     security: {
+      maxDimension: 2400,
       renderTimeout: 60000
     }
   },
