@@ -357,8 +357,8 @@ importers:
         specifier: ^1.6.0
         version: 1.6.0(69c06ea2bd97123367ced94c84c0931f)
       evlog:
-        specifier: ^2.37.1
-        version: 2.37.1(1715c25f20e5ec049bc60db107bc01b4)
+        specifier: ^2.37.2
+        version: 2.39.0(1715c25f20e5ec049bc60db107bc01b4)
       feed:
         specifier: ^5.2.1
         version: 5.2.1
@@ -7301,8 +7301,8 @@ packages:
     resolution: {integrity: sha512-CRT1WTyuQoD771GW56XEZFQ/ZoSfWid1alKGDYMmkt2yl8UXrVR4pspqWNEcqKvVIzg6PAltWjxcSSPrboA4iA==}
     engines: {node: '>=18.0.0'}
 
-  evlog@2.37.1:
-    resolution: {integrity: sha512-DVvNKgBKKMiSjsJq8AfsSWDvy5ol8U0nnf+LbTHU5Mi68CaOq7WQDgUVaN1q1N2ov+aVQ5jhGNHDZtM+sFfung==}
+  evlog@2.39.0:
+    resolution: {integrity: sha512-iCLogWHLT/Nr8qZ+X8MnlEo06UPBRJA1eCwKCtTo9LaLPFY3lqnrt5qbIo0P+G1YjFeK2zSF2Wxtm9ddqk460A==}
     engines: {node: '>=18.0.0'}
     hasBin: true
     peerDependencies:
@@ -12452,7 +12452,7 @@ snapshots:
   '@github-tools/sdk@1.24.0(63c2f9a63a6c384652c889672ce66d67)':
     dependencies:
       ai: 7.0.184(zod@4.6.7)
-      evlog: 2.37.1(1715c25f20e5ec049bc60db107bc01b4)
+      evlog: 2.39.0(1715c25f20e5ec049bc60db107bc01b4)
       octokit: 5.0.5
       zod: 4.6.7
     optionalDependencies:
@@ -18637,7 +18637,7 @@ snapshots:
     dependencies:
       eventsource-parser: 3.1.1
 
-  evlog@2.37.1(1715c25f20e5ec049bc60db107bc01b4):
+  evlog@2.39.0(1715c25f20e5ec049bc60db107bc01b4):
     optionalDependencies:
       '@nestjs/common': 12.4.2(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
       '@nestjs/core': 12.4.2(@nestjs/common@12.4.2(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(reflect-metadata@0.2.2)(rxjs@7.8.2)
