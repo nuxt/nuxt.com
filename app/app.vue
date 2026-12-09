@@ -1,9 +1,6 @@
 <script setup lang="ts">
-import type { NavigationItem } from 'comark-content'
 import type { ContentShas } from '#shared/types'
-import { navigationPath, searchInstanceKeys } from '#shared/utils/content'
-import { pullNavigationPath } from '#shared/utils/pull'
-import { l10nNavigationPath } from '#shared/utils/l10n'
+import { searchInstanceKeys } from '#shared/utils/content'
 
 const colorMode = useColorMode()
 const route = useRoute()
@@ -30,13 +27,10 @@ watch(() => colorMode.preference, (newMode, oldMode) => {
   }
 })
 
-const pull = usePullPreview()
 const locale = useDocsLocale()
 
-const { data: navigation } = await useFetch<NavigationItem[]>(() => {
-  if (pull.value) return pullNavigationPath(docsVersion.value, pull.value)
-  return locale.value ? l10nNavigationPath(locale.value, docsVersion.value) : navigationPath(docsVersion.value)
-}, { key: () => `navigation:${docsVersion.value}` })
+// Docs pages await their own call, which server-renders it for them.
+const { data: navigation } = useDocsNavigation({ deferred: true })
 
 const searchKeys = computed(() => searchInstanceKeys(docsVersion.value))
 // Client-only: an SSR value gets baked into the page's ISR entry and would pin search to a stale commit.
@@ -52,6 +46,17 @@ const { data: searchShas } = useAsyncData(
   }),
   { server: false, watch: [searchKeys] }
 )
+
+// The Markdown version the page links to with `useCanonical()`, as served for "Copy page".
+const markdownLink = () => document.querySelector<HTMLLinkElement>('link[rel="alternate"][type="text/markdown"]')
+useAgentTool(defineAgentTool({
+  name: 'get_page_markdown',
+  description: 'Get the page the user is reading as Markdown. Use when the user asks about this page, to summarize, quote or explain it.',
+  inputSchema: { type: 'object', properties: {} },
+  annotations: { readOnlyHint: true },
+  // Fetched from this origin: the link points to the production site, also on previews.
+  execute: (_input, { signal }) => $fetch<string>(new URL(markdownLink()!.href).pathname, { signal })
+}), { enabled: () => !!markdownLink() })
 
 useHead({
   titleTemplate: title => title ? `${title} · Nuxt` : 'Nuxt: The Intuitive Web Framework',
@@ -92,7 +97,6 @@ if (import.meta.server) {
 
 const navigationByVersion = computed(() => navigation.value ?? [])
 
-provide('navigation', navigationByVersion)
 provide('searchShas', searchShas)
 </script>
 

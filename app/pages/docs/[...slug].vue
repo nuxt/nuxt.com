@@ -23,7 +23,9 @@ const markdownComponents = {
   VideoAccordion
 }
 
-const navigation = inject<Ref<NavigationItem[]>>('navigation', ref([]))
+// Awaited with the page below, so docs pages server-render their aside, breadcrumb and surround links.
+const navigationFetch = useDocsNavigation()
+const navigation = computed(() => navigationFetch.data.value ?? [])
 const menuDrawerOpen = ref(false)
 const onThisPageDrawerOpen = ref(false)
 
@@ -50,6 +52,16 @@ const asideNavigation = computed(() => {
     ...item,
     class: navClass(item)
   }))
+})
+// Groups listed among plain links (like `app` in Directory Structure) read as siblings, not section headings
+const desktopAsideNavigation = computed(() => {
+  const items = asideNavigation.value
+  if (!items.some(item => !item.children?.length)) {
+    return items
+  }
+  return items.map(item => item.children?.length
+    ? { ...item, ui: { trigger: 'data-[state=open]:text-muted font-normal' } }
+    : item)
 })
 function paintResponse() {
   if (import.meta.server) {
@@ -81,11 +93,14 @@ const instanceKey = computed(() => {
 
 const { data: indexable } = useL10nIndexable(path)
 
-const { data: page, status, refresh: refreshPage } = await useAsyncData(pageKey, () => {
-  const pagePath = path.value
-  const client = useContent(instanceKey.value)
-  return paintResponse().then(() => client.get(pagePath))
-})
+const [{ data: page, status, refresh: refreshPage }] = await Promise.all([
+  useAsyncData(pageKey, () => {
+    const pagePath = path.value
+    const client = useContent(instanceKey.value)
+    return paintResponse().then(() => client.get(pagePath))
+  }),
+  navigationFetch
+])
 
 const locale = useDocsLocale()
 
@@ -260,9 +275,10 @@ if (import.meta.server) {
   })
 
   defineOgImage('Docs.takumi', {
-    headline: breadcrumb.value.length ? breadcrumb.value.map(link => link.label).join(' > ') : '',
+    headline: breadcrumb.value[0]?.label,
     title,
-    description
+    description,
+    version: `v${docsVersion.value}`
   })
 }
 
@@ -304,11 +320,7 @@ const noRightAside = computed(() => route.path.includes('/examples/'))
             :navigation="asideNavigation"
             default-open
             trailing-icon="i-lucide-chevron-right"
-            :ui="{
-              link: 'data-[state=open]:text-muted data-[state=open]:hover:text-highlighted',
-              trigger: 'font-normal',
-              linkTrailingIcon: 'group-data-[state=open]:rotate-90'
-            }"
+            :ui="{ linkTrailingIcon: 'group-data-[state=open]:rotate-90' }"
             highlight
           />
         </template>
@@ -365,9 +377,8 @@ const noRightAside = computed(() => route.path.includes('/examples/'))
       <template #left>
         <UPageAside>
           <UContentNavigation
-            :navigation="asideNavigation"
+            :navigation="desktopAsideNavigation"
             :collapsible="false"
-            :ui="{ link: 'data-[state=open]:text-muted data-[state=open]:hover:text-highlighted', trigger: 'font-normal' }"
             highlight
           />
         </UPageAside>

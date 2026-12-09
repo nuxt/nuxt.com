@@ -523,3 +523,50 @@ websites:
     logo:
       width: 613
       height: 145
+  - name: World Triathlon
+    url: https://triathlon.org/
+    industry: Travel & Leisure
+    logo:
+      width: 120
+      height: 40
+    screenshotOptions:
+      hideElements: ['.cky-consent-container', '.cky-overlay', '.cky-btn-revisit-wrapper', '.uw-sl']
+      removeElements: ['.uwy', 'us-button']
+      delay: 3
+  - name: wagamama
+    url: https://www.wagamama.com/
+    industry: Retail & Food
+    logo:
+      width: 256
+      height: 72
+    screenshotOptions:
+      hideElements: ['#onetrust-consent-sdk']
+      removeElements: ['#onetrust-consent-sdk']
+      delay: 3
+  - name: Snapmaker
+    url: https://www.snapmaker.com/
+    industry: Retail & Food
+    logo:
+      width: 125
+      height: 24
+    screenshotOptions:
+      hideElements: ['.cky-consent-container', '.cky-overlay', '.cky-btn-revisit-wrapper', '#fastgpt-chatbot-button', '#fastgpt-chatbot-window', '.promo-countdown']
+      removeElements: ['.i18n-tip', '.promo-countdown']
+      delay: 4
+  - name: Foxconn
+    url: https://www.foxconn.com/
+    industry: Software & Tech
+    logo:
+      width: 160
+      height: 31.859
+    screenshotOptions:
+      delay: 4
+  - name: Monday Merch
+    url: https://www.mondaymerch.com/
+    industry: Retail & Food
+    logo:
+      width: 121.064
+      height: 14.057
+    screenshotOptions:
+      removeElements: ['.mm-shop-chat-launcher', '.mm-shop-chat-frame']
+      delay: 8

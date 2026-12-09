@@ -47,7 +47,7 @@ The docs live in the [nuxt/nuxt](https://github.com/nuxt/nuxt) repository. To ed
 
 ### Signing in locally
 
-Sign-in (dashboard, chat history) needs a GitHub OAuth app: create one at [github.com/settings/applications/new](https://github.com/settings/applications/new) with `http://localhost:3000/api/auth/github` as the callback URL, then set `NUXT_OAUTH_GITHUB_CLIENT_ID` and `NUXT_OAUTH_GITHUB_CLIENT_SECRET` in your `.env`.
+Sign-in (dashboard, chat history) needs a GitHub OAuth app: create one at [github.com/settings/applications/new](https://github.com/settings/applications/new) with `http://localhost:3000/api/auth/callback/github` as the callback URL, then set `NUXT_OAUTH_GITHUB_CLIENT_ID` and `NUXT_OAUTH_GITHUB_CLIENT_SECRET` in your `.env`.
 
 ### Add a Nuxt Template
 
@@ -81,7 +81,7 @@ To run the evals for the MCP server, follow these steps:
    Go to https://vercel.com/ai-gateway and create an API key.
    Add the following variable to your `.env` file (replace `sk-...` with your actual key):
    ```
-   AI_GATEWAY_API_KEY=<you-api-key>
+   AI_GATEWAY_API_KEY=<your-api-key>
    ```
 
 3. **Run the evals**  

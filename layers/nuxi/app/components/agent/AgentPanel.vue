@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { UIMessage } from 'ai'
-import { motion } from 'motion-v'
 
 const {
   isOpen,
@@ -8,8 +7,7 @@ const {
   isAgentDockedBreakpoint,
   currentPage,
   pageContextDismissed,
-  pendingPrompt,
-  nuxiMood
+  pendingPrompt
 } = useNuxtAgent()
 const { chatList } = useChats()
 const { loggedIn } = useUserSession()
@@ -19,10 +17,23 @@ const active = shallowRef<ActiveChat>({ id: crypto.randomUUID(), messages: [] })
 const chatId = computed(() => active.value.id)
 const initialMessages = computed(() => active.value.messages)
 let loadToken = 0
+const reducedMotion = usePreferredReducedMotion()
 
 function startNewChat() {
-  loadToken++
-  active.value = { id: crypto.randomUUID(), messages: [] }
+  const token = ++loadToken
+  const reset = async () => {
+    if (token !== loadToken) return
+    active.value = { id: crypto.randomUUID(), messages: [] }
+    await nextTick()
+  }
+
+  // The keyed chat is replaced on reset, so capture its avatar before unmounting it.
+  if (import.meta.client && isOpen.value && !pendingPrompt.value && reducedMotion.value !== 'reduce' && document.startViewTransition) {
+    const transition = document.startViewTransition(reset)
+    void transition.ready.catch(() => {})
+  } else {
+    void reset()
+  }
 }
 
 async function setActiveChat(id: string) {
@@ -104,14 +115,6 @@ defineShortcuts(computed(() => ({
     <template #title>
       <AgentChatSwitcher v-if="loggedIn" class="min-w-0" />
       <span v-else class="inline-flex items-center gap-2 min-w-0">
-        <motion.span
-          :initial="{ opacity: 0, scale: 0.5, filter: 'blur(4px)' }"
-          :animate="{ opacity: 1, scale: 1, filter: 'blur(0px)' }"
-          :transition="{ duration: 0.3, ease: 'easeOut', delay: 0.1 }"
-          class="inline-flex"
-        >
-          <AgentNuxiIcon class="size-5 shrink-0" :mood="nuxiMood" />
-        </motion.span>
         <span class="truncate">Nuxi</span>
         <UBadge variant="subtle" size="sm" class="shrink-0">
           Beta
