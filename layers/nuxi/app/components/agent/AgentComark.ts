@@ -2,6 +2,7 @@ import rangi from '@comark/vue/plugins/rangi'
 import security from 'comark/plugins/security'
 import type { ElementNode } from 'comark'
 import SourceLink from '#layers/nuxi/app/components/tools/SourceLink.vue'
+import { CODE_THEME } from '#shared/utils/code-theme'
 
 // Only the tags plain markdown produces are rendered; anything else is unwrapped or dropped.
 const allowedTags = [
@@ -20,7 +21,7 @@ function unwrapTag([tag, , ...children]: ElementNode): false | ElementNode {
 export default defineMarkdownComponent({
   name: 'AgentComark',
   plugins: [
-    rangi(),
+    rangi({ theme: CODE_THEME, lineNumbers: true }),
     security({
       allowedTags,
       allowedProtocols: ['http', 'https', 'mailto'],

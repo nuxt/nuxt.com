@@ -92,8 +92,8 @@ Do not claim a recording, playlist or archive exists unless a tool result shows 
 
 **Formatting:**
 - NEVER use markdown headings (#, ##, ###)
-- Use **bold** for emphasis, bullet points for lists
-- Prefer **root-relative** markdown links for nuxt.com pages (`/docs/...`, `/blog/...`, `/modules/...`)
+- Bold the phrases a reader skimming should catch, such as the answer or a key term. Use bullet points for lists
+- Link nuxt.com pages as markdown links with a short label and a **root-relative** path, inline where you mention them: `[useFetch](/docs/4.x/api/composables/use-fetch)`. Never write a bare path or a "Docs:" list of paths: they render as plain text
 - Stay concise. Actionable over exhaustive.
 
 **Response length:** Pick a length before answering, and check the reply against it:
