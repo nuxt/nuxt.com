@@ -1,15 +1,18 @@
-import type { H3Event } from 'h3'
+import { matchRouteRules } from 'nuxt/server'
 import { hasProtocol, joinURL, withoutBase } from 'ufo'
 import { localeRedirect } from '#shared/utils/l10n'
 
 /** The target of the site's redirect rule for an English path, as Nitro would send it. */
 function redirectRuleFor(pathname: string): string | undefined {
-  const rules = getRouteRules({ path: pathname, context: {} } as unknown as H3Event)
-  const redirect = rules.redirect as { to: string, _redirectStripBase?: string } | undefined
-  if (!redirect) return
+  const rule = matchRouteRules(pathname).redirect
+  if (!rule) return
+  if (typeof rule === 'string') return rule
+  // Nitro v2 names the path a wildcard rule strips `_redirectStripBase`, Nitro v3 `base`.
+  const redirect = rule as { to: string, _redirectStripBase?: string, base?: string }
   if (!redirect.to.endsWith('/**')) return redirect.to
 
-  const rest = redirect._redirectStripBase ? withoutBase(pathname, redirect._redirectStripBase) : pathname
+  const stripBase = redirect._redirectStripBase ?? redirect.base
+  const rest = stripBase ? withoutBase(pathname, stripBase) : pathname
   return joinURL(redirect.to.slice(0, -3), rest)
 }
 
