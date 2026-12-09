@@ -1,14 +1,7 @@
 import { defineMcpClientConnection } from 'eve/connections'
-import { connect } from '@vercel/connect/eve'
 import type { SessionContext } from 'eve/context'
-import { MCP_OAUTH_SCOPE_LIST } from '../../../../shared/utils/mcp-admin.js'
 import { isAdminMode } from '../lib/identity/admin-mode.js'
-
-/**
- * Always production, also from local dev and previews: Vercel Connect calls the
- * server itself, so it can't reach localhost or a preview behind Vercel Authentication.
- */
-const ADMIN_MCP_URL = 'https://nuxt.com/mcp/admin'
+import { appOrigin, selfAccessHeaders } from '../lib/internal-api.js'
 
 /** Admin tools available to Nuxi; keep the surface explicit. */
 const ALLOWED_TOOLS = [
@@ -55,7 +48,7 @@ export const ADMIN_MCP_INSTRUCTIONS = `**Admin MCP connection (\`admin-mcp__*\`,
  * Mirrors `adminOnlyVercelAuth`: a non-admin session still sees the connection
  * in `eve__search`, but every call fails before reaching the server.
  */
-async function adminOnlyConnect(ctx: SessionContext) {
+async function adminOnlyToken(ctx: SessionContext) {
   if (!(await isAdminMode(ctx.session.auth.current))) {
     return {
       principalType: 'app' as const,
@@ -66,20 +59,22 @@ async function adminOnlyConnect(ctx: SessionContext) {
     }
   }
 
-  // Connect creates the `nuxt.com/nuxi` connector on first use; an admin then installs it
-  // once through nuxt.com's GitHub consent page, and Connect refreshes the grant from there (`offline_access`).
-  return connect({
-    connector: 'nuxt.com/nuxi',
-    principalType: 'app',
-    autoProvision: true,
-    // nuxt.com only issues tokens bound to this exact resource (RFC 8707), and rejects Connect's default `*` scope.
-    tokenParams: { resources: [ADMIN_MCP_URL], scopes: ['offline_access', ...MCP_OAUTH_SCOPE_LIST] }
-  })
+  // The service token `/mcp/admin` accepts beside its OAuth tokens. A Vercel Connect grant can't stand in:
+  // the endpoint only issues tokens to a signed-in person, and Nuxi also runs scheduled jobs with nobody behind them.
+  return {
+    principalType: 'app' as const,
+    async getToken() {
+      const token = process.env.NUXT_MCP_ADMIN_TOKEN?.trim()
+      if (!token) throw new Error('NUXT_MCP_ADMIN_TOKEN is not configured')
+      return { token }
+    }
+  }
 }
 
 export default defineMcpClientConnection({
-  url: ADMIN_MCP_URL,
+  url: `${appOrigin()}/mcp/admin`,
   description: 'Nuxi admin analytics: docs feedback, shared web chats and votes, Google Search Console performance/indexing/sitemaps, live page redirects and metadata, CrUX Core Web Vitals, and template checks. Requires admin mode, including opted-in local CLI sessions.',
   tools: { allow: ALLOWED_TOOLS },
-  auth: adminOnlyConnect
+  auth: adminOnlyToken,
+  headers: selfAccessHeaders
 })
