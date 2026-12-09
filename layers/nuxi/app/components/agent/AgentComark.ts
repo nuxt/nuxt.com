@@ -2,6 +2,7 @@ import rangi from '@comark/vue/plugins/rangi'
 import security from 'comark/plugins/security'
 import type { ElementNode } from 'comark'
 import SourceLink from '#layers/nuxi/app/components/tools/SourceLink.vue'
+import { CODE_THEME } from '#shared/utils/code-theme'
 import AgentFollowUps from './AgentFollowUps.vue'
 
 // Render Markdown and explicit chat components; unwrap or drop other tags.
@@ -21,7 +22,7 @@ function unwrapTag([tag, , ...children]: ElementNode): false | ElementNode {
 export default defineMarkdownComponent({
   name: 'AgentComark',
   plugins: [
-    rangi(),
+    rangi({ theme: CODE_THEME, lineNumbers: true }),
     security({
       allowedTags,
       allowedProtocols: ['http', 'https', 'mailto'],
