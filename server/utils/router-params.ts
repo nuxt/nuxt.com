@@ -8,6 +8,6 @@ export async function getValidatedParams<T>(event: Pick<RequestEvent, 'context'>
   try {
     return await validate(getRouterParams(event, { decode: true }))
   } catch (cause) {
-    throw createError({ status: 400, statusText: 'Validation failed', message: 'Validation failed', cause })
+    throw createError({ status: 400, statusText: 'Bad Request', message: 'Validation failed', cause })
   }
 }
