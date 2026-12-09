@@ -148,6 +148,8 @@ export default defineNuxtConfig({
         }
       }
     },
+    // Service token the Nuxi agent sends to /mcp/admin (`server/mcp-admin/index.ts`)
+    mcpAdminToken: '',
     // Sign-in with GitHub and Discord linking (`server/utils/auth.ts`)
     oauth: {
       github: { clientId: '', clientSecret: '' },
