@@ -9,7 +9,7 @@ export default defineHandler(async (event) => {
 
   const { id } = await getValidatedParams(event, z.object({
     id: z.uuid()
-  }).parse)
+  }))
 
   const log = useLogger(event)
   log.set({

@@ -8,7 +8,7 @@ export default defineHandler(async (event) => {
 
   const { id } = await getValidatedParams(event, z.object({
     id: z.uuid()
-  }).parse)
+  }))
 
   // `admin` is a user-initiated opt-in for "share with the Nuxt team for
   // debugging" (see ChatVisibility.vue). Any owner can set it on their own

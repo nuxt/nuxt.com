@@ -8,7 +8,7 @@ export default defineHandler(async (event) => {
 
   const { id } = await getValidatedParams(event, z.object({
     id: z.uuid()
-  }).parse)
+  }))
 
   const { title } = await readValidatedBody(event, z.object({
     title: z.string().trim().min(1).max(100)

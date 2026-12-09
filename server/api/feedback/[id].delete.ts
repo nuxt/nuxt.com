@@ -9,7 +9,7 @@ const deleteParamsSchema = z.object({
 export default defineHandler(async (event) => {
   await requireAdminUserSession(event)
 
-  const { id } = await getValidatedParams(event, deleteParamsSchema.parse)
+  const { id } = await getValidatedParams(event, deleteParamsSchema)
 
   const result = await db
     .delete(schema.feedback)

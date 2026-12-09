@@ -16,7 +16,7 @@ export default defineHandler(async (event) => {
 
   const { id } = await getValidatedParams(event, z.object({
     id: z.uuid()
-  }).parse)
+  }))
 
   const session = await getUserSession(event)
   const userId = session.user?.id

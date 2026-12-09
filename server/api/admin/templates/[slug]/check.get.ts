@@ -3,7 +3,7 @@ import { defineHandler } from 'nuxt/server'
 
 export default defineHandler(async (event) => {
   await requireAdminUserSession(event)
-  const { slug } = await getValidatedParams(event, z.object({ slug: z.string().regex(/^[a-z0-9-]+$/) }).parse)
+  const { slug } = await getValidatedParams(event, z.object({ slug: z.string().regex(/^[a-z0-9-]+$/) }))
   event.res.headers.set('cache-control', 'no-store')
   const [row] = await db.select({
     state: schema.templateChecks.state, phase: schema.templateChecks.phase,

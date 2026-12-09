@@ -47,7 +47,7 @@ describe('admin template check controls', () => {
       }
       return result
     })
-    vi.stubGlobal('getValidatedParams', (_event: unknown, parse: (value: unknown) => unknown) => parse({ slug: 'minimal' }))
+    vi.stubGlobal('getValidatedParams', (_event: unknown, schema: { parse: (value: unknown) => unknown }) => schema.parse({ slug: 'minimal' }))
     vi.stubGlobal('startTemplateChecks', start)
     vi.stubGlobal('getActiveTemplateCheckRuns', activeRuns)
     vi.stubGlobal('templateCheckBaseURL', () => 'https://preview.example')
