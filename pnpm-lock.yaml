@@ -194,6 +194,9 @@ importers:
 
   .:
     dependencies:
+      '@agent-browser/eve':
+        specifier: ^0.43.0
+        version: 0.43.0(@vercel/sandbox@3.9.1)(eve@1.6.0(7f46eaec68b806ef9824bb3ce3e68922))
       '@ai-sdk/mcp':
         specifier: ^2.0.106
         version: 2.0.106(zod@4.6.7)
@@ -395,6 +398,9 @@ importers:
       rangi:
         specifier: ^2.2.0
         version: 2.2.0
+      redis:
+        specifier: ^5.12.1
+        version: 5.12.1(@opentelemetry/api@1.10.0)
       resend:
         specifier: ^6.41.0
         version: 6.41.0
@@ -507,6 +513,20 @@ importers:
         version: 0.1.10
 
 packages:
+
+  '@agent-browser/eve@0.43.0':
+    resolution: {integrity: sha512-BgtOD/JmrgKLt4HO0UVL3BIRweph+fkQrDgmAFI8y3hCGh+wJtcswSijtV72L72wnfB++Ko0W6fNupnKYJwwMQ==}
+    engines: {node: '>=24.0.0'}
+    peerDependencies:
+      eve: '>=0.84.0'
+
+  '@agent-browser/sandbox@0.43.0':
+    resolution: {integrity: sha512-je4YRrWUpNh7sPljcWltT/iAw+yzZLIgIS14YYRj014SiorSS+Xu07JkUnEt8+hrB913fgLIXgHEpW4zhcU41g==}
+    peerDependencies:
+      '@vercel/sandbox': '>=1.0.0'
+    peerDependenciesMeta:
+      '@vercel/sandbox':
+        optional: true
 
   '@ai-sdk/gateway@4.0.157':
     resolution: {integrity: sha512-2JL4w9I8pSoIONA9LJDdga+L57ousY2PxJrf+Qx2w4AEjYGynYjUTXNDLFvtmgYx9nfKx+8hQug8Z0YBeP+3yg==}
@@ -11326,6 +11346,9 @@ packages:
   zod@4.1.11:
     resolution: {integrity: sha512-WPsqwxITS2tzx1bzhIKsEs19ABD5vmCVa4xBo2tq/SrV4RNZtfws1EnCWQXM6yh8bD08a1idvkB5MZSBiZsjwg==}
 
+  zod@4.4.3:
+    resolution: {integrity: sha512-ytENFjIJFl2UwYglde2jchW2Hwm4GJFLDiSXWdTrJQBIN9Fcyp7n4DhxJEiWNAJMV1/BqWfW/kkg71UDcHJyTQ==}
+
   zod@4.6.7:
     resolution: {integrity: sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg==}
 
@@ -11333,6 +11356,18 @@ packages:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
 
 snapshots:
+
+  '@agent-browser/eve@0.43.0(@vercel/sandbox@3.9.1)(eve@1.6.0(7f46eaec68b806ef9824bb3ce3e68922))':
+    dependencies:
+      '@agent-browser/sandbox': 0.43.0(@vercel/sandbox@3.9.1)
+      eve: 1.6.0(7f46eaec68b806ef9824bb3ce3e68922)
+      zod: 4.4.3
+    transitivePeerDependencies:
+      - '@vercel/sandbox'
+
+  '@agent-browser/sandbox@0.43.0(@vercel/sandbox@3.9.1)':
+    optionalDependencies:
+      '@vercel/sandbox': 3.9.1
 
   '@ai-sdk/gateway@4.0.157(zod@4.6.7)':
     dependencies:
@@ -23777,6 +23812,8 @@ snapshots:
   zod@3.25.76: {}
 
   zod@4.1.11: {}
+
+  zod@4.4.3: {}
 
   zod@4.6.7: {}
 
