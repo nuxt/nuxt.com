@@ -51,4 +51,12 @@ describe('chat handoff', () => {
     expect(handoff.readChatHandoff('chat-a', 'user-2')).toBeUndefined()
     expect(handoff.lastChatHandoffKey(null)).toBeUndefined()
   })
+
+  it('forgets a deleted chat even when its page unmounts afterwards', () => {
+    const releasePage = handoff.registerChatHandoff('chat-a', 'user-1', () => state('deleted'))
+    handoff.clearChatHandoff('chat-a')
+    releasePage()
+    expect(handoff.readChatHandoff('chat-a', 'user-1')).toBeUndefined()
+    expect(handoff.lastChatHandoffKey('user-1')).toBeUndefined()
+  })
 })

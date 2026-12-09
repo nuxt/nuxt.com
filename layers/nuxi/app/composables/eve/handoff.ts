@@ -35,6 +35,11 @@ export function readChatHandoff(key: string, account: string | null): ChatHandof
   return handoff.seed.length || handoff.events.length ? handoff : undefined
 }
 
+/** Drops the handoff for a deleted chat, so neither side brings it back. */
+export function clearChatHandoff(key: string) {
+  if (current?.key === key) current = null
+}
+
 /** The chat the user was last on, if it has a conversation to continue. */
 export function lastChatHandoffKey(account: string | null): string | undefined {
   return current && readChatHandoff(current.key, account) ? current.key : undefined

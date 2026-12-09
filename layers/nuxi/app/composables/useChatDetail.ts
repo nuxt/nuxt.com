@@ -92,6 +92,10 @@ export function markChatSaved(chatId: string) {
   savedChats.add(chatId)
 }
 
+export function forgetChatSaved(chatId: string) {
+  savedChats.delete(chatId)
+}
+
 export function isChatSaved(chatId: string) {
   return savedChats.has(chatId)
 }

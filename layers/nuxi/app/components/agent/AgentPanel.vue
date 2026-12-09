@@ -63,7 +63,10 @@ async function setActiveChat(id: string) {
 // falls back to a new chat when there is none.
 async function openFullScreen() {
   const id = active.value.id
+  const token = loadToken
   if (loggedIn.value) await waitForChatWrite(id)
+  // The user picked or started another chat while the save finished.
+  if (token !== loadToken) return
   const saved = isChatSaved(id) || !!chatList.value?.some(c => c.id === id)
   const canContinue = readChatHandoff(id, user.value?.id ?? null) && (!loggedIn.value || saved)
   if (!isAgentDockedBreakpoint.value) isOpen.value = false
