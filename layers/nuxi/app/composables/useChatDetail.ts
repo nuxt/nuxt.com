@@ -92,8 +92,12 @@ export function markChatSaved(chatId: string) {
   savedChats.add(chatId)
 }
 
-export function forgetChatSaved(chatId: string) {
+const deletedChats = new Set<string>()
+
+/** A deleted chat is never saved again, and a detail read still in flight must not bring it back. */
+export function markChatDeleted(chatId: string) {
   savedChats.delete(chatId)
+  deletedChats.add(chatId)
 }
 
 export function isChatSaved(chatId: string) {
@@ -179,6 +183,7 @@ export function useChatDetail(chatId: MaybeRefOrGetter<string>) {
     try {
       await waitForChatWrite(chatIdValue)
       const detail = await $fetch<ChatDetail>(`/api/chats/${chatIdValue}`)
+      if (deletedChats.has(chatIdValue)) return
       // Seed the shared cache so navigating back to this chat resolves synchronously.
       nuxtApp.payload.data[chatDetailCacheKey(chatIdValue)] = detail
       if (!isCurrent()) return
