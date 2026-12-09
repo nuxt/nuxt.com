@@ -151,9 +151,9 @@ useHead({
 })
 
 if (import.meta.server) {
-  useSeoMeta({
-    ogImage: joinURL(site.url, '/modules-social-card.jpg'),
-    twitterImage: joinURL(site.url, '/modules-social-card.jpg')
+  defineOgImage('Modules.takumi', {}, {
+    // The card is the same for every request, so render it once and reuse it
+    cacheMaxAgeSeconds: 60 * 60 * 24 * 7
   })
 }
 

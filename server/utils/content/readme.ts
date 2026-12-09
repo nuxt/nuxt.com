@@ -78,6 +78,16 @@ export function resolveReadmeUrls(tree: MarkdownDocument, repo: string, branch?:
     })
     .join(', ')
 
+  // GitHub plays a drag-and-dropped video, a bare `user-attachments` URL alone in its paragraph; images get `![]()`.
+  visit(tree, node => Array.isArray(node) && node[0] === 'p' && node.length === 3, (node) => {
+    const paragraph = node as unknown[]
+    const link = paragraph[2]
+    if (!Array.isArray(link) || link[0] !== 'a' || link.length !== 3) return
+    const href = (link[1] as Record<string, unknown>).href
+    if (href !== link[2] || !/^https:\/\/github\.com\/user-attachments\/assets\/[\w-]+$/.test(href as string)) return
+    paragraph.splice(0, 3, 'video', { src: href, controls: true, playsinline: true, preload: 'metadata' })
+  })
+
   const isElement = (node: Node) => Array.isArray(node) && (node[0] === 'a' || MEDIA_TAGS.has(node[0] as string))
 
   visit(tree, isElement, (node) => {
