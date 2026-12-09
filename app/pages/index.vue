@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { joinURL } from 'ufo'
 import type { Module } from '#shared/types'
 import { ProseCodeTree, ProsePre } from '#components'
 
@@ -51,6 +50,9 @@ const pageData = computed(() => page.value?.data)
 const { health } = useModuleHealth()
 // The health map loads on the client only: merge it once the modules section hydrated, or its server
 // HTML (without the health badges) would not match.
+// The features fade in once their section hydrates, which happens as it scrolls into view. CSS, not
+// `<Motion>`: motion-v would be the homepage's largest preloaded dependency for this one effect.
+const featuresRevealed = ref(false)
 const modulesHydrated = ref(false)
 const officialModulesWithHealth = computed(() =>
   (officialModules.value || []).map(m => ({ ...m, health: (modulesHydrated.value && health.value[m.name]) || m.health || null }))
@@ -66,7 +68,6 @@ function openVideoModal() {
   videoModalOpen.value = true
 }
 
-const site = useSiteConfig()
 const title = 'Nuxt: The Full-Stack Vue Framework'
 const description = 'Build fast, production-ready web apps with Vue. File-based routing, auto-imports, and server-side rendering — all configured out of the box.'
 
@@ -80,10 +81,9 @@ useCanonical('/raw/index.md')
 if (import.meta.server) {
   useSeoMeta({
     ogTitle: title,
-    ogDescription: description,
-    ogImage: joinURL(site.url, '/new-social.jpg'),
-    twitterImage: joinURL(site.url, '/new-social.jpg')
+    ogDescription: description
   })
+  defineOgImage('Landing.takumi')
 
   useSchemaOrg([
     defineSoftwareApp({
@@ -162,8 +162,8 @@ useNuxtBirthday()
     >
       <template #headline>
         <HomeBirthdayBadge class="[html:not([data-nuxt-birthday])_&]:hidden" />
-        <NuxtLink :to="pageData.hero.cta.to" class="[html[data-nuxt-birthday]_&]:hidden">
-          <UBadge variant="subtle" size="lg" class="px-3 relative rounded-full font-semibold dark:hover:bg-primary-400/15 dark:hover:ring-primary-700">
+        <NuxtLink :to="pageData.hero.cta.to" class="group inline-flex rounded-full outline-primary/25 focus-visible:outline-3 [html[data-nuxt-birthday]_&]:hidden">
+          <UBadge variant="subtle" size="lg" class="px-3 relative rounded-full font-semibold dark:hover:bg-primary-400/15 dark:hover:ring-primary-700 group-focus-visible:ring-primary dark:group-focus-visible:ring-primary">
             {{ pageData?.hero.cta.label }}
             <UIcon
               v-if="pageData?.hero.cta.icon"
@@ -237,7 +237,7 @@ useNuxtBirthday()
     <UPageSection :ui="{ container: '!pt-0' }">
       <div>
         <h2 class="mb-4">
-          <NuxtLink to="/showcase" class="group inline-flex items-center gap-1.5 text-lg font-medium text-muted transition-colors hover:text-highlighted">
+          <NuxtLink to="/showcase" class="group inline-flex items-center gap-1.5 rounded-md text-lg font-medium text-muted transition-colors hover:text-highlighted focus-visible:text-highlighted outline-primary/25 focus-visible:outline-3">
             {{ pageData?.logos.title }}
             <UIcon name="i-lucide-arrow-right" class="size-4 opacity-0 -translate-x-1 transition-[opacity,translate] duration-200 group-hover:opacity-100 group-hover:translate-x-0 group-focus-visible:opacity-100 group-focus-visible:translate-x-0 pointer-coarse:opacity-100 pointer-coarse:translate-x-0" />
           </NuxtLink>
@@ -257,29 +257,24 @@ useNuxtBirthday()
         root: 'bg-linear-to-b border-t border-default from-muted dark:from-muted/40 to-default',
         features: 'xl:grid-cols-4 lg:gap-10'
       }"
+      @hydrated="featuresRevealed = true"
     >
       <template #features>
-        <Motion
+        <li
           v-for="(feature, index) in (pageData.features.features as any[])"
           :key="feature.title"
-          as="li"
-          :initial="{ opacity: 0, transform: 'translateY(10px)' }"
-          :while-in-view="{ opacity: 1, transform: 'translateY(0)' }"
-          :transition="{ delay: 0.1 * index }"
-          :in-view-options="{ once: true }"
+          :class="featuresRevealed && 'feature-reveal'"
+          :style="{ animationDelay: `${index * 100}ms` }"
         >
           <UPageFeature
             v-bind="pickFeature(feature)"
             orientation="vertical"
           />
-        </Motion>
-        <Motion
-          as="li"
-          :initial="{ opacity: 0, transform: 'translateY(10px)' }"
-          :while-in-view="{ opacity: 1, transform: 'translateY(0)' }"
-          :transition="{ delay: 0.1 * pageData.features.features.length }"
-          :in-view-options="{ once: true }"
+        </li>
+        <li
           class="flex flex-col justify-center gap-4 p-4 bg-muted/50 h-full"
+          :class="featuresRevealed && 'feature-reveal'"
+          :style="{ animationDelay: `${pageData.features.features.length * 100}ms` }"
         >
           <span class="text-lg font-semibold">
             {{ pageData.features.cta.title }}
@@ -287,7 +282,7 @@ useNuxtBirthday()
           <div>
             <UButton :to="pageData.features.cta.to" :label="pageData.features.cta.label" trailing :icon="pageData.features.cta.icon" />
           </div>
-        </Motion>
+        </li>
       </template>
     </LazyUPageSection>
 
@@ -358,14 +353,21 @@ useNuxtBirthday()
                   :key="bIndex"
                   class="size-7 justify-center inline-flex items-end"
                 >
-                  <UIcon
-                    :name="bundler.logo"
-                    class="cursor-pointer transition-all duration-150 ease-in-out"
-                    :class="bIndex === activeBundlerIndex
-                      ? 'size-7 opacity-100'
-                      : 'size-6 opacity-50 grayscale hover:size-7'"
+                  <button
+                    type="button"
+                    :aria-label="bundler.title"
+                    :aria-pressed="bIndex === activeBundlerIndex"
+                    class="group inline-flex cursor-pointer rounded-sm outline-primary/25 focus-visible:outline-3"
                     @click="activeBundlerIndex = bIndex"
-                  />
+                  >
+                    <UIcon
+                      :name="bundler.logo"
+                      class="transition-all duration-150 ease-in-out"
+                      :class="bIndex === activeBundlerIndex
+                        ? 'size-7 opacity-100'
+                        : 'size-6 opacity-50 grayscale group-hover:size-7 group-focus-visible:size-7'"
+                    />
+                  </button>
                 </div>
               </div>
             </template>
@@ -623,3 +625,22 @@ useNuxtBirthday()
     </LazyUPageSection>
   </div>
 </template>
+
+<style scoped>
+.feature-reveal {
+  animation: feature-reveal 0.5s var(--ease-snappy) backwards;
+}
+
+@keyframes feature-reveal {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .feature-reveal {
+    animation: none;
+  }
+}
+</style>

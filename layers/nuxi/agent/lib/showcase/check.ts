@@ -46,6 +46,21 @@ const FRAMEWORK_HINTS: Array<[name: string, pattern: RegExp]> = [
 
 const GENERATOR_META = /<meta[^>]+name="generator"[^>]+content="([^"]+)"/i
 
+const META_TAG = /<meta\b[^>]*>/gi
+const REFRESH_HTTP_EQUIV = /\bhttp-equiv\s*=\s*["']?refresh\b/i
+const META_CONTENT = /\bcontent\s*=\s*(?:"([^"]*)"|'([^']*)')/i
+const REFRESH_URL = /(?:^|[;,\s])url\s*=\s*["']?([^"']+)/i
+const CHARACTER_REFERENCE = /&(#x[\da-f]+|#\d+|amp|quot|apos|lt|gt);/gi
+const NAMED_REFERENCES: Record<string, string> = { amp: '&', quot: '"', apos: '\'', lt: '<', gt: '>' }
+
+function decodeCharacterReferences(value: string): string {
+  return value.replace(CHARACTER_REFERENCE, (_, ref: string) => {
+    if (ref[0] !== '#') return NAMED_REFERENCES[ref.toLowerCase()]!
+    const codePoint = ref[1] === 'x' || ref[1] === 'X' ? Number.parseInt(ref.slice(2), 16) : Number(ref.slice(1))
+    return codePoint <= 0x10FFFF ? String.fromCodePoint(codePoint) : '\uFFFD'
+  })
+}
+
 /** Bot-protection interstitials served with a 2xx status. */
 const CHALLENGE_PAGE = /<title[^>]*>\s*(?:Just a moment|Access Denied|Attention Required|Request Rejected|Pardon Our Interruption|Verify you are (?:a )?human)|cf-chl-|_Incapsula_Resource|px-captcha|\/_sec\/cp_challenge/i
 
@@ -58,11 +73,30 @@ const MAX_PAGE_BYTES = 5 * 1024 * 1024
 const USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/141.0.0.0 Safari/537.36'
 const FETCH_TIMEOUT_MS = 15_000
 const CONCURRENCY = 8
+/** Pages such as `<meta http-equiv="refresh" content="0; url=/zh-tw">` that a browser follows but `fetch` does not. */
+const MAX_META_REFRESHES = 3
 
 function detectFramework(html: string): string | undefined {
   const hint = FRAMEWORK_HINTS.find(([, pattern]) => pattern.test(html))
   if (hint) return hint[0]
   return GENERATOR_META.exec(html)?.[1]?.trim() || undefined
+}
+
+/** The http(s) URL a `<meta http-equiv="refresh">` tag sends the browser to, unless it reloads the same page. */
+function metaRefreshTarget(html: string, pageUrl: string): string | undefined {
+  // Markup inside `<!-- -->` is inert; an unclosed comment runs to the end of the document.
+  const active = html.split('<!--').map((part, i) => {
+    if (i === 0) return part
+    const end = part.indexOf('-->')
+    return end === -1 ? '' : part.slice(end + 3)
+  }).join(' ')
+  for (const [tag] of active.matchAll(META_TAG)) {
+    if (!REFRESH_HTTP_EQUIV.test(tag)) continue
+    const content = META_CONTENT.exec(tag)
+    const target = REFRESH_URL.exec(decodeCharacterReferences(content?.[1] ?? content?.[2] ?? ''))?.[1]?.trim()
+    const url = target ? URL.parse(target, pageUrl) : null
+    if (url && /^https?:$/.test(url.protocol) && url.href !== new URL(pageUrl).href) return url.href
+  }
 }
 
 /**
@@ -116,31 +150,38 @@ export async function checkShowcaseWebsite(website: ShowcaseWebsite, signal?: Ab
   const base = { name: website.name, url: website.url }
 
   try {
-    const response = await fetch(website.url, {
-      redirect: 'follow',
-      signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(FETCH_TIMEOUT_MS)]) : AbortSignal.timeout(FETCH_TIMEOUT_MS),
-      headers: {
-        'user-agent': USER_AGENT,
-        'accept': 'text/html,application/xhtml+xml',
-        'accept-language': 'en-GB,en;q=0.9'
-      }
-    })
-    const contentType = response.headers.get('content-type') ?? undefined
-    const redirectedTo = response.url && bareHost(response.url) !== bareHost(website.url) ? response.url : undefined
-    const result = { ...base, status: response.status, ...(redirectedTo ? { redirectedTo } : {}) }
+    let url = website.url
+    for (let refreshes = 0; ; refreshes++) {
+      const response = await fetch(url, {
+        redirect: 'follow',
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(FETCH_TIMEOUT_MS)]) : AbortSignal.timeout(FETCH_TIMEOUT_MS),
+        headers: {
+          'user-agent': USER_AGENT,
+          'accept': 'text/html,application/xhtml+xml',
+          'accept-language': 'en-GB,en;q=0.9'
+        }
+      })
+      const pageUrl = response.url || url
+      const contentType = response.headers.get('content-type') ?? undefined
+      const redirectedTo = bareHost(pageUrl) !== bareHost(website.url) ? pageUrl : undefined
+      const result = { ...base, status: response.status, ...(redirectedTo ? { redirectedTo } : {}) }
 
-    let html = ''
-    if (contentType && !HTML_CONTENT_TYPE.test(contentType)) {
-      await response.body?.cancel()
-    } else {
-      const text = await readCappedText(response, MAX_PAGE_BYTES)
-      if (text === undefined) {
-        return { ...result, verdict: 'unverified', reason: `page larger than ${MAX_PAGE_BYTES / 1024 / 1024} MB` }
+      let html = ''
+      if (contentType && !HTML_CONTENT_TYPE.test(contentType)) {
+        await response.body?.cancel()
+      } else {
+        const text = await readCappedText(response, MAX_PAGE_BYTES)
+        if (text === undefined) {
+          return { ...result, verdict: 'unverified', reason: `page larger than ${MAX_PAGE_BYTES / 1024 / 1024} MB` }
+        }
+        html = text
       }
-      html = text
+
+      const verdict = classifyShowcaseResponse({ status: response.status, html, contentType })
+      const next = verdict.verdict !== 'nuxt' && response.status < 400 && refreshes < MAX_META_REFRESHES ? metaRefreshTarget(html, pageUrl) : undefined
+      if (!next) return { ...result, ...verdict }
+      url = next
     }
-
-    return { ...result, ...classifyShowcaseResponse({ status: response.status, html, contentType }) }
   } catch (error) {
     if (signal?.aborted) throw signal.reason ?? error
     const cause = (error as { cause?: { code?: string } }).cause?.code

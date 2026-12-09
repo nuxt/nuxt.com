@@ -6,6 +6,7 @@ import media from 'comark-content/plugins/media'
 import type { ContentPlugin } from 'comark-content'
 // Explicit, not auto-imported: `modules/snapshot/` imports this file outside nitro.
 import { highlightPlugin } from './highlight'
+import { codeblockFilename } from './codeblock-filename'
 import { dottedFrontmatter } from './dotted-frontmatter'
 import { docsLinks } from './docs-links'
 import { repoImages } from './repo-images'
@@ -36,6 +37,7 @@ export const sanitizePlugin = sanitizeData(SECURITY_OPTIONS)
  * Bump `CONTENT_PARSER_VERSION` when it changes: cached bodies keep the old output.
  */
 export const comarkPlugins = [
+  codeblockFilename(),
   highlightPlugin,
   toc({ depth: 3 }),
   emoji(),
