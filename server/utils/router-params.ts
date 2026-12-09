@@ -8,6 +8,7 @@ export async function getValidatedParams<T>(event: Pick<RequestEvent, 'context'>
   try {
     return await validate(getRouterParams(event, { decode: true }))
   } catch (cause) {
-    throw createError({ status: 400, statusText: 'Bad Request', message: 'Validation failed', cause })
+    // Like `getValidatedQuery` and `readValidatedBody`, the schema's issues go in `data` so callers see which param failed.
+    throw createError({ status: 400, statusText: 'Bad Request', message: 'Invalid route params', data: { issues: (cause as { issues?: unknown })?.issues }, cause })
   }
 }
