@@ -1,4 +1,7 @@
 shamefullyHoist: true
+# TODO: remove with the @nuxtjs/mcp-toolkit preview pin, before merging. Its pkg.pr.new build depends on
+# nitro-mcp-toolkit by URL, and since pnpm 12.23 the lockfile check refuses that subdependency.
+blockExoticSubdeps: false
 strictPeerDependencies: false
 
 overrides:
