@@ -72,7 +72,7 @@ defineOgImage('Docs.takumi', {
                   :src="sponsor.sponsorLogo"
                   size="lg"
                   :class="{ 'size-16': tier === 'bronze' }"
-                  :alt="`${sponsor.sponsorName} avatar`"
+                  alt=""
                 />
               </NuxtLink>
             </div>
@@ -102,7 +102,7 @@ defineOgImage('Docs.takumi', {
                   :src="sponsor.sponsorLogo"
                   size="lg"
                   class="grayscale group-hover:grayscale-0 group-focus-visible:grayscale-0 transition"
-                  :alt="`${sponsor.sponsorName} logo`"
+                  alt=""
                 />
                 <span class="text-sm font-medium text-toned">{{ sponsor.sponsorName }}</span>
               </NuxtLink>
