@@ -42,11 +42,19 @@ function getUserTextParts(message: UIMessage) {
   )
 }
 
-function partKey(part: UIMessage['parts'][number], index: number) {
-  if (isToolUIPart(part)) return part.toolCallId
-  // Finalized text can carry a different id from its streamed preview.
-  return `${part.type}-${index}`
-}
+// Finalized text can carry a different id from its streamed preview, so text is keyed by
+// its rank among parts of its type. The index would shift when the streaming reasoning part
+// drops out at the end of a turn, remounting the answer: an empty frame that resets the
+// scroll, then every word fading in again.
+const partKeys = computed(() => {
+  const seen = new Map<string, number>()
+  return parts.value.map((part) => {
+    if (isToolUIPart(part)) return part.toolCallId
+    const rank = seen.get(part.type) ?? 0
+    seen.set(part.type, rank + 1)
+    return `${part.type}-${rank}`
+  })
+})
 </script>
 
 <template>
@@ -78,14 +86,14 @@ function partKey(part: UIMessage['parts'][number], index: number) {
     <ChatToolActivity v-if="activity.length" :parts="activity" :active="!!streaming" :preparing="preparing" :responding="parts.some(part => isTextUIPart(part) && part.text.length > 0)" />
     <AgentIndicator v-else-if="preparing" />
 
-    <template v-for="(part, partIndex) in parts" :key="partKey(part, partIndex)">
+    <template v-for="(part, partIndex) in parts" :key="partKeys[partIndex]">
       <ChatToolCall v-if="isToolUIPart(part)" :part="part" />
       <AgentStreamText
         v-else-if="isTextUIPart(part) && part.text.length > 0"
         :value="part.text"
         :streaming="streaming && isPartStreaming(part)"
         :animate="animate"
-        @pending="onTextPending(partKey(part, partIndex), $event)"
+        @pending="onTextPending(partKeys[partIndex]!, $event)"
       />
     </template>
   </template>
