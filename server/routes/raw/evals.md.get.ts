@@ -7,6 +7,7 @@ interface Row {
   timestamp: string
   successRate: number
   passAt1?: number
+  passAt1Interval?: [number, number]
   avgDuration?: number
   avgCost?: number
   tier: 1 | 2
@@ -31,6 +32,7 @@ function formatDate(timestamp: string, month: 'long' | 'short' = 'long'): string
 }
 
 const percent = (value?: number) => value == null ? 'N/A' : `${Math.round(value * 100)}%`
+const firstTry = (row: Row) => row.passAt1Interval ? `${percent(row.passAt1)} (${formatInterval(row.passAt1Interval)})` : percent(row.passAt1)
 const seconds = (value?: number) => value ? `${value.toFixed(2)}s` : 'N/A'
 const cost = (value?: number | null) => value == null ? 'N/A' : `$${value.toFixed(3)}`
 
@@ -46,6 +48,7 @@ export default defineEventHandler((event) => {
       timestamp: experiment?.timestamp || '',
       successRate: evals.length ? evals.filter(e => e.result.success).length / evals.length : 0,
       passAt1: experiment?.passAt1,
+      passAt1Interval: experiment?.passAt1 != null ? wilsonInterval(evals.filter(e => e.result.firstRunSuccess).length, evals.length) : undefined,
       avgDuration: experiment?.avgDuration,
       avgCost: experiment?.avgCostUsd ?? undefined,
       tier: experiment?.tier === 2 ? 2 : 1
@@ -77,7 +80,7 @@ export default defineEventHandler((event) => {
     '',
     '| Model | Agent | Success Rate | First-Try Rate | Avg Duration | Avg List Cost |',
     '| --- | --- | --- | --- | --- | --- |',
-    ...current.map(row => `| ${row.model} | ${row.agent} | ${percent(row.successRate)} | ${percent(row.passAt1)} | ${seconds(row.avgDuration)} | ${cost(row.avgCost)} |`),
+    ...current.map(row => `| ${row.model} | ${row.agent} | ${percent(row.successRate)} | ${firstTry(row)} | ${seconds(row.avgDuration)} | ${cost(row.avgCost)} |`),
     ''
   ]
 
@@ -89,7 +92,7 @@ export default defineEventHandler((event) => {
       '',
       '| Model | Last run | Agent | Success Rate | First-Try Rate | Avg Duration | Avg List Cost |',
       '| --- | --- | --- | --- | --- | --- | --- |',
-      ...previous.map(row => `| ${row.model} | ${formatDate(row.timestamp, 'short')} | ${row.agent} | ${percent(row.successRate)} | ${percent(row.passAt1)} | ${seconds(row.avgDuration)} | ${cost(row.avgCost)} |`),
+      ...previous.map(row => `| ${row.model} | ${formatDate(row.timestamp, 'short')} | ${row.agent} | ${percent(row.successRate)} | ${firstTry(row)} | ${seconds(row.avgDuration)} | ${cost(row.avgCost)} |`),
       ''
     )
   }
@@ -107,7 +110,7 @@ export default defineEventHandler((event) => {
     '',
     '- **Evals:** Each eval is a Nuxt app with a task prompt. The agent works on it in a clean sandbox, then the app has to build and pass the eval\'s Vitest checks.',
     '- **Success Rate:** Passed on any of 4 attempts. An eval a current model hasn\'t run yet counts as failed.',
-    '- **First-Try Rate:** Passed on the first attempt. Breaks ties, then the cheaper model goes first.',
+    '- **First-Try Rate:** Passed on the first attempt, with its 95% Wilson confidence interval. There is one first attempt per eval, so the interval is wide. Breaks ties, then the cheaper model goes first.',
     '- **Avg Duration:** Mean time per eval.',
     '- **Avg List Cost:** Mean cost per eval at public list prices. A guide, not a bill.',
     ''

@@ -51,6 +51,8 @@ interface ModelRow {
   totalEvals: number
   successRate: number
   passAt1?: number
+  // 95% Wilson interval for passAt1, one trial per eval.
+  passAt1Interval?: [number, number]
   avgDuration: number
   avgCost?: number
   tier: 1 | 2
@@ -118,6 +120,7 @@ const allResults = computed<ModelRow[]>(() => {
       totalEvals: evals.length,
       successRate: evals.length ? Math.round((successes / evals.length) * 100) : 0,
       passAt1: experiment?.passAt1,
+      passAt1Interval: experiment?.passAt1 != null ? wilsonInterval(evals.filter(e => e.result.firstRunSuccess).length, evals.length) : undefined,
       avgDuration: experiment?.avgDuration ?? 0,
       avgCost: experiment?.avgCostUsd,
       tier: experiment?.tier === 2 ? 2 : 1,
@@ -176,6 +179,7 @@ const filteredResults = computed(() => {
         // Recompute first-try rate from the filtered subset so the column and sort tiebreak
         // match the shown evals; keep undefined for older data that lacks firstRunSuccess.
         passAt1: r.passAt1 != null && evals.length ? firstTries / evals.length : undefined,
+        passAt1Interval: r.passAt1 != null && evals.length ? wilsonInterval(firstTries, evals.length) : undefined,
         // Averages are plain means over the per-eval values, so they can be recomputed
         // from the filtered subset and still match the unfiltered experiment numbers.
         avgDuration: measured.length ? measured.reduce((sum, e) => sum + e.result.duration, 0) / measured.length / 1000 : 0,
@@ -336,14 +340,21 @@ const columns: TableColumn<ModelRow>[] = [
   },
   {
     accessorKey: 'passAt1',
-    header: headerWithInfo('First-Try Rate', 'Passed on the first attempt. Breaks ties, then the cheaper model goes first.'),
+    header: headerWithInfo('First-Try Rate', 'Passed on the first attempt, with its 95% confidence interval. Breaks ties, then the cheaper model goes first.'),
     meta: {
       class: {
         th: 'text-right',
         td: 'text-right text-muted'
       }
     },
-    cell: ({ row }) => h('span', {}, row.original.passAt1 != null ? `${Math.round(row.original.passAt1 * 100)}%` : '—')
+    cell: ({ row }) => {
+      const { passAt1, passAt1Interval } = row.original
+      if (passAt1 == null) return h('span', {}, '—')
+      return h('span', { class: 'whitespace-nowrap' }, [
+        `${Math.round(passAt1 * 100)}%`,
+        passAt1Interval ? h('span', { class: 'ms-1.5 text-xs text-dimmed tabular-nums' }, formatInterval(passAt1Interval)) : null
+      ])
+    }
   }
 ]
 
