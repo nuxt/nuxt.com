@@ -803,7 +803,6 @@ const scoring = [{
                 v-model="selectedCategory"
                 :items="categoryItems"
                 :content="false"
-                size="sm"
               />
 
               <USelectMenu
@@ -812,8 +811,9 @@ const scoring = [{
                 multiple
                 placeholder="All Agents"
                 color="neutral"
-                variant="subtle"
-                class="w-44 bg-elevated/50 hover:bg-elevated data-[state=open]:bg-elevated group"
+                variant="soft"
+                size="lg"
+                class="w-44 h-10 group"
                 :ui="{
                   placeholder: 'text-highlighted',
                   trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform duration-200'
