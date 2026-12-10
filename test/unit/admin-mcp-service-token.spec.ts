@@ -7,6 +7,7 @@ const isMcpAdmin = vi.fn(async () => false)
 vi.stubGlobal('useRuntimeConfig', () => ({ mcpAdminToken: SERVICE_TOKEN }))
 vi.stubGlobal('isMcpAdmin', isMcpAdmin)
 vi.stubGlobal('getUserSession', async () => ({}))
+vi.stubGlobal('mcpPostHogClient', { capture: () => {} })
 // The Nuxt wrapper derives the token key from `appSecret`, which unit tests don't boot.
 vi.mock('@nuxtjs/mcp-toolkit/oauth/accounts', async () => {
   const { accounts } = await import('nitro-mcp-toolkit/oauth/accounts')

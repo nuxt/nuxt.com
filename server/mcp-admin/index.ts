@@ -1,5 +1,6 @@
 import { defineMcpServer } from '@nuxtjs/mcp-toolkit/server'
 import { accounts } from '@nuxtjs/mcp-toolkit/oauth/accounts'
+import { posthog } from '@nuxtjs/mcp-toolkit/posthog'
 import { CURRENT_DOCS_VERSION } from '../../shared/utils/docs'
 import { MCP_OAUTH_SCOPE_LIST } from '../../shared/utils/mcp-admin'
 
@@ -44,5 +45,6 @@ Default to recent data (last 7-30 days) unless the user asks for a longer window
     }]
   }),
   // Refuses non-admins before the consent page, and on every call: an admin can leave the team after approving a client.
-  authorize: ({ sub }) => sub === NUXI_SERVICE_SUB || isMcpAdmin(sub)
+  authorize: ({ sub }) => sub === NUXI_SERVICE_SUB || isMcpAdmin(sub),
+  observers: [posthog(mcpPostHogClient, { flush: true, serverBuild: process.env.VERCEL_GIT_COMMIT_SHA })]
 })

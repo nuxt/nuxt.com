@@ -271,7 +271,7 @@ importers:
         version: 2.1.0(magicast@0.5.5)(vitest@5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.6)(happy-dom@20.14.6)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)))
       '@nuxtjs/mcp-toolkit':
         specifier: 1.0.0-beta.5
-        version: 1.0.0-beta.5(0a401a243fd3158b0c7eb696e267b70d)
+        version: 1.0.0-beta.5(0bdd79828e2c1ea8b66c8a109ee8094a)
       '@octokit/webhooks-methods':
         specifier: ^6.0.0
         version: 6.0.0
@@ -351,8 +351,8 @@ importers:
         specifier: ^1.6.0
         version: 1.6.0(c9eefcd886822bbe0f679fc410e6ad68)
       evlog:
-        specifier: ^2.38.0
-        version: 2.39.0(026b8d9cc75ac2f3025bbeb86c215d57)
+        specifier: ^2.40.1
+        version: 2.40.1(026b8d9cc75ac2f3025bbeb86c215d57)
       feed:
         specifier: ^5.2.1
         version: 5.2.1
@@ -392,6 +392,9 @@ importers:
       parse5-sax-parser:
         specifier: ^8.0.1
         version: 8.0.1
+      posthog-node:
+        specifier: ^6.8.4
+        version: 6.8.4(@opentelemetry/api@1.10.0)(rxjs@7.8.2)
       rangi:
         specifier: ^2.2.0
         version: 2.2.0
@@ -485,7 +488,7 @@ importers:
         version: 0.8.3
       nuxt-agent-discovery:
         specifier: ^0.8.3
-        version: 0.8.3(184c0ccbf7987a9d3e00f3c5c856a486)
+        version: 0.8.3(4a5480d4ccad42f34371f06883522e99)
       nuxtseo-layer-devtools:
         specifier: ^6.0.2
         version: 6.0.2(30c0c5220ceec7f2d221b0e9177777bb)
@@ -3395,6 +3398,12 @@ packages:
 
   '@poppinss/exception@1.2.3':
     resolution: {integrity: sha512-dCED+QRChTVatE9ibtoaxc+WkdzOSjYTKi/+uacHWIsfodVfpsueo3+DKpgU5Px8qXjgmXkSvhXvSCz3fnP9lw==}
+
+  '@posthog/core@1.72.0':
+    resolution: {integrity: sha512-bE2UohLar84aP2WnGyTAJi3+BWD1SAHF1VICKr9dsWB8L2JHyO2YJK8uG3WMVcGLi6Sr6fO/+XScagpCxSulrg==}
+
+  '@posthog/types@1.428.1':
+    resolution: {integrity: sha512-Aq35UVDX/fUIlsfIYtau18Rn10ZCcNy9fEwkED6GfsvCjYn+VGE1EtXj/qZN+3RmBkltBxRAzNw2XTXgxuXD7Q==}
 
   '@puppeteer/browsers@2.13.2':
     resolution: {integrity: sha512-5EUZSUIc37H6aIXyWO0Z4y8NlF8NnjgmqeQgOGiswAU7pY0HOo16ho4+alIWmSfdZnjqBRawMsP3I5YqLSn6kw==}
@@ -7249,8 +7258,8 @@ packages:
     resolution: {integrity: sha512-CRT1WTyuQoD771GW56XEZFQ/ZoSfWid1alKGDYMmkt2yl8UXrVR4pspqWNEcqKvVIzg6PAltWjxcSSPrboA4iA==}
     engines: {node: '>=18.0.0'}
 
-  evlog@2.39.0:
-    resolution: {integrity: sha512-iCLogWHLT/Nr8qZ+X8MnlEo06UPBRJA1eCwKCtTo9LaLPFY3lqnrt5qbIo0P+G1YjFeK2zSF2Wxtm9ddqk460A==}
+  evlog@2.40.1:
+    resolution: {integrity: sha512-6MvCZR/udpBPso81oPKNuvM9JKz4ZcxarUNPpHm4B4tRyXEb0zSRHLVxD2gRSb3USy1IyoHZgxZtkzDpU6nNPg==}
     engines: {node: '>=18.0.0'}
     hasBin: true
     peerDependencies:
@@ -7265,7 +7274,7 @@ packages:
       eve: '>=0.30.0'
       express: '>=5.3.0'
       fastify: '>=5.12.8'
-      h3: ^1.15.11
+      h3: ^1.15.11 || ^2.0.0
       hono: '>=4.13.17'
       next: '>=16.4.5'
       nitro: '>=3.0.0-0 <4.0.0-0 || >=3.0.260311-beta <4.0.0-0 || >=3.0.261029-rc <4.0.0-0 || >=3.0.261103-rc <4.0.0-0'
@@ -9484,6 +9493,21 @@ packages:
   postcss@8.5.34:
     resolution: {integrity: sha512-P1Qzj0XXZjMda74C7qiVnBG90UKNbyNUAOeQRBW8X63RsIMV57gevRqjnkELdwtZ/S2/uQFksJhmwuN8xShLPw==}
     engines: {node: ^10 || ^12 || >=14}
+
+  posthog-node@6.8.4:
+    resolution: {integrity: sha512-s94LVUfmmqLljE7p/ob3g7x4UmLIi66IyUOwtw8ZsHVhsUkTL010UNS5/2z8edNrIo4gHhRAb4sqs9xT1ZwdUw==}
+    engines: {node: '>=22.22.0'}
+    peerDependencies:
+      '@opentelemetry/api': ^1.2.0
+      '@react-email/render': ^2.1.0
+      rxjs: ^7.0.0
+    peerDependenciesMeta:
+      '@opentelemetry/api':
+        optional: true
+      '@react-email/render':
+        optional: true
+      rxjs:
+        optional: true
 
   powershell-utils@0.2.1:
     resolution: {integrity: sha512-C+y9x90UElAddDZmV4qOx9W53B61PO7cIqWz2dQsWlwswuq4mr8NEwytdGKboYbQlGZ3awrkTeNvcZiZNHnQ8A==}
@@ -12487,7 +12511,7 @@ snapshots:
   '@github-tools/sdk@1.24.0(4d11f8e8c34bf2a433a2d4f6177f0e2e)':
     dependencies:
       ai: 7.0.184(zod@4.6.7)
-      evlog: 2.39.0(026b8d9cc75ac2f3025bbeb86c215d57)
+      evlog: 2.40.1(026b8d9cc75ac2f3025bbeb86c215d57)
       octokit: 5.0.5
       zod: 4.6.7
     optionalDependencies:
@@ -14359,17 +14383,17 @@ snapshots:
       - magicast
       - vitest
 
-  '@nuxtjs/mcp-toolkit@1.0.0-beta.5(0a401a243fd3158b0c7eb696e267b70d)':
+  '@nuxtjs/mcp-toolkit@1.0.0-beta.5(0bdd79828e2c1ea8b66c8a109ee8094a)':
     dependencies:
       '@nuxt/devtools-kit': 3.4.4(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.155.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)))(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
       '@nuxt/kit': 4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.155.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)))
-      nitro-mcp-toolkit: 1.0.0-beta.5(@modelcontextprotocol/client@2.4.0)(@modelcontextprotocol/server@2.4.0)(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.8))(evlog@2.39.0(026b8d9cc75ac2f3025bbeb86c215d57))(nitropack@2.14.0(@libsql/client@0.18.0)(@vercel/functions@3.12.0(@aws-sdk/credential-provider-web-identity@3.972.49)(ws@8.22.2))(acorn@8.19.0)(bare-buffer@3.7.1)(drizzle-orm@0.45.4(@cloudflare/workers-types@4.20260702.1)(@libsql/client@0.18.0)(@opentelemetry/api@1.10.0)(kysely@0.29.9)(sql.js@1.17.0))(ioredis@5.11.1(supports-color@8.1.1))(oxc-parser@0.155.0)(rolldown@1.3.4)(srvx@1.0.8)(supports-color@8.1.1)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)))(ocache@0.3.2)
+      nitro-mcp-toolkit: 1.0.0-beta.5(@modelcontextprotocol/client@2.4.0)(@modelcontextprotocol/server@2.4.0)(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.8))(evlog@2.40.1(026b8d9cc75ac2f3025bbeb86c215d57))(nitropack@2.14.0(@libsql/client@0.18.0)(@vercel/functions@3.12.0(@aws-sdk/credential-provider-web-identity@3.972.49)(ws@8.22.2))(acorn@8.19.0)(bare-buffer@3.7.1)(drizzle-orm@0.45.4(@cloudflare/workers-types@4.20260702.1)(@libsql/client@0.18.0)(@opentelemetry/api@1.10.0)(kysely@0.29.9)(sql.js@1.17.0))(ioredis@5.11.1(supports-color@8.1.1))(oxc-parser@0.155.0)(rolldown@1.3.4)(srvx@1.0.8)(supports-color@8.1.1)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)))(ocache@0.3.2)
       pathe: 2.0.3
     optionalDependencies:
       '@modelcontextprotocol/client': 2.4.0
       '@modelcontextprotocol/server': 2.4.0
       '@opentelemetry/api': 1.10.0
-      evlog: 2.39.0(026b8d9cc75ac2f3025bbeb86c215d57)
+      evlog: 2.40.1(026b8d9cc75ac2f3025bbeb86c215d57)
       vue: 3.5.46(typescript@6.0.3)
     transitivePeerDependencies:
       - '@nuxt/schema'
@@ -14943,6 +14967,12 @@ snapshots:
       supports-color: 10.2.2
 
   '@poppinss/exception@1.2.3': {}
+
+  '@posthog/core@1.72.0':
+    dependencies:
+      '@posthog/types': 1.428.1
+
+  '@posthog/types@1.428.1': {}
 
   '@puppeteer/browsers@2.13.2(bare-buffer@3.7.1)(supports-color@8.1.1)':
     dependencies:
@@ -18625,7 +18655,7 @@ snapshots:
     dependencies:
       eventsource-parser: 3.1.1
 
-  evlog@2.39.0(026b8d9cc75ac2f3025bbeb86c215d57):
+  evlog@2.40.1(026b8d9cc75ac2f3025bbeb86c215d57):
     optionalDependencies:
       '@nestjs/common': 12.4.2(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
       '@nestjs/core': 12.4.2(@nestjs/common@12.4.2(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(reflect-metadata@0.2.2)(rxjs@7.8.2)
@@ -20465,7 +20495,7 @@ snapshots:
 
   netmask@2.1.1: {}
 
-  nitro-mcp-toolkit@1.0.0-beta.5(@modelcontextprotocol/client@2.4.0)(@modelcontextprotocol/server@2.4.0)(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.8))(evlog@2.39.0(026b8d9cc75ac2f3025bbeb86c215d57))(nitropack@2.14.0(@libsql/client@0.18.0)(@vercel/functions@3.12.0(@aws-sdk/credential-provider-web-identity@3.972.49)(ws@8.22.2))(acorn@8.19.0)(bare-buffer@3.7.1)(drizzle-orm@0.45.4(@cloudflare/workers-types@4.20260702.1)(@libsql/client@0.18.0)(@opentelemetry/api@1.10.0)(kysely@0.29.9)(sql.js@1.17.0))(ioredis@5.11.1(supports-color@8.1.1))(oxc-parser@0.155.0)(rolldown@1.3.4)(srvx@1.0.8)(supports-color@8.1.1)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)))(ocache@0.3.2):
+  nitro-mcp-toolkit@1.0.0-beta.5(@modelcontextprotocol/client@2.4.0)(@modelcontextprotocol/server@2.4.0)(@opentelemetry/api@1.10.0)(crossws@0.4.17(srvx@1.0.8))(evlog@2.40.1(026b8d9cc75ac2f3025bbeb86c215d57))(nitropack@2.14.0(@libsql/client@0.18.0)(@vercel/functions@3.12.0(@aws-sdk/credential-provider-web-identity@3.972.49)(ws@8.22.2))(acorn@8.19.0)(bare-buffer@3.7.1)(drizzle-orm@0.45.4(@cloudflare/workers-types@4.20260702.1)(@libsql/client@0.18.0)(@opentelemetry/api@1.10.0)(kysely@0.29.9)(sql.js@1.17.0))(ioredis@5.11.1(supports-color@8.1.1))(oxc-parser@0.155.0)(rolldown@1.3.4)(srvx@1.0.8)(supports-color@8.1.1)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)))(ocache@0.3.2):
     dependencies:
       h3: 2.0.8(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2)
       h3-mcp: 0.2.0(h3@2.0.8(crossws@0.4.17(srvx@1.0.8))(ocache@0.3.2))
@@ -20477,7 +20507,7 @@ snapshots:
       '@modelcontextprotocol/client': 2.4.0
       '@modelcontextprotocol/server': 2.4.0
       '@opentelemetry/api': 1.10.0
-      evlog: 2.39.0(026b8d9cc75ac2f3025bbeb86c215d57)
+      evlog: 2.40.1(026b8d9cc75ac2f3025bbeb86c215d57)
       nitropack: 2.14.0(@libsql/client@0.18.0)(@vercel/functions@3.12.0(@aws-sdk/credential-provider-web-identity@3.972.49)(ws@8.22.2))(acorn@8.19.0)(bare-buffer@3.7.1)(drizzle-orm@0.45.4(@cloudflare/workers-types@4.20260702.1)(@libsql/client@0.18.0)(@opentelemetry/api@1.10.0)(kysely@0.29.9)(sql.js@1.17.0))(ioredis@5.11.1(supports-color@8.1.1))(oxc-parser@0.155.0)(rolldown@1.3.4)(srvx@1.0.8)(supports-color@8.1.1)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1))
     transitivePeerDependencies:
       - crossws
@@ -20771,7 +20801,7 @@ snapshots:
     dependencies:
       boolbase: 1.0.0
 
-  nuxt-agent-discovery@0.8.3(184c0ccbf7987a9d3e00f3c5c856a486):
+  nuxt-agent-discovery@0.8.3(4a5480d4ccad42f34371f06883522e99):
     dependencies:
       '@nuxt/kit': 4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.155.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)))
       defu: 6.1.7
@@ -20779,7 +20809,7 @@ snapshots:
       ufo: 1.6.4
       yaml: 2.9.1
     optionalDependencies:
-      '@nuxtjs/mcp-toolkit': 1.0.0-beta.5(0a401a243fd3158b0c7eb696e267b70d)
+      '@nuxtjs/mcp-toolkit': 1.0.0-beta.5(0bdd79828e2c1ea8b66c8a109ee8094a)
       '@nuxtjs/robots': 7.1.0(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(nuxt@4.7.1(4daca8a36fa114dedf0776d1c9f6c82c))(oxc-parser@0.155.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)))(valibot@1.5.0(typescript@6.0.3))(vue@3.5.46(typescript@6.0.3))(zod@4.6.7)
       '@nuxtjs/sitemap': 9.2.0(@nuxt/schema@4.7.1)(@oxc-project/types@0.158.0)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(nuxt@4.7.1(4daca8a36fa114dedf0776d1c9f6c82c))(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)))(valibot@1.5.0(typescript@6.0.3))(vue@3.5.46(typescript@6.0.3))(zod@4.6.7)
       comark: 0.9.2(rangi@2.2.0)(shiki@4.6.0)
@@ -21749,6 +21779,13 @@ snapshots:
       nanoid: 3.3.20
       picocolors: 1.1.1
       source-map-js: 1.2.4
+
+  posthog-node@6.8.4(@opentelemetry/api@1.10.0)(rxjs@7.8.2):
+    dependencies:
+      '@posthog/core': 1.72.0
+    optionalDependencies:
+      '@opentelemetry/api': 1.10.0
+      rxjs: 7.8.2
 
   powershell-utils@0.2.1: {}
 

@@ -150,6 +150,11 @@ export default defineNuxtConfig({
     },
     // Service token the Nuxi agent sends to /mcp/admin (`server/mcp-admin/index.ts`)
     mcpAdminToken: '',
+    // PostHog project token for MCP analytics (`server/utils/posthog.ts`); nothing is sent without one
+    posthog: {
+      key: '',
+      host: 'https://eu.i.posthog.com'
+    },
     // Sign-in with GitHub and Discord linking (`server/utils/auth.ts`)
     oauth: {
       github: { clientId: '', clientSecret: '' },

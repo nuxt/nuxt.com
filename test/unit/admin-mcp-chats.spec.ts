@@ -21,6 +21,7 @@ vi.stubGlobal('adminReadableChat', adminReadableChat)
 vi.stubGlobal('schema', schema)
 vi.stubGlobal('db', db)
 vi.stubGlobal('isMcpAdmin', async (sub: string) => sub === 'admin')
+vi.stubGlobal('mcpPostHogClient', { capture: () => {} })
 
 const adminServer = (await import('../../server/mcp-admin/index')).default
 const listChats = (await import('../../server/mcp-admin/tools/list-agent-chats')).default

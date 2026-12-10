@@ -24,6 +24,7 @@ vi.stubGlobal('defineMcpResource', defineMcpResource)
 vi.stubGlobal('FEEDBACK_RATINGS', FEEDBACK_RATINGS)
 vi.stubGlobal('useEvent', () => ({}))
 vi.stubGlobal('listInstancePages', async () => [])
+vi.stubGlobal('mcpPostHogClient', { capture: () => {} })
 vi.stubGlobal('fetchModules', async () => [{ name: 'i18n', npm: '@nuxtjs/i18n', description: 'i18n features', category: 'Extensions', type: 'community' }])
 
 afterAll(() => vi.unstubAllGlobals())
