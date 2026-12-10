@@ -209,6 +209,7 @@ const modelIconMap: Record<string, string> = {
   kimi: 'i-simple-icons-kimi',
   deepseek: 'i-simple-icons-deepseek',
   glm: 'i-simple-icons-zdotai',
+  muse: 'i-simple-icons-meta',
   grok: 'i-custom-grok'
 }
 
