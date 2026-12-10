@@ -1,6 +1,7 @@
 import { betterAuth } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { APIError, createAuthMiddleware } from 'better-auth/api'
+import { jwt } from 'better-auth/plugins/jwt'
 import { eq } from 'drizzle-orm'
 import { createError, deriveSecret, sendRedirect, type RequestEvent } from 'nuxt/server'
 
@@ -56,6 +57,21 @@ async function createAuth() {
       accountLinking: { trustedProviders: ['discord'], allowDifferentEmails: true }
     },
     verification: { modelName: 'authVerifications' },
+    plugins: [
+      // Signs the tokens other apps use to talk to Nuxi, and publishes their public keys at
+      // `/api/auth/jwks`. Sessions themselves stay cookies. `/api/auth/token` returns the same
+      // token as `signNuxiToken` for a signed-in session, such as one a device code opened.
+      jwt({
+        jwt: {
+          issuer: NUXI_TOKEN_ISSUER,
+          audience: NUXI_TOKEN_AUDIENCE,
+          expirationTime: `${NUXI_TOKEN_TTL_SECONDS}s`,
+          definePayload: ({ user }) => nuxiUserClaims(toUser(user))
+        },
+        disableSettingJwtHeader: true,
+        schema: { jwks: { modelName: 'authSigningKeys' } }
+      })
+    ],
     socialProviders: {
       github: {
         clientId: oauth.github.clientId,
@@ -146,6 +162,17 @@ export async function requireUserSession(event: RequestEvent): Promise<Required<
     throw createError({ status: 401, statusText: 'Unauthorized' })
   }
   return session as Required<UserSession>
+}
+
+export function nuxiUserClaims(user: AuthUser): NuxiTokenClaims {
+  return { principal_type: 'user', login: user.username, name: user.name, avatar: user.avatar, role: user.role }
+}
+
+/** A short-lived token another app sends to Nuxi as `Authorization: Bearer`. */
+export async function signNuxiToken(sub: string, claims: NuxiTokenClaims): Promise<string> {
+  const auth = await useAuth()
+  const { token } = await auth.api.signJWT({ body: { payload: { ...claims, sub, iat: Math.floor(Date.now() / 1000) } } })
+  return token
 }
 
 /** Signs out: removes the session and expires its cookies. */

@@ -67,6 +67,18 @@ export const authVerifications = sqliteTable('auth_verifications', {
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull().$defaultFn(() => new Date()).$onUpdate(() => new Date())
 }, table => [index('auth_verifications_identifier_idx').on(table.identifier)])
 
+/** Better Auth's `jwks` model: the keys that sign Nuxi tokens. Private keys are encrypted with the auth secret.
+ * Not `auth_jwks`: another branch left a table of that name in the shared Preview database. */
+export const authSigningKeys = sqliteTable('auth_signing_keys', {
+  id: text('id').primaryKey(),
+  publicKey: text('public_key').notNull(),
+  privateKey: text('private_key').notNull(),
+  alg: text('alg'),
+  crv: text('crv'),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull(),
+  expiresAt: integer('expires_at', { mode: 'timestamp' })
+})
+
 export const feedback = sqliteTable('feedback', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   rating: text('rating').notNull(),
