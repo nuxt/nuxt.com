@@ -39,8 +39,8 @@ minimumReleaseAgeExclude:
   - '@comark/vue@0.9.0 || 0.9.1'
   - comark@0.9.0
   - comark-content@0.5.1 || 0.6.0 || 0.6.2
-  - '@nuxtjs/mcp-toolkit@1.0.0-beta.5'
-  - nitro-mcp-toolkit@1.0.0-beta.5
+  - '@nuxtjs/mcp-toolkit@1.0.0-beta.6'
+  - nitro-mcp-toolkit@1.0.0-beta.6
 
 permissions:
   '@nuxtjs/sitemap':
