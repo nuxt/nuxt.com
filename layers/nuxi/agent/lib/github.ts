@@ -5,48 +5,40 @@ import { branchOfPullRequest, NUXI_BRANCH, openPullRequestOf } from './github-fi
 import { isAdminMode } from './identity/admin-mode.js'
 import { resolveContext, type AuthContext, type Surface } from './identity/context.js'
 
-/** The `nuxi-code` GitHub App on the nuxt org, connected to every environment of the project. */
+/** The `nuxi-code` GitHub App, connected to every environment of the project. */
 export const GITHUB_CONNECTOR = 'github/nuxi-code'
 
 /**
- * The repositories the coder may write to. An entry is `owner/name`, or `owner/*` for every
- * repository of that account: the syntax of the GitHub tools' `repositories` guardrail, which reads
- * this list too. The first entry names one repository, the default of every tool.
+ * The repository of every tool that names none.
  *
- * This list is the only thing that holds Nuxi to these repositories. Nothing else in the coder
- * names one: its tools take the repository as an input, and every write runs with the GitHub token
- * of the person who asked. GitHub accepts that token only where the `nuxi-code` App is installed
- * and the person has access, with the role the person has there. So a wider list, such as
- * `nuxt/*`, gives nobody more than GitHub already gives them. Whatever the repository, a commit
- * goes to a `nuxi/*` branch or to the branch of an open pull request, never to the default branch.
+ * The coder writes wherever the `nuxi-code` App is installed, and nowhere else. Every write but one
+ * runs with the GitHub token of the person who asked, which GitHub accepts only where the App is
+ * installed and the person has access, with the role the person has there. The exception is
+ * `publish_media`, which uploads with a personal access token and checks the App itself with
+ * `assertAppInstalled`. So giving Nuxi a repository means installing the App on it. Whatever the
+ * repository, a commit goes to a `nuxi/*` branch or to the branch of an open pull request, never
+ * to the default branch.
  */
-export const GITHUB_REPOSITORIES: readonly [string, ...string[]] = ['nuxt/nuxt.com']
-export const DEFAULT_REPOSITORY = GITHUB_REPOSITORIES[0]
+export const DEFAULT_REPOSITORY = 'nuxt/nuxt.com'
 
 const REPOSITORY_PART = /^[\w.-]+$/
 
 /**
- * The repository of `allowed` that `repository` names, with its owner written as the list writes
- * it, if any. GitHub ignores the case of owners and repository names, and so does the
- * `repositories` guardrail of the GitHub tools.
+ * `repository` in lower case when it names one GitHub repository as `owner/name`. GitHub ignores
+ * the case of owners and names, so every lookup reads one spelling: `Nuxt:branch` must find the
+ * pull request `nuxt:branch` finds.
  */
-export function allowedRepository(repository: unknown, allowed: readonly string[] = GITHUB_REPOSITORIES): string | undefined {
+export function repositoryName(repository: unknown): string | undefined {
   if (typeof repository !== 'string') return undefined
   const [owner = '', name = '', ...rest] = repository.split('/')
   if (rest.length || !REPOSITORY_PART.test(owner) || !REPOSITORY_PART.test(name) || name === '.' || name === '..') return undefined
-  for (const entry of allowed) {
-    const [entryOwner = '', entryName = ''] = entry.split('/')
-    if (entryOwner.toLowerCase() !== owner.toLowerCase()) continue
-    if (entryName === '*') return `${entryOwner}/${name}`
-    if (entryName.toLowerCase() === name.toLowerCase()) return entry
-  }
-  return undefined
+  return repository.toLowerCase()
 }
 
-/** A tool input that names a repository to write to: one the list allows, and the default when omitted. */
+/** A tool input that names a repository to write to, and the default when omitted. */
 export function repositoryInput(description: string) {
   return z.string().max(140)
-    .refine(repository => allowedRepository(repository) !== undefined, { error: `Not a repository Nuxi works on: ${GITHUB_REPOSITORIES.join(', ')}.` })
+    .refine(repository => repositoryName(repository) !== undefined, { error: 'Name a GitHub repository as `owner/name`.' })
     .default(DEFAULT_REPOSITORY)
     .describe(description)
 }
@@ -77,6 +69,13 @@ export function appToken(repository: string): Promise<string> {
   })
 }
 
+/** For a write that doesn't run with an App token: Connect gives the App a token only for a repository it is installed on. */
+export async function assertAppInstalled(repository: string): Promise<void> {
+  await appToken(repository).catch((error: unknown) => {
+    throw new Error(`Nuxi works only on repositories where the nuxi-code GitHub App is installed, and it got no token of the App for ${repository}: ${error instanceof Error ? error.message : String(error)}`)
+  })
+}
+
 /**
  * Whether `branch` has an open pull request: someone's work in review. Not knowing counts as yes.
  */
@@ -99,9 +98,9 @@ async function hasOpenPullRequest(repository: string, branch: string): Promise<b
  *   person has just asked for the change, and a pull request is reviewed before it merges. On any
  *   other branch with an open pull request it asks the person first: that is someone else's work,
  *   such as a dependency update whose conflict the coder was asked to fix.
- * - A commit this policy can't place, with no branch or a repository outside the list, is denied.
- *   Letting it through would rely on the tool to refuse it, and the two once read the same input
- *   differently: `Nuxt/nuxt.com` was unknown here and allowed there.
+ * - A commit this policy can't place, with no branch or no `owner/name` repository, is denied.
+ *   Letting it through would rely on the tool to refuse it, and the two could read the same input
+ *   differently. A repository the App isn't installed on is GitHub's to refuse.
  */
 export const githubToolsApproval: ApprovalPolicy = async ({ toolName, toolInput, session }) => {
   if (toolName.startsWith('github__') && !(await canUseGithubTools(session.auth.current))) {
@@ -111,9 +110,9 @@ export const githubToolsApproval: ApprovalPolicy = async ({ toolName, toolInput,
 
   // Read like the tool's schema reads them: the default repository only when none is given.
   const { repository: named = DEFAULT_REPOSITORY, branch } = toolInput ?? {}
-  const repository = allowedRepository(named)
+  const repository = repositoryName(named)
   if (!repository || typeof branch !== 'string' || !branch) {
-    return { type: 'denied', reason: `A commit names a branch of one of these repositories: ${GITHUB_REPOSITORIES.join(', ')}.` }
+    return { type: 'denied', reason: 'A commit names a branch and a repository, as `owner/name`.' }
   }
   if (NUXI_BRANCH.test(branch)) return undefined
   return await hasOpenPullRequest(repository, branch) ? 'user-approval' : undefined
@@ -121,14 +120,13 @@ export const githubToolsApproval: ApprovalPolicy = async ({ toolName, toolInput,
 
 /**
  * `updatePullRequest`'s own policy, with the rule of a commit: no click to edit the pull request
- * of a `nuxi/*` branch, and a click for any other, a fork's included. Not knowing asks. The tool's
- * guardrail refuses a repository outside the list.
+ * of a `nuxi/*` branch, and a click for any other, a fork's included. Not knowing asks.
  */
 export const updatePullRequestApproval: ApprovalPolicy = async ({ toolInput }) => {
   // Read like the GitHub tools read them: the default owner and name where the call gives none.
   const [owner, repo] = DEFAULT_REPOSITORY.split('/')
   const { pullNumber, ...named } = { owner, repo, ...toolInput }
-  const repository = allowedRepository(`${named.owner}/${named.repo}`)
+  const repository = repositoryName(`${named.owner}/${named.repo}`)
   if (!repository || typeof pullNumber !== 'number') return 'user-approval'
   try {
     const branch = await branchOfPullRequest({ repository, number: pullNumber, token: await appToken(repository) })

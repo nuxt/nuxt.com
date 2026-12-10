@@ -39,8 +39,8 @@ minimumReleaseAgeExclude:
   - '@comark/vue@0.9.0 || 0.9.1'
   - comark@0.9.0
   - comark-content@0.5.1 || 0.6.0 || 0.6.2
-  - '@nuxtjs/mcp-toolkit@1.0.0-beta.3'
-  - nitro-mcp-toolkit@1.0.0-beta.3
+  - '@nuxtjs/mcp-toolkit@1.0.0-beta.4'
+  - nitro-mcp-toolkit@1.0.0-beta.4
 
 permissions:
   '@nuxtjs/sitemap':
@@ -55,3 +55,9 @@ permissions:
 patchedDependencies:
   # Redraw once the map texture loads, and free it on destroy: https://github.com/shuding/cobe/pull/125
   cobe@2.0.1: patches/cobe@2.0.1.patch
+
+# eve's local `just-bash` sandbox doesn't need these native compressors, and
+# eve rewrites this file to skip them when it installs `just-bash` itself.
+ignoredOptionalDependencies:
+  - "@mongodb-js/zstd"
+  - "node-liblzma"
