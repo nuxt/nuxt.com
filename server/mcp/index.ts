@@ -23,5 +23,7 @@ Paths are returned by the tools; don't guess them.`,
   ],
   // Agents may say why they call a tool; evlog records it as `mcp.tool.intent`, so the docs team sees what they looked for.
   intent: true,
+  // Agents report what they needed and couldn't find; PostHog lists it under MCP analytics → Missing capabilities.
+  feedback: true,
   observers: [posthog(mcpPostHogClient, { flush: true, serverBuild: process.env.VERCEL_GIT_COMMIT_SHA })]
 })
