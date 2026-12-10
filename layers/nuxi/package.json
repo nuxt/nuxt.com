@@ -5,7 +5,8 @@
   "scripts": {
     "build": "eve build",
     "dev": "eve dev --no-default-extensions",
-    "start": "eve start"
+    "start": "eve start",
+    "eval": "eve eval"
   },
   "dependencies": {
     "@agent-browser/eve": "^0.43.0",
@@ -27,6 +28,7 @@
     "zlib-sync": "^0.1.10"
   },
   "devDependencies": {
+    "just-bash": "^3.6.1",
     "microsandbox": "^0.8.3"
   }
 }
