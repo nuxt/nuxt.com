@@ -3,3 +3,26 @@ head:
   title: Nuxt AI Agent Evaluations
 description: "Performance results of AI coding agents on Nuxt code generation tasks, measuring success rate and execution time."
 githubUrl: "https://github.com/vercel/nuxt-evals"
+# The docs page that covers each eval, linked from the hardest evals
+docs:
+  nuxt-003-page-meta:
+    label: definePageMeta
+    to: /docs/api/utils/define-page-meta
+  nuxt-004-error-handling:
+    label: Error handling
+    to: /docs/getting-started/error-handling
+  nuxt-016-hydration-mismatch:
+    label: Nuxt and hydration
+    to: /docs/guide/best-practices/hydration
+  nuxt-018-nuxt5-migration:
+    label: Upgrade guide
+    to: /docs/getting-started/upgrade
+  nuxt-020-fix-nuxt-module:
+    label: Module author guide
+    to: /docs/guide/modules
+  nuxt-021-custom-fetch-client:
+    label: Custom useFetch
+    to: /docs/guide/recipes/custom-usefetch
+  nuxt-ui-001-fix-raw-html-page:
+    label: Nuxt UI components
+    to: https://ui.nuxt.com/docs/components
