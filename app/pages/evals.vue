@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { h, resolveComponent } from 'vue'
+import { h, nextTick, resolveComponent, useTemplateRef } from 'vue'
 import type { TableColumn, TableRow, TabsItem } from '@nuxt/ui'
 import { defineChart, dot, lineY, ruleY, text } from '@tanstack/charts'
 import { decorative } from '@tanstack/charts/mark/decorative'
@@ -689,8 +689,13 @@ const matrix = computed(() => {
     .map(category => ({ category, paths: paths.filter(path => getEvalCategory(path) === category) }))
     .filter(group => group.paths.length)
 
+  // Column where each group starts, for keyboard navigation across groups
+  const offsets = groups.map((_, i) => groups.slice(0, i).reduce((sum, group) => sum + group.paths.length, 0))
+
   return {
     groups,
+    offsets,
+    columns: paths.length,
     rows: rows.map((row) => {
       const byPath = Object.fromEntries(row.evals.map(e => [e.evalPath, e]))
       const cells = groups.map(group => group.paths.map((path) => {
@@ -698,16 +703,9 @@ const matrix = computed(() => {
         if (!e || e.notAvailable) return { path, state: 'na' as const }
         return { path, state: e.result.success ? 'pass' as const : 'miss' as const }
       }))
-      // Read out when the row gets keyboard focus, so the misses don't depend on hovering a square
-      const missed = cells.flat().filter(cell => cell.state === 'miss').map(cell => cell.path)
-      const notRun = cells.flat().filter(cell => cell.state === 'na').map(cell => cell.path)
       return {
         model: row.model,
-        groups: cells,
-        summary: [
-          `${row.model}: ${missed.length ? `missed ${missed.join(', ')}` : 'passed every eval it ran'}`,
-          notRun.length ? `not run on ${notRun.join(', ')}` : ''
-        ].filter(Boolean).join('. ')
+        groups: cells
       }
     }),
     totals: groups.map(group => group.paths.map(path => rows.filter(r => r.evals.some(e => e.evalPath === path && !e.result.success && !e.notAvailable)).length))
@@ -729,6 +727,49 @@ const cellLabel = {
   pass: 'passed',
   miss: 'missed all 4 attempts',
   na: 'not run'
+}
+
+// The matrix is one tab stop; arrow keys move between squares, and the focused or hovered
+// square's eval and result show under it
+const matrixGrid = useTemplateRef<HTMLElement>('matrixGrid')
+const activeCell = ref({ row: 0, col: 0 })
+const inspectedCell = ref<{ model: string, path: string, state: keyof typeof cellLabel } | null>(null)
+
+function isActiveCell(row: number, col: number) {
+  const rows = matrix.value.rows.length
+  const cols = matrix.value.columns
+  return row === Math.min(activeCell.value.row, rows - 1) && col === Math.min(activeCell.value.col, cols - 1)
+}
+
+function onMatrixKeydown(event: KeyboardEvent) {
+  const moves: Record<string, [number, number]> = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0] }
+  const { row, col } = activeCell.value
+  let next: { row: number, col: number } | undefined
+  if (moves[event.key]) {
+    const [dRow, dCol] = moves[event.key]!
+    next = { row: row + dRow, col: col + dCol }
+  } else if (event.key === 'Home') {
+    next = { row, col: 0 }
+  } else if (event.key === 'End') {
+    next = { row, col: matrix.value.columns - 1 }
+  }
+  if (!next) return
+  event.preventDefault()
+  next.row = Math.max(0, Math.min(next.row, matrix.value.rows.length - 1))
+  next.col = Math.max(0, Math.min(next.col, matrix.value.columns - 1))
+  activeCell.value = next
+  nextTick(() => matrixGrid.value?.querySelector<HTMLElement>(`[data-cell="${next.row}-${next.col}"]`)?.focus())
+}
+
+function onCellFocus(row: number, col: number, model: string, cell: { path: string, state: keyof typeof cellLabel }) {
+  activeCell.value = { row, col }
+  hoveredModel.value = model
+  inspectedCell.value = { model, ...cell }
+}
+
+function onCellBlur() {
+  hoveredModel.value = null
+  inspectedCell.value = null
 }
 
 // Hardest evals: missed by at least two current models
@@ -975,13 +1016,13 @@ const scoring = [{
               Every eval, every model
             </h2>
             <p class="text-muted text-pretty">
-              Each square is one eval. Hover it for the name.
+              Each square is one eval. Hover it, or tab in and use the arrow keys, to see which.
             </p>
           </div>
 
           <div class="rounded-lg bg-elevated/50 ring ring-default p-6 overflow-x-auto">
             <div class="flex flex-col gap-1 w-max">
-              <div class="flex items-end gap-4 pb-2">
+              <div class="flex items-end gap-4 pb-2" aria-hidden="true">
                 <span class="w-36 shrink-0" />
                 <span
                   v-for="group in matrix.groups"
@@ -992,38 +1033,47 @@ const scoring = [{
               </div>
 
               <div
-                v-for="row in matrix.rows"
-                :key="row.model"
-                tabindex="0"
-                role="group"
-                :aria-label="row.summary"
-                class="flex items-center gap-4 rounded-sm transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-                :class="hoverClass(row.model, '', 'opacity-40')"
-                @mouseenter="hoveredModel = row.model"
-                @mouseleave="hoveredModel = null"
-                @focus="hoveredModel = row.model"
-                @blur="hoveredModel = null"
+                ref="matrixGrid"
+                role="grid"
+                aria-label="Eval results by model"
+                class="flex flex-col gap-1"
+                @keydown="onMatrixKeydown"
               >
-                <span class="w-36 shrink-0 text-sm truncate" :class="hoveredModel === row.model ? 'text-highlighted font-medium' : 'text-toned'">{{ row.model }}</span>
                 <div
-                  v-for="(cells, i) in row.groups"
-                  :key="i"
-                  class="flex gap-1 shrink-0"
-                  :style="{ width: groupWidth(cells.length) }"
+                  v-for="(row, r) in matrix.rows"
+                  :key="row.model"
+                  role="row"
+                  class="flex items-center gap-4 transition-opacity"
+                  :class="hoverClass(row.model, '', 'opacity-40')"
+                  @mouseenter="hoveredModel = row.model"
+                  @mouseleave="hoveredModel = null; inspectedCell = null"
                 >
-                  <span
-                    v-for="cell in cells"
-                    :key="cell.path"
-                    role="img"
-                    :title="`${cell.path}: ${cellLabel[cell.state]}`"
-                    :aria-label="`${row.model}, ${cell.path}: ${cellLabel[cell.state]}`"
-                    class="size-5 rounded-sm shrink-0"
-                    :class="cellClass[cell.state]"
-                  />
+                  <span role="rowheader" class="w-36 shrink-0 text-sm truncate" :class="hoveredModel === row.model ? 'text-highlighted font-medium' : 'text-toned'">{{ row.model }}</span>
+                  <div
+                    v-for="(cells, i) in row.groups"
+                    :key="i"
+                    role="presentation"
+                    class="flex gap-1 shrink-0"
+                    :style="{ width: groupWidth(cells.length) }"
+                  >
+                    <span
+                      v-for="(cell, j) in cells"
+                      :key="cell.path"
+                      role="gridcell"
+                      :data-cell="`${r}-${matrix.offsets[i]! + j}`"
+                      :tabindex="isActiveCell(r, matrix.offsets[i]! + j) ? 0 : -1"
+                      :aria-label="`${row.model}, ${cell.path}: ${cellLabel[cell.state]}`"
+                      class="size-5 rounded-sm shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
+                      :class="cellClass[cell.state]"
+                      @mouseenter="inspectedCell = { model: row.model, ...cell }"
+                      @focus="onCellFocus(r, matrix.offsets[i]! + j, row.model, cell)"
+                      @blur="onCellBlur"
+                    />
+                  </div>
                 </div>
               </div>
 
-              <div class="flex items-center gap-4 pt-2 mt-1 border-t border-default">
+              <div class="flex items-center gap-4 pt-2 mt-1 border-t border-default" aria-hidden="true">
                 <span class="w-36 shrink-0 text-sm text-muted">Missed by</span>
                 <div
                   v-for="(counts, i) in matrix.totals"
@@ -1040,7 +1090,13 @@ const scoring = [{
               </div>
             </div>
 
-            <div class="flex flex-wrap gap-5 mt-5 text-sm text-muted">
+            <p class="h-5 mt-4 text-sm text-toned truncate" aria-hidden="true">
+              <template v-if="inspectedCell">
+                <span class="font-medium text-highlighted">{{ inspectedCell.model }}</span> · <span class="font-mono">{{ inspectedCell.path }}</span> · {{ cellLabel[inspectedCell.state] }}
+              </template>
+            </p>
+
+            <div class="flex flex-wrap gap-5 mt-3 text-sm text-muted">
               <span class="inline-flex items-center gap-2"><span class="size-3 rounded-xs bg-primary/70" />Passed</span>
               <span class="inline-flex items-center gap-2"><span class="size-3 rounded-xs ring-[1.5px] ring-inset ring-accented" />Missed all 4 attempts</span>
               <span class="inline-flex items-center gap-2"><span class="size-3 rounded-xs bg-elevated" />Not run</span>
