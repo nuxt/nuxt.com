@@ -268,8 +268,10 @@ function formatDuration(ms: number): string {
 // Format average duration (already in seconds) as minutes and seconds
 function formatAvgDuration(seconds: number): string {
   if (!seconds) return '—'
-  const minutes = Math.floor(seconds / 60)
-  const rest = Math.round(seconds % 60)
+  // Round first so 179.6s reads 3m 00s, not 2m 60s
+  const total = Math.round(seconds)
+  const minutes = Math.floor(total / 60)
+  const rest = total % 60
   return minutes ? `${minutes}m ${String(rest).padStart(2, '0')}s` : `${rest}s`
 }
 
@@ -615,8 +617,18 @@ function formatTick(cost: number): string {
   return `$${cost < 0.1 ? cost.toFixed(2) : Number(cost.toPrecision(2))}`
 }
 
+// The chart re-renders when another view sets the hovered model and then reports no focus,
+// so it only clears a highlight it set itself
+let costChartFocused = false
 function onCostFocus(point: { datum: unknown } | null) {
-  hoveredModel.value = (point?.datum as { model?: string } | undefined)?.model ?? null
+  const model = (point?.datum as { model?: string } | undefined)?.model
+  if (model) {
+    hoveredModel.value = model
+    costChartFocused = true
+  } else if (costChartFocused) {
+    hoveredModel.value = null
+    costChartFocused = false
+  }
 }
 
 // Progress across generations of each model family. Older generations ran on fewer evals.
@@ -681,13 +693,21 @@ const matrix = computed(() => {
     groups,
     rows: rows.map((row) => {
       const byPath = Object.fromEntries(row.evals.map(e => [e.evalPath, e]))
+      const cells = groups.map(group => group.paths.map((path) => {
+        const e = byPath[path]
+        if (!e || e.notAvailable) return { path, state: 'na' as const }
+        return { path, state: e.result.success ? 'pass' as const : 'miss' as const }
+      }))
+      // Read out when the row gets keyboard focus, so the misses don't depend on hovering a square
+      const missed = cells.flat().filter(cell => cell.state === 'miss').map(cell => cell.path)
+      const notRun = cells.flat().filter(cell => cell.state === 'na').map(cell => cell.path)
       return {
         model: row.model,
-        groups: groups.map(group => group.paths.map((path) => {
-          const e = byPath[path]
-          if (!e || e.notAvailable) return { path, state: 'na' as const }
-          return { path, state: e.result.success ? 'pass' as const : 'miss' as const }
-        }))
+        groups: cells,
+        summary: [
+          `${row.model}: ${missed.length ? `missed ${missed.join(', ')}` : 'passed every eval it ran'}`,
+          notRun.length ? `not run on ${notRun.join(', ')}` : ''
+        ].filter(Boolean).join('. ')
       }
     }),
     totals: groups.map(group => group.paths.map(path => rows.filter(r => r.evals.some(e => e.evalPath === path && !e.result.success && !e.notAvailable)).length))
@@ -974,10 +994,15 @@ const scoring = [{
               <div
                 v-for="row in matrix.rows"
                 :key="row.model"
-                class="flex items-center gap-4 transition-opacity"
+                tabindex="0"
+                role="group"
+                :aria-label="row.summary"
+                class="flex items-center gap-4 rounded-sm transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 :class="hoverClass(row.model, '', 'opacity-40')"
                 @mouseenter="hoveredModel = row.model"
                 @mouseleave="hoveredModel = null"
+                @focus="hoveredModel = row.model"
+                @blur="hoveredModel = null"
               >
                 <span class="w-36 shrink-0 text-sm truncate" :class="hoveredModel === row.model ? 'text-highlighted font-medium' : 'text-toned'">{{ row.model }}</span>
                 <div
@@ -989,7 +1014,9 @@ const scoring = [{
                   <span
                     v-for="cell in cells"
                     :key="cell.path"
+                    role="img"
                     :title="`${cell.path}: ${cellLabel[cell.state]}`"
+                    :aria-label="`${row.model}, ${cell.path}: ${cellLabel[cell.state]}`"
                     class="size-5 rounded-sm shrink-0"
                     :class="cellClass[cell.state]"
                   />
