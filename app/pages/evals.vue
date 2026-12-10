@@ -733,7 +733,11 @@ const cellLabel = {
 // square's eval and result show under it
 const matrixGrid = useTemplateRef<HTMLElement>('matrixGrid')
 const activeCell = ref({ row: 0, col: 0 })
-const inspectedCell = ref<{ model: string, path: string, state: keyof typeof cellLabel } | null>(null)
+type InspectedCell = { model: string, path: string, state: keyof typeof cellLabel }
+// Pointer and keyboard are tracked apart, so the pointer leaving doesn't drop a focused square
+const pointerCell = ref<InspectedCell | null>(null)
+const focusedCell = ref<InspectedCell | null>(null)
+const inspectedCell = computed(() => pointerCell.value ?? focusedCell.value)
 
 function isActiveCell(row: number, col: number) {
   const rows = matrix.value.rows.length
@@ -764,12 +768,17 @@ function onMatrixKeydown(event: KeyboardEvent) {
 function onCellFocus(row: number, col: number, model: string, cell: { path: string, state: keyof typeof cellLabel }) {
   activeCell.value = { row, col }
   hoveredModel.value = model
-  inspectedCell.value = { model, ...cell }
+  focusedCell.value = { model, ...cell }
 }
 
 function onCellBlur() {
   hoveredModel.value = null
-  inspectedCell.value = null
+  focusedCell.value = null
+}
+
+function onMatrixRowLeave() {
+  pointerCell.value = null
+  hoveredModel.value = focusedCell.value?.model ?? null
 }
 
 // Hardest evals: missed by at least two current models
@@ -1046,7 +1055,7 @@ const scoring = [{
                   class="flex items-center gap-4 transition-opacity"
                   :class="hoverClass(row.model, '', 'opacity-40')"
                   @mouseenter="hoveredModel = row.model"
-                  @mouseleave="hoveredModel = null; inspectedCell = null"
+                  @mouseleave="onMatrixRowLeave"
                 >
                   <span role="rowheader" class="w-36 shrink-0 text-sm truncate" :class="hoveredModel === row.model ? 'text-highlighted font-medium' : 'text-toned'">{{ row.model }}</span>
                   <div
@@ -1065,7 +1074,7 @@ const scoring = [{
                       :aria-label="`${row.model}, ${cell.path}: ${cellLabel[cell.state]}`"
                       class="size-5 rounded-sm shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
                       :class="cellClass[cell.state]"
-                      @mouseenter="inspectedCell = { model: row.model, ...cell }"
+                      @mouseenter="pointerCell = { model: row.model, ...cell }"
                       @focus="onCellFocus(r, matrix.offsets[i]! + j, row.model, cell)"
                       @blur="onCellBlur"
                     />
