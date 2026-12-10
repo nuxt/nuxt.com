@@ -1,4 +1,7 @@
-export default defineEventHandler(async (event) => {
+import { useLogger } from 'evlog'
+import { defineHandler } from 'nuxt/server'
+
+export default defineHandler(async (event) => {
   requireInternalRequest(event)
 
   const result = {

@@ -1,7 +1,14 @@
-import { getMcpPrompts, getMcpTools } from '@nuxtjs/mcp-toolkit/server'
+import { defineMcpServer } from '@nuxtjs/mcp-toolkit/server'
+import { accounts } from '@nuxtjs/mcp-toolkit/oauth/accounts'
+import { CURRENT_DOCS_VERSION } from '../../shared/utils/docs'
+import { MCP_OAUTH_SCOPE_LIST } from '../../shared/utils/mcp-admin'
 
-export default defineMcpHandler({
+/** `sub` of the Nuxi agent's service token; never a user ID, which `isMcpAdmin` looks up. */
+const NUXI_SERVICE_SUB = 'service:nuxi'
+
+export default defineMcpServer({
   name: 'admin',
+  websiteUrl: `https://nuxt.com/docs/${CURRENT_DOCS_VERSION}/guide/ai/mcp`,
   description: 'Authenticated MCP handler for the Nuxt team to query feedback, agent chats, votes and template checks from the production database, Google Search Console data and field Core Web Vitals for nuxt.com.',
   icons: [
     { src: 'https://nuxt.com/icon.png', mimeType: 'image/png', sizes: ['64x64'] }
@@ -21,9 +28,21 @@ Tools:
 For recurring tasks, prefer the prompts (\`summarize-feedback\`, \`triage-problematic-pages\`, \`review-agent-chats\`, \`weekly-digest\`, \`seo-opportunities\`) which already chain the right tool calls.
 
 Default to recent data (last 7-30 days) unless the user asks for a longer window. Always include direct links (path / chat id) so the team can drill down on the website.`,
-  middleware: (event) => {
-    requireMcpAdminToken(event)
-  },
-  tools: event => getMcpTools({ event, group: 'admin' }),
-  prompts: event => getMcpPrompts({ event, group: 'admin' })
+  // The endpoint issues its own tokens for the site's GitHub sign-in: MCP clients are approved on
+  // `/oauth/authorize`. Nothing is stored; everything it issues is sealed with a key derived from `NUXT_APP_SECRET`.
+  oauth: accounts({
+    login: '/login',
+    consent: '/oauth/authorize',
+    user: async (event) => {
+      const { user } = await getUserSession(event)
+      return user && { sub: user.id, name: user.name, username: user.username, avatar: user.avatar }
+    },
+    // The Nuxi agent has no GitHub account to sign in with, and runs scheduled jobs with nobody behind them.
+    serviceTokens: [{
+      token: () => useRuntimeConfig().mcpAdminToken,
+      claims: { sub: NUXI_SERVICE_SUB, scope: MCP_OAUTH_SCOPE_LIST.join(' ') }
+    }]
+  }),
+  // Refuses non-admins before the consent page, and on every call: an admin can leave the team after approving a client.
+  authorize: ({ sub }) => sub === NUXI_SERVICE_SUB || isMcpAdmin(sub)
 })

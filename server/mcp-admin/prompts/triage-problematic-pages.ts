@@ -1,20 +1,22 @@
 import { z } from 'zod'
 
+const inputSchema = z.object({
+  sinceDays: z.coerce.number().int().min(7).max(365).default(30).describe('Window in days (default 30).'),
+  top: z.coerce.number().int().min(1).max(20).default(5).describe('How many problematic pages to triage in depth (default 5).'),
+  minResponses: z.coerce.number().int().min(1).max(50).default(3).describe('Minimum responses for a page to be considered (filters noise from pages with 1-2 votes).')
+})
+
 export default defineMcpPrompt({
+  scopes: ['admin:analytics'],
   description: 'Identify the docs pages with the most negative feedback over a window and suggest concrete improvements based on what users are saying.',
-  inputSchema: {
-    sinceDays: z.number().int().min(7).max(365).default(30).describe('Window in days (default 30).'),
-    top: z.number().int().min(1).max(20).default(5).describe('How many problematic pages to triage in depth (default 5).'),
-    minResponses: z.number().int().min(1).max(50).default(3).describe('Minimum responses for a page to be considered (filters noise from pages with 1-2 votes).')
-  },
-  enabled: event => isMcpAdmin(event),
+  inputSchema,
   handler({ sinceDays, top, minResponses }) {
     return `Triage the most problematic Nuxt docs pages from the last ${sinceDays} days.
 
 Steps to follow:
 1. Call \`feedback-stats\` with \`sinceDays=${sinceDays}\`, \`topPages=${top}\`, \`minResponses=${minResponses}\` to get the worst-scoring pages.
 2. For each of the top ${top} pages, call \`list-feedback\` with \`sinceDays=${sinceDays}\`, \`pathContains\` set to that page's path, \`ratings=["not-helpful", "confusing"]\`, \`limit=20\` to read the actual complaints from the same window.
-3. If helpful, call \`get-documentation-page\` (from the public Nuxt MCP) on the same path to read the current content and ground your suggestions.
+3. If helpful, read the current page on the same path via the public Nuxt MCP (\`get-documentation-page\`) to ground your suggestions.
 
 Produce a triage report with one section per page:
 

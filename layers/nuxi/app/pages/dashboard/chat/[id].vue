@@ -4,7 +4,12 @@ import { resolveChatRouteId, useChatDetail, useChatRouteId } from '../../../comp
 
 definePageMeta({
   layout: 'dashboard',
-  viewTransition: true,
+  // `nuxi-chat` marks the move between the docs panel and this page, which slides the thread across.
+  viewTransition: {
+    enabled: true,
+    toTypes: (_to, from) => from.path.startsWith('/dashboard/chat') ? [] : ['nuxi-chat'],
+    fromTypes: to => to.path.startsWith('/dashboard/chat') ? [] : ['nuxi-chat']
+  },
   key: route => resolveChatRouteId(route.path, route.params.id) || route.path
 })
 
@@ -126,7 +131,7 @@ useNuxiChatSeo({
     </template>
 
     <template #body>
-      <UContainer class="flex min-w-0 flex-1 flex-col gap-4 sm:gap-6">
+      <UContainer class="nuxi-chat-thread flex min-w-0 flex-1 flex-col gap-4 sm:gap-6">
         <AgentChatBody
           v-if="showPromptBody"
           v-model:input="input"

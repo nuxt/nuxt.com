@@ -1,0 +1,157 @@
+import { createMcpHandler, createMcpOAuth, defineMcpPrompt, defineMcpResource, defineMcpTool } from '@nuxtjs/mcp-toolkit/server'
+import { auditMcpHandler, textOf, toAiSdkTools } from '@nuxtjs/mcp-toolkit/testing'
+import { generateText } from 'ai'
+import { MockLanguageModelV3 } from 'ai/test'
+import { createError } from 'h3'
+import { afterAll, describe, expect, it, vi } from 'vitest'
+import { FEEDBACK_RATINGS } from '../../shared/types/feedback'
+
+// Tools cache via Nitro storage and read content via #agent-discovery, neither of which boots in unit tests.
+vi.mock('nitropack/runtime', () => ({ defineCachedFunction: <T>(fn: T) => fn }))
+vi.mock('#agent-discovery', () => ({
+  getAgentDocument: vi.fn(async () => ({ markdown: '# Stub', canonicalUrl: 'https://nuxt.com/docs/4.x' })),
+  getAgentSiteUrl: vi.fn(() => 'https://nuxt.com'),
+  rawUrl: vi.fn((_event: unknown, path: string) => `https://nuxt.com${path}`),
+  useAgentDiscoveryConfig: vi.fn(() => ({ rawPrefix: '/raw' }))
+}))
+
+const fetchMock = vi.fn()
+vi.stubGlobal('$fetch', fetchMock)
+vi.stubGlobal('createError', createError)
+vi.stubGlobal('defineMcpTool', defineMcpTool)
+vi.stubGlobal('defineMcpPrompt', defineMcpPrompt)
+vi.stubGlobal('defineMcpResource', defineMcpResource)
+vi.stubGlobal('FEEDBACK_RATINGS', FEEDBACK_RATINGS)
+vi.stubGlobal('useEvent', () => ({}))
+vi.stubGlobal('listInstancePages', async () => [])
+vi.stubGlobal('fetchModules', async () => [{ name: 'i18n', npm: '@nuxtjs/i18n', description: 'i18n features', category: 'Extensions', type: 'community' }])
+
+afterAll(() => vi.unstubAllGlobals())
+
+type DefinitionModule = { default: Record<string, unknown> & { name?: string } }
+const stem = (path: string) => path.split('/').pop()!.replace(/\.ts$/, '')
+
+async function loadDefinitions(glob: Record<string, () => Promise<DefinitionModule>>) {
+  return Promise.all(
+    Object.entries(glob).map(async ([path, load]) => {
+      const { default: definition } = await load()
+      return { ...definition, name: definition.name ?? stem(path) }
+    })
+  )
+}
+
+const publicToolGlobs = import.meta.glob<DefinitionModule>('../../server/mcp/tools/**/*.ts')
+const publicPromptGlobs = import.meta.glob<DefinitionModule>('../../server/mcp/prompts/**/*.ts')
+const adminToolGlobs = import.meta.glob<DefinitionModule>('../../server/mcp-admin/tools/**/*.ts')
+const adminPromptGlobs = import.meta.glob<DefinitionModule>('../../server/mcp-admin/prompts/**/*.ts')
+
+const [publicServer, publicTools, publicPrompts, adminServer, adminTools, adminPrompts] = await Promise.all([
+  import('../../server/mcp/index').then(m => m.default),
+  loadDefinitions(publicToolGlobs),
+  loadDefinitions(publicPromptGlobs),
+  import('../../server/mcp-admin/index').then(m => m.default),
+  loadDefinitions(adminToolGlobs),
+  loadDefinitions(adminPromptGlobs)
+])
+
+const publicHandler = createMcpHandler({
+  ...publicServer,
+  tools: publicTools as never,
+  prompts: publicPrompts as never
+})
+
+const adminHandler = createMcpHandler({
+  ...adminServer,
+  oauth: createMcpOAuth({
+    resource: 'http://localhost/mcp/admin',
+    issuer: 'http://localhost',
+    verify: (_token, event) => {
+      event.context.oauth = { sub: 'admin', scope: 'admin:analytics admin:chats admin:templates' }
+      return true
+    }
+  }),
+  authorize: () => true,
+  tools: adminTools as never,
+  prompts: adminPrompts as never
+})
+
+describe('MCP catalog audit', () => {
+  it('passes strict contract and token-budget checks on the public /mcp server', async () => {
+    const report = await auditMcpHandler(publicHandler, {
+      strict: true,
+      maxCatalogTokens: 6000,
+      maxDescriptionLength: 1600
+    })
+
+    expect(report.issues).toEqual([])
+    expect(report.ok).toBe(true)
+    expect(report.catalog.toolCount).toBe(publicTools.length)
+    expect(report.catalog.promptCount).toBe(publicPrompts.length)
+    expect(report.examples.found).toBeGreaterThan(0)
+  })
+
+  it('passes strict contract and token-budget checks on the admin /mcp/admin server', async () => {
+    const report = await auditMcpHandler(adminHandler, {
+      headers: { authorization: 'Bearer test' },
+      strict: true,
+      maxCatalogTokens: 5000,
+      maxDescriptionLength: 1600
+    })
+
+    expect(report.issues).toEqual([])
+    expect(report.ok).toBe(true)
+    expect(report.catalog.toolCount).toBe(adminTools.length)
+    expect(report.catalog.promptCount).toBe(adminPrompts.length)
+    expect(report.examples.found).toBeGreaterThan(0)
+  })
+})
+
+describe('toAiSdkTools bridge', () => {
+  it('exposes the public MCP handler as an AI SDK ToolSet and executes calls in memory', async () => {
+    fetchMock.mockResolvedValueOnce({
+      name: 'i18n',
+      npm: '@nuxtjs/i18n',
+      description: 'i18n features',
+      category: 'Extensions',
+      type: 'community'
+    })
+
+    const tools = await toAiSdkTools(publicHandler)
+    expect(Object.keys(tools).sort()).toEqual(publicTools.map(tool => tool.name).sort())
+    expect(tools['get-module']?.type).toBe('dynamic')
+
+    const model = new MockLanguageModelV3({
+      doGenerate: async () => ({
+        content: [
+          {
+            type: 'tool-call',
+            toolCallId: 'call-1',
+            toolName: 'get-module',
+            input: JSON.stringify({ slug: '@nuxtjs/i18n' })
+          }
+        ],
+        finishReason: { unified: 'tool-calls', raw: 'tool_calls' },
+        usage: {
+          inputTokens: { total: 10, noCache: 10, cacheRead: undefined, cacheWrite: undefined },
+          outputTokens: { total: 10, text: undefined, reasoning: undefined }
+        },
+        warnings: []
+      })
+    })
+
+    const result = await generateText({
+      model,
+      prompt: 'Get details about @nuxtjs/i18n',
+      tools
+    })
+
+    expect(result.toolCalls).toHaveLength(1)
+    expect(result.toolCalls[0]).toMatchObject({ toolName: 'get-module', input: { slug: '@nuxtjs/i18n' } })
+    expect(result.toolResults).toHaveLength(1)
+    expect(JSON.parse(textOf(result.toolResults[0]!.output as Parameters<typeof textOf>[0]))).toMatchObject({
+      name: 'i18n',
+      npm: '@nuxtjs/i18n',
+      url: 'https://nuxt.com/modules/i18n'
+    })
+  })
+})

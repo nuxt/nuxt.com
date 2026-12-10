@@ -59,6 +59,8 @@ async function adminOnlyToken(ctx: SessionContext) {
     }
   }
 
+  // The service token `/mcp/admin` accepts beside its OAuth tokens. A Vercel Connect grant can't stand in:
+  // the endpoint only issues tokens to a signed-in person, and Nuxi also runs scheduled jobs with nobody behind them.
   return {
     principalType: 'app' as const,
     async getToken() {
