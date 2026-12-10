@@ -19,5 +19,7 @@ export default defineMcpServer({
 Paths are returned by the tools; don't guess them.`,
   icons: [
     { src: 'https://nuxt.com/icon.png', mimeType: 'image/png', sizes: ['64x64'] }
-  ]
+  ],
+  // Agents may say why they call a tool; evlog records it as `mcp.tool.intent`, so the docs team sees what they looked for.
+  intent: true
 })
