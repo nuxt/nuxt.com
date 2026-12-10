@@ -726,6 +726,7 @@ export default defineNuxtConfig({
       // Hosted module docs: the module page is the docs `index.md`, so it negotiates too.
       ...MODULE_DOCS_NAMES.flatMap(name => [moduleDocsPathPrefix(name), `${moduleDocsPathPrefix(name)}/**`]),
       { path: '/changelog', raw: '/raw/changelog.md' },
+      { path: '/evals', raw: '/raw/evals.md' },
       { path: '/updates', raw: '/raw/updates.md' }
     ],
     excludePrefixes: {
