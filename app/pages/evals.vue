@@ -769,6 +769,8 @@ function onCellFocus(row: number, col: number, model: string, cell: { path: stri
   activeCell.value = { row, col }
   hoveredModel.value = model
   focusedCell.value = { model, ...cell }
+  // Arrow keys win over a pointer resting on another square until the pointer moves again
+  pointerCell.value = null
 }
 
 function onCellBlur() {
