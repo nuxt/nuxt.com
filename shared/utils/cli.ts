@@ -1,4 +1,4 @@
-import type { ArchivedDocVersion, DocVersion, RepoRefs } from './docs'
+import type { ArchivedDocVersion, DocVersion, RepoRefs } from './docs.ts'
 
 // The `nuxt/cli` repo backing the command reference.
 export const CLI_DOCS_REPO = 'nuxt/cli'

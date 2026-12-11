@@ -1,7 +1,7 @@
 import { readFile, writeFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { defineNuxtModule } from 'nuxt/kit'
-import { L10N_LOCALE_CODES } from '../shared/utils/l10n'
+import { L10N_LOCALE_CODES } from '../shared/utils/l10n.ts'
 
 interface VercelRoute {
   src: string

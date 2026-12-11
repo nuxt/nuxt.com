@@ -1,9 +1,9 @@
 import { createResolver } from 'nuxt/kit'
 import type { LLMsSection } from 'nuxt-llms'
-import { agentHowToCall, agentWhenToUse } from './shared/utils/agents'
-import { ARCHIVED_DOC_VERSIONS, CURRENT_DOCS_VERSION, NEXT_DOC_VERSIONS } from './shared/utils/docs'
-import { MODULE_DOCS, MODULE_DOCS_NAMES, moduleDocsPathPrefix } from './shared/utils/module-docs'
-import { L10N_LOCALE_CODES } from './shared/utils/l10n'
+import { agentHowToCall, agentWhenToUse } from './shared/utils/agents.ts'
+import { ARCHIVED_DOC_VERSIONS, CURRENT_DOCS_VERSION, NEXT_DOC_VERSIONS } from './shared/utils/docs.ts'
+import { MODULE_DOCS, MODULE_DOCS_NAMES, moduleDocsPathPrefix } from './shared/utils/module-docs.ts'
+import { L10N_LOCALE_CODES } from './shared/utils/l10n.ts'
 
 const { resolve } = createResolver(import.meta.url)
 
@@ -610,12 +610,10 @@ export default defineNuxtConfig({
         // prefetchOn: { interaction: true }
       }
     },
-    // `nuxt-workers` breaks under the Vite environment API.
-    viteEnvironmentApi: false,
-    // Builds the server route matcher once instead of on every request. Nothing here calls `router.addRoute()`.
-    staticRoutes: true,
-    // `staticRoutes` turns this on, but it 404s paths no page matches before the app runs: localised docs
-    // (`/fr/docs/**`) and pull previews (`/pull/**`) only match through the router history base in `app/router.options.ts`.
+    // Server code still relies on the Nitro v2 auto-imports.
+    nitroAutoImports: true,
+    // On by default, but it 404s paths no page matches before the app runs: localised docs (`/fr/docs/**`)
+    // and pull previews (`/pull/**`) only match through the router history base in `app/router.options.ts`.
     early404: false,
     // WebMCP tools for agents in the browser: `get_page_markdown` (app.vue), `search_docs` (Search.vue) and
     // `search_modules` (pages/modules/index.vue), plus Nuxt's own `navigate`.
@@ -683,6 +681,11 @@ export default defineNuxtConfig({
     }
   },
   hooks: {
+    // The app types check the server routes of typed `$fetch`. Unlike Nuxt 4, `@nuxt/nitropack-server`
+    // leaves the Nitro auto-imports out of them.
+    'prepare:types': ({ references }) => {
+      references.push({ path: 'types/nitro.d.ts' })
+    },
     'components:extend': (components) => {
       for (const component of components) {
         if (component.global && (component.filePath.includes('@nuxt/ui') || component.filePath.includes('@nuxt+ui'))) {

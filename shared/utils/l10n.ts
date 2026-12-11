@@ -1,6 +1,6 @@
 import type { GlossaryEntry, Placeholder, Review, Origin, SegmentContext, SegmentFormat, SegmentKind, SegmentStatus } from '@diglot/core'
 import { withLeadingSlash } from 'ufo'
-import { CURRENT_DOCS_VERSION, docsPathPrefix, docsStatus, isArchivedDocVersion, isDocVersion, type DocVersion } from './docs'
+import { CURRENT_DOCS_VERSION, docsPathPrefix, docsStatus, isArchivedDocVersion, isDocVersion, type DocVersion } from './docs.ts'
 
 /**
  * Locales the docs are served in, besides English.

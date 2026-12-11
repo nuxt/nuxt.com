@@ -39,8 +39,7 @@ export default defineConfig({
           environmentOptions: {
             nuxt: {
               overrides: {
-                ogImage: { enabled: false },
-                experimental: { viteEnvironmentApi: false }
+                ogImage: { enabled: false }
               }
             }
           }
