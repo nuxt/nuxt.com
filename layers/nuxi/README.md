@@ -167,6 +167,8 @@ Approval cards for schedules and for `coder`'s commits and pull request edits re
 
 Each final reply posts with its root-relative nuxt.com links made absolute (Slack can't open `/docs/…`), a **Sources** line, the nuxt.com pages it linked or read as absolute links, and **Helpful** / **Not helpful** buttons (`agent/lib/slack/reply.ts`). A click from a full member reaches `onInteraction` and `server/api/internal/reply-feedback.post.ts`, which sends a `Nuxi Reply Rated` PostHog event with the rating, channel and message. A reply too long for blocks falls back to plain Markdown or a snippet, without either.
 
+When an answer rests on data, Nuxi calls **`show_chart`** or **`show_table`** (`agent/tools/`) before it writes the reply, and the reply posts with Slack's native [chart](https://docs.slack.dev/reference/block-kit/blocks/data-visualization-block) or sortable [table](https://docs.slack.dev/reference/block-kit/blocks/data-table-block) under the text, at most 2 charts and 1 table (`agent/lib/slack/visuals.ts`). The inputs follow Slack's limits, so a chart Slack would reject fails as a tool error the model can fix. When a turn calls the tool but writes its answer before the call, `turn.settled` posts that text with the visuals so they aren't lost. Like `ask_question`, both tools are offered on Slack and the local CLI only. `evals/visuals/` checks when Nuxi uses them.
+
 Connector settings (`slack/nuxi` and `slack/nuxi-preview`, **Advanced**):
 
 - **Trigger Event Types:** `message.channels` and `message.groups`, for followed threads.
