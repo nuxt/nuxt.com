@@ -161,6 +161,8 @@ Every Slack caller gets admin mode, so `agent/channels/slack.ts` admits only **f
 
 Nuxi also **follows threads it's part of**: a reply without a mention in such a thread reaches it with `status: 'deferred'` and a guidance line, and Nuxi calls `no_reply` (`agent/tools/no_reply.ts`) when the reply is for someone else. Top-level messages still need a mention.
 
+When a task hinges on a fixed choice, such as "report only or also open pull requests", Nuxi asks with **`ask_question`** (`agent/tools/ask_question.ts`): Slack shows the options as radio buttons with a **Type your answer** button, and the click passes through `onAnswers`. A reply typed in the thread doesn't answer the card; it reaches Nuxi as a new message and withdraws the question. The tool is offered on Slack and the local CLI only, because the web chat and Discord have no question UI yet. `evals/questions/` checks when Nuxi uses it.
+
 Connector settings (`slack/nuxi` and `slack/nuxi-preview`, **Advanced**):
 
 - **Trigger Event Types:** `message.channels` and `message.groups`, for followed threads.
