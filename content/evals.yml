@@ -2,7 +2,54 @@ title: AI Agent Evaluations
 head:
   title: Nuxt AI Agent Evaluations
 description: "Performance results of AI coding agents on Nuxt code generation tasks, measuring success rate and execution time."
-githubUrl: "https://github.com/vercel/nuxt-evals"
+links:
+  - label: View on GitHub
+    to: https://github.com/vercel/nuxt-evals
+    target: _blank
+    icon: i-simple-icons-github
+    color: neutral
+    size: lg
+  - label: How scoring works
+    to: '#scoring'
+    color: neutral
+    variant: outline
+    size: lg
+leaderboard:
+  headline: Leaderboard
+  title: Agent performance
+  description: Ranked by success rate, then first-try rate, then the cheaper model. Expand a row for per-eval results.
+cost:
+  headline: Cost vs. accuracy
+  title: What a first try costs
+  description: First-try rate against mean list cost per eval, on a log scale. Up and to the left is better.
+progress:
+  headline: Progress
+  title: Generation over generation
+  description: Success rate of every generation we measured in each model family, oldest to newest, sorted by how much it improved. The dashed line is 100%. Older generations may have run on fewer evals.
+matrix:
+  headline: Eval matrix
+  title: Every eval, every model
+  description: Each square is one eval. Hover it, or tab in and use the arrow keys, to see which.
+hardest:
+  headline: Hardest evals
+  title: Where agents still slip
+  description: The tasks current models miss most, and the docs that cover them.
+scoring:
+  headline: Methodology
+  title: How scoring works
+  items:
+    - icon: i-lucide-refresh-cw
+      title: Success rate
+      description: An eval passes if any of 4 attempts passes. One a model hasn't run yet counts as failed.
+    - icon: i-lucide-target
+      title: First try
+      description: Share of evals passed on the first attempt, with its 95% confidence interval. It breaks ties between equal success rates.
+    - icon: i-lucide-coins
+      title: Time and list cost
+      description: Means per eval. Cost uses public list prices, so it's a guide, not a bill.
+    - icon: i-lucide-history
+      title: Previous models
+      description: Kept for reference with their last results and run date. Show them under the leaderboard.
 # The docs page that covers each eval, linked from the hardest evals
 docs:
   nuxt-003-page-meta:

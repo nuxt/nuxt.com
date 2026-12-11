@@ -1,10 +1,6 @@
 <script setup lang="ts">
-import { h, nextTick, resolveComponent, useTemplateRef } from 'vue'
+import { h, resolveComponent } from 'vue'
 import type { TableColumn, TableRow, TabsItem } from '@nuxt/ui'
-import { defineChart, dot, lineY, ruleY, text } from '@tanstack/charts'
-import { decorative } from '@tanstack/charts/mark/decorative'
-import { scaleLinear } from '@tanstack/charts/scales/linear'
-import { scalePoint } from '@tanstack/charts/scales/point'
 import rawData from '~~/public/agent-results.json'
 
 const UButton = resolveComponent('UButton')
@@ -27,12 +23,9 @@ interface EvalResultItem {
   result: {
     success: boolean
     duration: number
-    evalPath: string
-    timestamp: string
     firstRunSuccess?: boolean
     passedRuns?: number
     totalRuns?: number
-    passRate?: number
   }
 }
 
@@ -44,7 +37,6 @@ interface Experiment {
   avgDuration?: number
   avgCostUsd?: number
   passAt1?: number
-  avgPassRate?: number
   // 1: current, rerun whenever the evals change. 2: previously measured.
   tier?: number
 }
@@ -100,7 +92,6 @@ const docsLinks = computed<Record<string, DocsLink>>(() => pageData.value.docs |
 // Build experiment map by name
 const experimentMap = computed(() => {
   const map: Record<string, Experiment> = {}
-  if (!rawData?.metadata?.experiments) return map
   for (const exp of rawData.metadata.experiments) {
     map[exp.name] = exp
   }
@@ -122,7 +113,6 @@ function sortRows(a: ModelRow, b: ModelRow): number {
 
 // Process results into table rows
 const allResults = computed<ModelRow[]>(() => {
-  if (!rawData?.results) return []
   const rows: ModelRow[] = []
   for (const [experimentName, evals] of Object.entries(rawData.results)) {
     const experiment = experimentMap.value[experimentName]
@@ -154,18 +144,10 @@ const agents = computed(() => {
 const selectedAgents = ref<string[]>([])
 
 // Category filter
-const CATEGORIES = ['Nuxt', 'Nuxt UI', 'Nuxt Content']
-
-function getEvalCategory(evalPath: string): string {
-  if (evalPath.startsWith('nuxt-ui-')) return 'Nuxt UI'
-  if (evalPath.startsWith('nuxt-content-')) return 'Nuxt Content'
-  return 'Nuxt'
-}
-
 // Every eval the current models run, in category order
 const currentEvalPaths = computed(() => {
   const paths = [...new Set(currentResults.value.flatMap(r => r.evals.map(e => e.evalPath)))].sort()
-  return CATEGORIES.flatMap(category => paths.filter(path => getEvalCategory(path) === category))
+  return EVAL_CATEGORIES.flatMap(category => paths.filter(path => getEvalCategory(path) === category))
 })
 
 const categoryCounts = computed(() => {
@@ -180,7 +162,7 @@ const categoryCounts = computed(() => {
 const selectedCategory = ref('all')
 const categoryItems = computed<TabsItem[]>(() => [
   { label: 'All', value: 'all' },
-  ...CATEGORIES.filter(category => categoryCounts.value[category]).map(category => ({ label: category, value: category }))
+  ...EVAL_CATEGORIES.filter(category => categoryCounts.value[category]).map(category => ({ label: category, value: category }))
 ])
 
 // Previously measured models are kept for reference but hidden by default
@@ -228,7 +210,6 @@ const filteredResults = computed(() => {
 
 // Format exported date
 const formattedDate = computed(() => {
-  if (!rawData?.metadata?.exportedAt) return ''
   const date = new Date(rawData.metadata.exportedAt)
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 })
@@ -287,11 +268,6 @@ function mean(values: number[]): number | undefined {
 
 // Linked hover: a model hovered in the table, the cost chart or the matrix lights up in all three
 const hoveredModel = ref<string | null>(null)
-
-function hoverClass(model: string, active: string, dimmed: string) {
-  if (!hoveredModel.value) return ''
-  return hoveredModel.value === model ? active : dimmed
-}
 
 // Fastest and cheapest of the shown models
 const bestDuration = computed(() => {
@@ -431,7 +407,7 @@ const columns: TableColumn<ModelRow>[] = [
   },
   {
     accessorKey: 'avgDuration',
-    header: headerWithInfo('Avg Time', 'Mean time per eval.'),
+    header: headerWithInfo('Avg Time', 'Mean time per eval. The fastest is in green.'),
     meta: {
       class: {
         th: 'text-right',
@@ -445,7 +421,7 @@ const columns: TableColumn<ModelRow>[] = [
   },
   {
     accessorKey: 'avgCost',
-    header: headerWithInfo('Avg List Cost', 'Mean cost per eval at public list prices. A guide, not a bill.'),
+    header: headerWithInfo('Avg List Cost', 'Mean cost per eval at public list prices. A guide, not a bill. The cheapest is in green.'),
     meta: {
       class: {
         th: 'text-right',
@@ -541,7 +517,7 @@ const misses = computed(() => {
 const stats = computed(() => [{
   icon: 'i-lucide-list-checks',
   title: `${currentEvalPaths.value.length} evals`,
-  description: CATEGORIES.filter(c => categoryCounts.value[c]).map(c => `${categoryCounts.value[c]} ${c}`).join(', ')
+  description: EVAL_CATEGORIES.filter(c => categoryCounts.value[c]).map(c => `${categoryCounts.value[c]} ${c}`).join(', ')
 }, {
   icon: 'i-lucide-cpu',
   title: `${currentResults.value.length} models`,
@@ -556,80 +532,10 @@ const stats = computed(() => [{
   description: 'Missed by at least one model'
 }])
 
-// Cost chart: first-try rate against mean list cost. Cost is plotted as log10 on a linear scale,
-// so equal steps on the axis are equal ratios of cost.
+// Cost chart: first-try rate against mean list cost, for the priced models
 const costPoints = computed(() => filteredResults.value
   .filter(r => r.avgCost != null && r.avgCost > 0 && r.passAt1 != null)
-  .map(r => ({ model: r.model, cost: r.avgCost!, logCost: Math.log10(r.avgCost!), rate: r.passAt1! * 100 }))
-  .sort((a, b) => a.logCost - b.logCost))
-
-const costChart = computed(() => {
-  const points = costPoints.value
-  if (!points.length) return null
-
-  const minX = Math.min(...points.map(p => p.logCost)) - 0.1
-  const maxX = Math.max(...points.map(p => p.logCost)) + 0.1
-  const minY = Math.max(0, Math.floor((Math.min(...points.map(p => p.rate)) - 5) / 10) * 10)
-  const xTicks = [0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10].map(Math.log10).filter(v => v >= minX && v <= maxX)
-
-  // Put a label below its dot when it would collide with the previous label
-  const labels = points.map(p => ({ ...p, below: false }))
-  labels.forEach((label, i) => {
-    const prev = labels[i - 1]
-    if (prev && label.logCost - prev.logCost < (maxX - minX) / 8 && Math.abs(label.rate - prev.rate) < (100 - minY) / 12) {
-      label.below = !prev.below
-    }
-  })
-
-  const hovered = hoveredModel.value
-  const highlighted = points.filter(p => p.model === hovered)
-
-  return defineChart({
-    marks: [
-      dot(points, { x: 'logCost', y: 'rate', key: 'model', r: 5, fill: 'var(--ui-primary)', fillOpacity: hovered ? 0.3 : 1 }),
-      dot(highlighted, { x: 'logCost', y: 'rate', key: 'model', r: 7, fill: 'var(--ui-primary)', stroke: 'var(--ui-bg)', strokeWidth: 2 }),
-      decorative(text(labels, {
-        x: 'logCost',
-        y: 'rate',
-        key: 'model',
-        text: 'model',
-        dy: d => d.below ? 14 : -14,
-        fontSize: 11,
-        fill: d => !hovered ? 'var(--ui-text-toned)' : d.model === hovered ? 'var(--ui-text-highlighted)' : 'var(--ui-text-dimmed)'
-      }))
-    ],
-    scales: {
-      x: {
-        scale: scaleLinear().domain([minX, maxX]),
-        axis: { label: 'Mean list cost per eval', ticks: { values: xTicks, format: v => formatTick(10 ** v) } }
-      },
-      y: {
-        scale: scaleLinear().domain([minY, 100]),
-        grid: true,
-        axis: { label: 'First try', ticks: { format: v => `${v}%` } }
-      }
-    },
-    focus: 'nearest'
-  })
-})
-
-function formatTick(cost: number): string {
-  return `$${cost < 0.1 ? cost.toFixed(2) : Number(cost.toPrecision(2))}`
-}
-
-// The chart re-renders when another view sets the hovered model and then reports no focus,
-// so it only clears a highlight it set itself
-let costChartFocused = false
-function onCostFocus(point: { datum: unknown } | null) {
-  const model = (point?.datum as { model?: string } | undefined)?.model
-  if (model) {
-    hoveredModel.value = model
-    costChartFocused = true
-  } else if (costChartFocused) {
-    hoveredModel.value = null
-    costChartFocused = false
-  }
-}
+  .map(r => ({ model: r.model, cost: r.avgCost!, rate: r.passAt1! * 100 })))
 
 // Progress across generations of each model family. Older generations ran on fewer evals.
 const FAMILIES = [
@@ -662,126 +568,14 @@ const families = computed(() => {
     const diff = last - first
     return {
       name,
+      generations,
+      minY,
       range: `${first}% → ${last}%`,
       diff,
-      delta: `${diff > 0 ? '+' : diff < 0 ? '−' : '±'}${Math.abs(diff)} pts`,
-      definition: defineChart({
-        marks: [
-          ruleY([100], { stroke: 'var(--ui-border-accented)', strokeDasharray: '3 3' }),
-          lineY(generations, { x: 'version', y: 'rate', key: 'model', stroke: 'var(--ui-primary)', strokeWidth: 2, points: true })
-        ],
-        scales: {
-          x: { scale: () => scalePoint<string>().padding(0.15), axis: { ticks: { size: 0 } } },
-          y: { scale: scaleLinear().domain([minY, 100]), axis: false }
-        },
-        focus: 'nearest-x',
-        maxFocusDistance: Number.POSITIVE_INFINITY
-      })
+      delta: `${diff > 0 ? '+' : diff < 0 ? '−' : '±'}${Math.abs(diff)} pts`
     }
   }).sort((a, b) => b.diff - a.diff)
 })
-
-// Eval matrix: every shown model against every eval, grouped by category
-const matrix = computed(() => {
-  const rows = filteredResults.value
-  const paths = [...new Set(rows.flatMap(r => r.evals.map(e => e.evalPath)))].sort()
-  const groups = CATEGORIES
-    .map(category => ({ category, paths: paths.filter(path => getEvalCategory(path) === category) }))
-    .filter(group => group.paths.length)
-
-  // Column where each group starts, for keyboard navigation across groups
-  const offsets = groups.map((_, i) => groups.slice(0, i).reduce((sum, group) => sum + group.paths.length, 0))
-
-  return {
-    groups,
-    offsets,
-    columns: paths.length,
-    rows: rows.map((row) => {
-      const byPath = Object.fromEntries(row.evals.map(e => [e.evalPath, e]))
-      const cells = groups.map(group => group.paths.map((path) => {
-        const e = byPath[path]
-        if (!e || e.notAvailable) return { path, state: 'na' as const }
-        return { path, state: e.result.success ? 'pass' as const : 'miss' as const }
-      }))
-      return {
-        model: row.model,
-        groups: cells
-      }
-    }),
-    totals: groups.map(group => group.paths.map(path => rows.filter(r => r.evals.some(e => e.evalPath === path && !e.result.success && !e.notAvailable)).length))
-  }
-})
-
-// Squares are 20px with a 4px gap; a small group keeps room for its label
-function groupWidth(count: number): string {
-  return `${Math.max(count, 4) * 24 - 4}px`
-}
-
-const cellClass = {
-  pass: 'bg-primary/70',
-  miss: 'ring-[1.5px] ring-inset ring-accented',
-  na: 'bg-elevated'
-}
-
-const cellLabel = {
-  pass: 'passed',
-  miss: 'missed all 4 attempts',
-  na: 'not run'
-}
-
-// The matrix is one tab stop; arrow keys move between squares, and the focused or hovered
-// square's eval and result show under it
-const matrixGrid = useTemplateRef<HTMLElement>('matrixGrid')
-const activeCell = ref({ row: 0, col: 0 })
-type InspectedCell = { model: string, path: string, state: keyof typeof cellLabel }
-// Pointer and keyboard are tracked apart, so the pointer leaving doesn't drop a focused square
-const pointerCell = ref<InspectedCell | null>(null)
-const focusedCell = ref<InspectedCell | null>(null)
-const inspectedCell = computed(() => pointerCell.value ?? focusedCell.value)
-
-function isActiveCell(row: number, col: number) {
-  const rows = matrix.value.rows.length
-  const cols = matrix.value.columns
-  return row === Math.min(activeCell.value.row, rows - 1) && col === Math.min(activeCell.value.col, cols - 1)
-}
-
-function onMatrixKeydown(event: KeyboardEvent) {
-  const moves: Record<string, [number, number]> = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 0], ArrowUp: [-1, 0] }
-  const { row, col } = activeCell.value
-  let next: { row: number, col: number } | undefined
-  if (moves[event.key]) {
-    const [dRow, dCol] = moves[event.key]!
-    next = { row: row + dRow, col: col + dCol }
-  } else if (event.key === 'Home') {
-    next = { row, col: 0 }
-  } else if (event.key === 'End') {
-    next = { row, col: matrix.value.columns - 1 }
-  }
-  if (!next) return
-  event.preventDefault()
-  next.row = Math.max(0, Math.min(next.row, matrix.value.rows.length - 1))
-  next.col = Math.max(0, Math.min(next.col, matrix.value.columns - 1))
-  activeCell.value = next
-  nextTick(() => matrixGrid.value?.querySelector<HTMLElement>(`[data-cell="${next.row}-${next.col}"]`)?.focus())
-}
-
-function onCellFocus(row: number, col: number, model: string, cell: { path: string, state: keyof typeof cellLabel }) {
-  activeCell.value = { row, col }
-  hoveredModel.value = model
-  focusedCell.value = { model, ...cell }
-  // Arrow keys win over a pointer resting on another square until the pointer moves again
-  pointerCell.value = null
-}
-
-function onCellBlur() {
-  hoveredModel.value = null
-  focusedCell.value = null
-}
-
-function onMatrixRowLeave() {
-  pointerCell.value = null
-  hoveredModel.value = focusedCell.value?.model ?? null
-}
 
 // Hardest evals: missed by at least two current models
 const hardestEvals = computed(() => Object.entries(misses.value)
@@ -789,31 +583,14 @@ const hardestEvals = computed(() => Object.entries(misses.value)
   .sort(([a, am], [b, bm]) => bm.length - am.length || a.localeCompare(b))
   .slice(0, 6)
   .map(([path, models]) => ({ path, models, category: getEvalCategory(path), docs: docsLinks.value[path] })))
-
-const scoring = [{
-  icon: 'i-lucide-refresh-cw',
-  title: 'Success rate',
-  description: 'An eval passes if any of 4 attempts passes. One a model hasn\'t run yet counts as failed.'
-}, {
-  icon: 'i-lucide-target',
-  title: 'First try',
-  description: 'Share of evals passed on the first attempt, with its 95% confidence interval. It breaks ties between equal success rates.'
-}, {
-  icon: 'i-lucide-coins',
-  title: 'Time and list cost',
-  description: 'Means per eval. Cost uses public list prices, so it\'s a guide, not a bill.'
-}, {
-  icon: 'i-lucide-history',
-  title: 'Previous models',
-  description: 'Kept for reference with their last results and run date. Show them under the leaderboard.'
-}]
 </script>
 
 <template>
-  <UPage v-if="pageData && rawData">
+  <UPage v-if="pageData">
     <UPageHero
       :title="pageData.title"
       :description="pageData.description"
+      :links="pickLinks(pageData.links)"
       :ui="{
         title: 'text-4xl sm:text-5xl lg:text-6xl',
         description: 'max-w-2xl mx-auto text-pretty'
@@ -822,29 +599,11 @@ const scoring = [{
       <template #headline>
         <UBadge :label="`Last run ${formattedDate}`" variant="subtle" class="rounded-full" />
       </template>
-
-      <template #links>
-        <UButton
-          :to="pageData.githubUrl"
-          icon="i-simple-icons-github"
-          label="View on GitHub"
-          target="_blank"
-          color="neutral"
-          size="lg"
-        />
-        <UButton
-          to="#scoring"
-          label="How scoring works"
-          color="neutral"
-          variant="outline"
-          size="lg"
-        />
-      </template>
     </UPageHero>
 
     <UPageBody class="mt-0">
-      <UContainer class="max-w-6xl flex flex-col gap-24">
-        <UPageGrid class="lg:grid-cols-4 -mt-8">
+      <UContainer class="max-w-6xl flex flex-col gap-16 sm:gap-24">
+        <UPageGrid class="grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-8 sm:-mt-8">
           <UPageCard
             v-for="stat in stats"
             :key="stat.icon"
@@ -852,7 +611,7 @@ const scoring = [{
             :title="stat.title"
             :description="stat.description"
             variant="subtle"
-            :ui="{ title: 'text-2xl font-semibold' }"
+            :ui="{ title: 'text-xl sm:text-2xl font-semibold', description: 'text-sm sm:text-[15px]' }"
           />
         </UPageGrid>
 
@@ -860,13 +619,13 @@ const scoring = [{
           <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
             <div class="flex flex-col gap-2 max-w-xl">
               <p class="text-primary font-semibold">
-                Leaderboard
+                {{ pageData.leaderboard.headline }}
               </p>
               <h2 class="text-3xl text-highlighted">
-                Agent performance
+                {{ pageData.leaderboard.title }}
               </h2>
               <p class="text-muted text-pretty">
-                Ranked by success rate, then first-try rate, then the cheaper model. Expand a row for per-eval results.
+                {{ pageData.leaderboard.description }}
               </p>
             </div>
 
@@ -923,9 +682,8 @@ const scoring = [{
             </template>
           </UTable>
 
-          <div class="flex flex-col items-center gap-3">
+          <div v-if="previousCount" class="flex justify-center">
             <UButton
-              v-if="previousCount"
               :label="showPrevious ? 'Hide previous models' : `Show ${previousCount} previous models`"
               trailing-icon="i-lucide-chevron-down"
               color="neutral"
@@ -933,58 +691,39 @@ const scoring = [{
               :ui="{ trailingIcon: ['transition-transform duration-200', showPrevious && 'rotate-180'] }"
               @click="showPrevious = !showPrevious"
             />
-            <p class="text-sm text-muted">
-              Fastest and cheapest in <span class="text-primary">green</span>.
-            </p>
           </div>
         </section>
 
-        <section v-if="costChart" class="flex flex-col gap-6">
+        <section v-if="costPoints.length" class="flex flex-col gap-6">
           <div class="flex flex-col gap-2 max-w-xl">
             <p class="text-primary font-semibold">
-              Cost vs. accuracy
+              {{ pageData.cost.headline }}
             </p>
             <h2 class="text-3xl text-highlighted">
-              What a first try costs
+              {{ pageData.cost.title }}
             </h2>
             <p class="text-muted text-pretty">
-              First-try rate against mean list cost per eval, on a log scale. Up and to the left is better.
+              {{ pageData.cost.description }}
             </p>
           </div>
 
-          <div class="rounded-lg bg-elevated/50 ring ring-default p-4 sm:p-6 overflow-x-auto">
-            <UChart
-              :definition="costChart"
-              :height="380"
-              aria-label="First-try rate against mean list cost per eval"
-              class="min-w-2xl"
-              @focus-change="onCostFocus"
-            >
-              <template #tooltip="{ primaryPoint }">
-                <p class="font-medium text-highlighted">
-                  {{ primaryPoint.datum.model }}
-                </p>
-                <p class="flex justify-between gap-4 text-muted">
-                  First try <span class="font-medium text-highlighted tabular-nums">{{ Math.round(primaryPoint.datum.rate) }}%</span>
-                </p>
-                <p class="flex justify-between gap-4 text-muted">
-                  List cost <span class="font-medium text-highlighted tabular-nums">{{ formatCost(primaryPoint.datum.cost) }}</span>
-                </p>
-              </template>
-            </UChart>
-          </div>
+          <LazyEvalsCostChart
+            v-model:hovered-model="hoveredModel"
+            :points="costPoints"
+            hydrate-on-visible
+          />
         </section>
 
         <section v-if="families.length" class="flex flex-col gap-6">
           <div class="flex flex-col gap-2 max-w-2xl">
             <p class="text-primary font-semibold">
-              Progress
+              {{ pageData.progress.headline }}
             </p>
             <h2 class="text-3xl text-highlighted">
-              Generation over generation
+              {{ pageData.progress.title }}
             </h2>
             <p class="text-muted text-pretty">
-              Success rate of every generation we measured in each model family, oldest to newest, sorted by how much it improved. The dashed line is 100%. Older generations may have run on fewer evals.
+              {{ pageData.progress.description }}
             </p>
           </div>
 
@@ -1002,18 +741,12 @@ const scoring = [{
                 <span class="text-xl font-semibold tabular-nums" :class="family.diff > 0 ? 'text-primary' : 'text-muted'">{{ family.delta }}</span>
               </div>
 
-              <UChart
-                :definition="family.definition"
-                :height="120"
-                :aria-label="`${family.name} success rate by generation`"
-                class="-mx-2"
-              >
-                <template #tooltip="{ primaryPoint }">
-                  <p class="flex justify-between gap-4 text-muted">
-                    {{ primaryPoint.datum.model }} <span class="font-medium text-highlighted tabular-nums">{{ primaryPoint.datum.rate }}%</span>
-                  </p>
-                </template>
-              </UChart>
+              <LazyEvalsFamilyChart
+                :name="family.name"
+                :generations="family.generations"
+                :min-y="family.minY"
+                hydrate-on-visible
+              />
             </div>
           </UPageGrid>
         </section>
@@ -1021,110 +754,33 @@ const scoring = [{
         <section class="flex flex-col gap-6">
           <div class="flex flex-col gap-2 max-w-xl">
             <p class="text-primary font-semibold">
-              Eval matrix
+              {{ pageData.matrix.headline }}
             </p>
             <h2 class="text-3xl text-highlighted">
-              Every eval, every model
+              {{ pageData.matrix.title }}
             </h2>
             <p class="text-muted text-pretty">
-              Each square is one eval. Hover it, or tab in and use the arrow keys, to see which.
+              {{ pageData.matrix.description }}
             </p>
           </div>
 
-          <div class="rounded-lg bg-elevated/50 ring ring-default p-6 overflow-x-auto">
-            <div class="flex flex-col gap-1 w-max">
-              <div class="flex items-end gap-4 pb-2" aria-hidden="true">
-                <span class="w-36 shrink-0" />
-                <span
-                  v-for="group in matrix.groups"
-                  :key="group.category"
-                  class="shrink-0 text-sm font-semibold text-highlighted border-b border-default pb-1.5 whitespace-nowrap"
-                  :style="{ width: groupWidth(group.paths.length) }"
-                >{{ group.category }}</span>
-              </div>
-
-              <div
-                ref="matrixGrid"
-                role="grid"
-                aria-label="Eval results by model"
-                class="flex flex-col gap-1"
-                @keydown="onMatrixKeydown"
-              >
-                <div
-                  v-for="(row, r) in matrix.rows"
-                  :key="row.model"
-                  role="row"
-                  class="flex items-center gap-4 transition-opacity"
-                  :class="hoverClass(row.model, '', 'opacity-40')"
-                  @mouseenter="hoveredModel = row.model"
-                  @mouseleave="onMatrixRowLeave"
-                >
-                  <span role="rowheader" class="w-36 shrink-0 text-sm truncate" :class="hoveredModel === row.model ? 'text-highlighted font-medium' : 'text-toned'">{{ row.model }}</span>
-                  <div
-                    v-for="(cells, i) in row.groups"
-                    :key="i"
-                    role="presentation"
-                    class="flex gap-1 shrink-0"
-                    :style="{ width: groupWidth(cells.length) }"
-                  >
-                    <span
-                      v-for="(cell, j) in cells"
-                      :key="cell.path"
-                      role="gridcell"
-                      :data-cell="`${r}-${matrix.offsets[i]! + j}`"
-                      :tabindex="isActiveCell(r, matrix.offsets[i]! + j) ? 0 : -1"
-                      :aria-label="`${row.model}, ${cell.path}: ${cellLabel[cell.state]}`"
-                      class="size-5 rounded-sm shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
-                      :class="cellClass[cell.state]"
-                      @mouseenter="pointerCell = { model: row.model, ...cell }"
-                      @focus="onCellFocus(r, matrix.offsets[i]! + j, row.model, cell)"
-                      @blur="onCellBlur"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div class="flex items-center gap-4 pt-2 mt-1 border-t border-default" aria-hidden="true">
-                <span class="w-36 shrink-0 text-sm text-muted">Missed by</span>
-                <div
-                  v-for="(counts, i) in matrix.totals"
-                  :key="i"
-                  class="flex gap-1 shrink-0"
-                  :style="{ width: groupWidth(counts.length) }"
-                >
-                  <span
-                    v-for="(count, j) in counts"
-                    :key="j"
-                    class="w-5 shrink-0 text-center text-xs font-semibold text-highlighted"
-                  >{{ count || '' }}</span>
-                </div>
-              </div>
-            </div>
-
-            <p class="h-5 mt-4 text-sm text-toned truncate" aria-hidden="true">
-              <template v-if="inspectedCell">
-                <span class="font-medium text-highlighted">{{ inspectedCell.model }}</span> · <span class="font-mono">{{ inspectedCell.path }}</span> · {{ cellLabel[inspectedCell.state] }}
-              </template>
-            </p>
-
-            <div class="flex flex-wrap gap-5 mt-3 text-sm text-muted">
-              <span class="inline-flex items-center gap-2"><span class="size-3 rounded-xs bg-primary/70" />Passed</span>
-              <span class="inline-flex items-center gap-2"><span class="size-3 rounded-xs ring-[1.5px] ring-inset ring-accented" />Missed all 4 attempts</span>
-              <span class="inline-flex items-center gap-2"><span class="size-3 rounded-xs bg-elevated" />Not run</span>
-            </div>
-          </div>
+          <LazyEvalsMatrix
+            v-model:hovered-model="hoveredModel"
+            :rows="filteredResults"
+            hydrate-on-visible
+          />
         </section>
 
         <section v-if="hardestEvals.length" class="flex flex-col gap-6">
           <div class="flex flex-col gap-2 max-w-xl">
             <p class="text-primary font-semibold">
-              Hardest evals
+              {{ pageData.hardest.headline }}
             </p>
             <h2 class="text-3xl text-highlighted">
-              Where agents still slip
+              {{ pageData.hardest.title }}
             </h2>
             <p class="text-muted text-pretty">
-              The tasks current models miss most, and the docs that cover them.
+              {{ pageData.hardest.description }}
             </p>
           </div>
 
@@ -1165,16 +821,16 @@ const scoring = [{
         <section id="scoring" class="flex flex-col gap-6 scroll-mt-24">
           <div class="flex flex-col gap-2">
             <p class="text-primary font-semibold">
-              Methodology
+              {{ pageData.scoring.headline }}
             </p>
             <h2 class="text-3xl text-highlighted">
-              How scoring works
+              {{ pageData.scoring.title }}
             </h2>
           </div>
 
           <UPageGrid class="lg:grid-cols-4">
             <UPageCard
-              v-for="item in scoring"
+              v-for="item in pageData.scoring.items"
               :key="item.title"
               :icon="item.icon"
               :title="item.title"
