@@ -1,5 +1,5 @@
 ---
-description: Measure Nuxt and Nuxt UI MCP traffic plus agent-facing Markdown usage with Vercel Observability.
+description: Measure Nuxt and Nuxt UI MCP traffic plus agent-facing Markdown usage with Vercel Observability, and nuxt.com MCP tool usage with PostHog.
 ---
 
 Use this skill when an admin asks about MCP adoption, AI-agent traffic, raw Markdown consumption, curl usage, or which clients use Nuxt/Nuxt UI.
@@ -17,6 +17,15 @@ Use the read-only `vercel-mcp__create_observability_query` tool directly.
 - Always filter to `environment eq 'production'`.
 - Use ISO UTC timestamps for `startTime` and `endTime`.
 - Because the Results block includes a change, always query the requested window and the immediately preceding equal-length window with the same scope and filter.
+
+## MCP-only questions
+
+When the admin asks only about nuxt.com's own MCP server ("MCP data", "how is the MCP doing", "which tools are used"), run this short path instead of the full recipes below, unless they ask for Nuxt UI, Markdown, or discovery traffic:
+
+1. Vercel, Nuxt project only, filter `request_path eq '/mcp' and environment eq 'production'`: the current and previous windows ungrouped, the current window with `granularity: { days: 1 }`, and the current window grouped by `client_user_agent` (limit 10).
+2. PostHog, when the `posthog-mcp` connection is available: the per-tool `execute-sql` query and `query-mcp-harness-breakdown` from its instructions, over the same window. State the range PostHog covers when it starts after the window.
+
+The Results block then holds two parts: **HTTP requests (Vercel)** with the total, change, daily rows, and user-agent rows; and **Tool calls (PostHog)** with calls and errors per tool and calls per client. Skip the Nuxt UI block.
 
 ## Query recipes
 
@@ -58,6 +67,7 @@ A tool-call concurrency limit is not a total-query limit. Continue with addition
 - Treat explicit `Accept: text/markdown`, known AI bot categories/names, and POST `/mcp` as strong agent signals. Discovery endpoints are strong intent signals but represent intake, not necessarily document consumption.
 - Web Analytics pageviews exclude most non-browser traffic. Do not use them for MCP, curl, `.md`, or `Accept: text/markdown` usage.
 - If an Observability query times out, shorten the window or remove a high-cardinality grouping. Keep the ungrouped total as the authoritative number.
+- Without `granularity`, multi-day timeseries come back in sub-day buckets. Request `granularity: { days: 1 }` for daily rows, and never call a bucket a day without that. Daily rows should add up to roughly the ungrouped total; if they do not, recheck the bucket size before reporting.
 - A response with `truncated: true` or `truncation.omittedArrayItems` means the tool shortened the returned timeseries; it does **not** prove a source-data gap. Never report those omitted rows as missing traffic.
 - Only label a real data gap when the API explicitly reports one after truncation is ruled out. Do not make causal claims about crawlers or client behavior unless a grouped result supports them.
 - Top-N grouped rows are partial. Describe them as top returned rows; never claim they represent all or most traffic unless their displayed counts and the authoritative total support that share.
@@ -74,7 +84,7 @@ Every completed response must contain a **Results** block before commentary. A c
 - If a required query failed, show that metric as unavailable beside the successful totals and give the concrete error in one line.
 - Put progress, task counts, warnings, interpretation, and recommendations after the Results block.
 
-Structure the Results block by project:
+For the full recipes, structure the Results block by project (MCP-only questions use the two-part block above):
 
 - **Nuxt**
   - MCP HTTP requests and change versus the previous window.
