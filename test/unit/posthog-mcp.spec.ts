@@ -1,11 +1,16 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { SessionContext } from 'eve/context'
 import { connect } from '@vercel/connect/eve'
-import posthogConnection from '../../layers/nuxi/agent/connections/posthog-mcp'
+import posthogConnection, { POSTHOG_MCP_INSTRUCTIONS } from '../../layers/nuxi/agent/connections/posthog-mcp'
+import adminInstructions from '../../layers/nuxi/agent/instructions/admin'
 
-vi.mock('@vercel/connect/eve', () => ({
-  connect: vi.fn((options: Record<string, unknown>) => ({ mockedConnect: true, options }))
-}))
+vi.mock('@vercel/connect/eve', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@vercel/connect/eve')>()
+  return {
+    ...actual,
+    connect: vi.fn((options: Record<string, unknown>) => ({ mockedConnect: true, options }))
+  }
+})
 
 vi.mock('@vercel/global-config', () => ({
   getAll: vi.fn(async () => ({ discord: { channels: { admin: ['C_ADMIN'], public: ['C_PUBLIC'] } } }))
@@ -39,6 +44,8 @@ describe('posthog-mcp connection', () => {
 
   it('enforces read-only headers and attaches org/project headers only when configured', () => {
     const resolveHeaders = posthogConnection.headers as (ctx: SessionContext) => Record<string, string>
+    vi.stubEnv('NUXI_POSTHOG_ORGANIZATION_ID', '')
+    vi.stubEnv('NUXI_POSTHOG_PROJECT_ID', '')
     expect(resolveHeaders(sessionCtx(null))).toEqual({
       'x-posthog-mcp-mode': 'tools',
       'x-posthog-read-only': 'true'
@@ -103,5 +110,30 @@ describe('posthog-mcp connection', () => {
     const configured = await authFn(scheduleCtx)
     await expect(configured.getToken()).resolves.toEqual({ token: 'phx_test_readonly_key' })
     expect(connect).not.toHaveBeenCalled()
+  })
+
+  it('includes PostHog instructions for interactive admins and only for schedules with NUXI_POSTHOG_API_KEY', async () => {
+    const evaluate = Reflect.get(adminInstructions, Symbol.for('eve.dynamic')) as (ctx: unknown) => Promise<{ content: string } | null>
+    const run = (auth: Record<string, unknown>) => evaluate({
+      session: { auth: { current: auth } },
+      turn: { id: 'turn-1' },
+      memo: (_key: unknown, fn: () => unknown) => fn()
+    })
+
+    vi.stubEnv('NUXI_POSTHOG_API_KEY', '')
+    const slack = await run({
+      issuer: 'slack:T123',
+      principalId: 'slack:T123:U1',
+      principalType: 'user',
+      attributes: { user_id: 'U1', author_type: 'user' }
+    })
+    expect(slack?.content).toContain(POSTHOG_MCP_INSTRUCTIONS)
+
+    const scheduleWithoutKey = await run({ principalId: 'eve:app', principalType: 'runtime' })
+    expect(scheduleWithoutKey?.content).not.toContain(POSTHOG_MCP_INSTRUCTIONS)
+
+    vi.stubEnv('NUXI_POSTHOG_API_KEY', 'phx_test_readonly_key')
+    const scheduleWithKey = await run({ principalId: 'eve:app', principalType: 'runtime' })
+    expect(scheduleWithKey?.content).toContain(POSTHOG_MCP_INSTRUCTIONS)
   })
 })
