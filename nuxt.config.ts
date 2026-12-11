@@ -406,6 +406,8 @@ export default defineNuxtConfig({
     '/docs/3.x/api/components/teleport': { redirect: { to: '/docs/3.x/api/components/teleports', statusCode: 301 }, prerender: false },
     '/docs/4.x/api/components/teleport': { redirect: { to: '/docs/4.x/api/components/teleports', statusCode: 301 }, prerender: false },
     '/docs/5.x/api/components/teleport': { redirect: { to: '/docs/5.x/api/components/teleports', statusCode: 301 }, prerender: false },
+    '/docs/api/kit/nitro': { redirect: { to: '/docs/api/kit/server', statusCode: 301 }, prerender: false },
+    '/docs/4.x/api/kit/nitro': { redirect: { to: '/docs/4.x/api/kit/server', statusCode: 301 }, prerender: false },
     '/docs/5.x/api/kit/nitro': { redirect: { to: '/docs/5.x/api/kit/server', statusCode: 301 }, prerender: false },
     // new directory structure
     '/docs/3.x/directory-structure/app/assets': { redirect: '/docs/3.x/directory-structure/assets', prerender: false },
