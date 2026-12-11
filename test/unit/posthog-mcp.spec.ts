@@ -42,21 +42,11 @@ describe('posthog-mcp connection', () => {
     expect(queryTools).not.toContain('mcp-analytics-sessions-generate-intent')
   })
 
-  it('enforces read-only headers and attaches org/project headers only when configured', () => {
-    const resolveHeaders = posthogConnection.headers as (ctx: SessionContext) => Record<string, string>
-    vi.stubEnv('NUXI_POSTHOG_ORGANIZATION_ID', '')
-    vi.stubEnv('NUXI_POSTHOG_PROJECT_ID', '')
-    expect(resolveHeaders(sessionCtx(null))).toEqual({
-      'x-posthog-mcp-mode': 'tools',
-      'x-posthog-read-only': 'true'
-    })
-
-    vi.stubEnv('NUXI_POSTHOG_ORGANIZATION_ID', ' org-123 ')
-    vi.stubEnv('NUXI_POSTHOG_PROJECT_ID', ' 392831 ')
-    expect(resolveHeaders(sessionCtx(null))).toEqual({
+  it('is read-only and pinned to the nuxt.com project', () => {
+    expect(posthogConnection.headers).toEqual({
       'x-posthog-mcp-mode': 'tools',
       'x-posthog-read-only': 'true',
-      'x-posthog-organization-id': 'org-123',
+      'x-posthog-organization-id': '01a25fa0-3b6e-0000-34ed-6095add87b54',
       'x-posthog-project-id': '392831'
     })
   })
