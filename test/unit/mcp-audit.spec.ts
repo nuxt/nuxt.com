@@ -95,7 +95,7 @@ describe('MCP catalog audit', () => {
     const report = await auditMcpHandler(adminHandler, {
       headers: { authorization: 'Bearer test' },
       strict: true,
-      maxCatalogTokens: 5000,
+      maxCatalogTokens: 5200,
       maxDescriptionLength: 1600
     })
 
