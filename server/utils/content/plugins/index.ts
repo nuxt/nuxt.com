@@ -7,6 +7,7 @@ import type { ContentPlugin } from 'comark-content'
 // Explicit, not auto-imported: `modules/snapshot/` imports this file outside nitro.
 import { highlightPlugin } from './highlight'
 import { codeblockFilename } from './codeblock-filename'
+import { headingIds } from './heading-ids'
 import { dottedFrontmatter } from './dotted-frontmatter'
 import { docsLinks } from './docs-links'
 import { repoImages } from './repo-images'
@@ -40,6 +41,7 @@ export const comarkPlugins = [
   codeblockFilename(),
   highlightPlugin,
   toc({ depth: 3 }),
+  headingIds(),
   emoji(),
   securityPlugin
 ]
