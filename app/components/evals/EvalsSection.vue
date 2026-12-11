@@ -17,12 +17,12 @@ defineSlots<{
         <h2 class="text-2xl text-highlighted">
           {{ title }}
         </h2>
-        <p v-if="description" class="text-muted text-pretty">
+        <p v-if="description" class="text-muted text-balance">
           {{ description }}
         </p>
       </div>
 
-      <div v-if="$slots.actions" class="flex flex-wrap lg:flex-nowrap lg:shrink-0 items-center gap-2">
+      <div class="flex flex-wrap lg:flex-nowrap lg:shrink-0 items-center gap-2">
         <slot name="actions" />
       </div>
     </div>

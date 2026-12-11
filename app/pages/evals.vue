@@ -387,7 +387,7 @@ const hardestEvals = computed(() => Object.entries(misses.value)
               :icon="item.icon"
               :title="item.title"
               :description="item.description"
-              variant="subtle"
+              variant="soft"
             />
           </UPageGrid>
         </EvalsSection>
