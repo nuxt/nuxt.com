@@ -1,7 +1,8 @@
+import { defineCachedFunction } from 'nitropack/runtime'
 import type { NotableRelease } from '#shared/types'
 
 /** Repositories whose releases make up the changelog, with the product name blog posts use. */
-export const CHANGELOG_PRODUCTS: Record<string, string> = {
+export const CHANGELOG_PRODUCTS = {
   'nuxt/nuxt': 'Nuxt',
   'nuxt/image': 'Nuxt Image',
   'nuxt/fonts': 'Nuxt Fonts',
@@ -13,9 +14,11 @@ export const CHANGELOG_PRODUCTS: Record<string, string> = {
   'nuxt/eslint': 'Nuxt ESLint',
   'nuxt/icon': 'Nuxt Icon',
   'nuxt/hints': 'Nuxt Hints'
-}
+} as const satisfies Record<string, string>
 
-export const CHANGELOG_REPOS = Object.keys(CHANGELOG_PRODUCTS)
+export type ChangelogRepo = keyof typeof CHANGELOG_PRODUCTS
+
+export const CHANGELOG_REPOS = Object.keys(CHANGELOG_PRODUCTS) as [ChangelogRepo, ...ChangelogRepo[]]
 
 export interface GitHubRelease {
   tag_name: string
@@ -27,7 +30,7 @@ export interface GitHubRelease {
 }
 
 export interface RawRelease {
-  repo: string
+  repo: ChangelogRepo
   tag: string
   title: string
   date: string
@@ -35,11 +38,14 @@ export interface RawRelease {
   markdown: string
 }
 
-export const fetchRawReleases = cachedFunction(async (): Promise<RawRelease[]> => {
+export const fetchRawReleases = defineCachedFunction(async (): Promise<RawRelease[]> => {
   const results = await Promise.allSettled(
     CHANGELOG_REPOS.map(async (repo) => {
       const releases = await $fetch<GitHubRelease[]>(`https://api.github.com/repos/${repo}/releases`, {
-        headers: githubHeaders()
+        headers: githubHeaders(),
+        retry: 2,
+        retryDelay: 500,
+        retryStatusCodes: [408, 429, 500, 502, 503, 504]
       })
       return releases
         .filter(r => !r.draft && r.published_at)
@@ -100,7 +106,7 @@ function releaseHighlights(markdown: string) {
 }
 
 /** Major and minor releases, newest first, without patches or prereleases. */
-export const fetchNotableReleases = cachedFunction(async (): Promise<NotableRelease[]> => {
+export const fetchNotableReleases = defineCachedFunction(async (): Promise<NotableRelease[]> => {
   const releases = await fetchRawReleases() ?? []
 
   // Only the latest page of releases is fetched per repository. Stop where the busiest repository's
