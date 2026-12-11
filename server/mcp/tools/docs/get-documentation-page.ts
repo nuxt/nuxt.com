@@ -2,8 +2,20 @@ import { defineCachedFunction } from 'nitropack/runtime'
 import { hash } from 'ohash'
 import type { H3Event } from 'h3'
 import { z } from 'zod'
+import { joinURL, withoutBase } from 'ufo'
+import { matchRouteRules } from 'nuxt/server'
 import { getAgentDocument } from '#agent-discovery'
 import { getVersionByPath, isArchivedDocVersion } from '#shared/utils/docs'
+
+function redirectRuleFor(pathname: string): string | undefined {
+  const redirect = matchRouteRules(pathname).redirect as { to: string, _redirectStripBase?: string } | undefined
+  if (!redirect) return
+  if (!redirect.to.endsWith('/**')) return redirect.to
+
+  const base = redirect._redirectStripBase
+  const rest = base ? pathname.slice(pathname.length - withoutBase(pathname.toLowerCase(), base.toLowerCase()).length) : pathname
+  return joinURL(redirect.to.slice(0, -3), rest)
+}
 
 const inputSchema = z.object({
   path: z.string().describe('The path to the documentation page (e.g., /docs/4.x/getting-started/introduction)'),
@@ -16,7 +28,17 @@ const getResult = defineCachedFunction(async (event: H3Event, { path, sections }
   // first document, which is what following the raw route's redirect does.
   // `includeExcluded` because this tool deliberately serves the nightly
   // version that `excludePrefixes` keeps out of the public listings.
-  let document = await getAgentDocument(event, path, { sections, includeExcluded: true })
+  let resolvedPath = path
+  let document = await getAgentDocument(event, resolvedPath, { sections, includeExcluded: true })
+  if (!document) {
+    // Follow nuxt.config.ts route-rule redirects (e.g. legacy /guide/directory-structure/* or unversioned /docs/* paths)
+    for (let i = 0; i < 2 && !document; i++) {
+      const target = redirectRuleFor(resolvedPath)
+      if (!target || target === resolvedPath || !target.startsWith('/')) break
+      resolvedPath = target
+      document = await getAgentDocument(event, resolvedPath, { sections, includeExcluded: true })
+    }
+  }
   if (document && 'redirect' in document) {
     document = await getAgentDocument(event, document.redirect, { sections, includeExcluded: true })
   }
@@ -63,7 +85,7 @@ COMMON PAGES (Nuxt 4.x):
 - "/docs/4.x/directory-structure/app/pages", "/docs/4.x/directory-structure/app/components", "/docs/4.x/directory-structure/app/composables", "/docs/4.x/directory-structure/app/middleware", "/docs/4.x/directory-structure/server"`,
   inputSchema: inputSchema.meta({ examples: [
     { path: '/docs/4.x/getting-started/introduction' },
-    { path: '/docs/4.x/guide/directory-structure/components', sections: ['Usage'] }
+    { path: '/docs/4.x/directory-structure/app/components', sections: ['Usage'] }
   ] }),
   annotations: {
     readOnlyHint: true,

@@ -10,15 +10,23 @@ const inputSchema = z.object({
 
 const getResult = defineCachedFunction(async (event: H3Event, { slug }: z.output<typeof inputSchema>) => {
   // The API knows slugs ("i18n"), but agents usually pass the npm name ("@nuxtjs/i18n")
-  const name = (await fetchModules(event).catch(() => undefined) ?? []).find(module => module.npm === slug)?.name ?? slug
+  const normalized = slug.trim().toLowerCase()
+  const modules = await fetchModules(event).catch(() => undefined) ?? []
+  const matched = modules.find(module =>
+    module.npm.toLowerCase() === normalized || module.name.toLowerCase() === normalized
+  )
+  const name = matched?.name ?? slug
   let module: Module
   try {
     module = await $fetch<Module>(`https://api.nuxt.com/modules/${encodeURIComponent(name)}`)
   } catch (error: unknown) {
     const err = error as Error & { statusMessage?: string, statusCode?: number }
+    const statusCode = err.statusCode ?? 404
     throw createError({
-      statusCode: err.statusCode ?? 404,
-      message: err.statusMessage || `Module not found: ${slug}`
+      statusCode,
+      message: statusCode === 404
+        ? `Module not found: "${slug}". Use list-modules to search available Nuxt modules.`
+        : err.statusMessage || err.message || `Failed to fetch module: ${slug}`
     })
   }
 

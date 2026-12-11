@@ -25,4 +25,13 @@ describe('get-module', () => {
     })
     await expect(getModule.handler({ slug: '@nuxtjs/i18n' })).resolves.toMatchObject({ name: 'i18n', npm: '@nuxtjs/i18n', url: 'https://nuxt.com/modules/i18n' })
   })
+
+  it('returns a clear message with the slug instead of generic Not Found on 404', async () => {
+    fetchMock.mockRejectedValueOnce(Object.assign(new Error('404 Not Found'), { statusCode: 404, statusMessage: 'Not Found' }))
+
+    await expect(getModule.handler({ slug: 'nonexistent-module' })).rejects.toMatchObject({
+      statusCode: 404,
+      message: 'Module not found: "nonexistent-module". Use list-modules to search available Nuxt modules.'
+    })
+  })
 })

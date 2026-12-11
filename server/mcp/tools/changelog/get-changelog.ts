@@ -2,9 +2,10 @@ import { defineCachedFunction } from 'nitropack/runtime'
 import { hash } from 'ohash'
 import type { H3Event } from 'h3'
 import { z } from 'zod'
+import { CHANGELOG_REPOS } from '#shared/utils/changelog'
 
 const inputSchema = z.object({
-  repo: z.string().optional().describe('Filter by repository (e.g., "nuxt/ui", "nuxt/nuxt"). If omitted, returns releases from all repos.'),
+  repo: z.enum(CHANGELOG_REPOS).optional().describe('Filter by repository (e.g., "nuxt/ui", "nuxt/nuxt"). If omitted, returns releases from all tracked repos.'),
   limit: z.number().min(1).max(20).default(5).describe('Number of releases to return (default: 5, max: 20)')
 })
 
@@ -12,7 +13,7 @@ const getResult = defineCachedFunction(async (event: H3Event, { repo, limit }: z
   const releases = await fetchRawReleases() || []
 
   const filtered = repo
-    ? releases.filter(r => r.repo === repo || r.repo.endsWith(`/${repo}`))
+    ? releases.filter(r => r.repo === repo)
     : releases
 
   if (filtered.length === 0) {
@@ -37,14 +38,12 @@ export default defineMcpTool({
 
 WHEN TO USE: Use this tool when users ask about:
 - "What's new in Nuxt?" - latest releases and changes
-- "What changed in Nuxt UI v3?" - specific module updates
+- "What changed in Nuxt UI?" - specific module updates
 - "Show me recent bug fixes" - browse recent changelogs
 - "What version of nuxt/content was just released?" - check latest versions
 - "Changelog for Nuxt" - general changelog queries
 
-Covers repositories: nuxt/nuxt, nuxt/ui, nuxt/content, nuxt/image, nuxt/fonts, nuxt/devtools, nuxt/scripts, nuxt/eslint, nuxt/icon, nuxt/hints, nuxt/test-utils, nuxt-content/nuxt-studio.
-
-OUTPUT: Returns releases with title, repo, tag, date, and raw markdown body. Optionally filter by repository name.`,
+OUTPUT: Returns releases with title, repo, tag, date, and raw markdown body. Optionally filter by one of the tracked repositories.`,
   inputSchema: inputSchema.meta({ examples: [
     { limit: 5 },
     { repo: 'nuxt/ui', limit: 3 }

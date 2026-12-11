@@ -1,21 +1,5 @@
 import type { NotableRelease } from '#shared/types'
-
-/** Repositories whose releases make up the changelog, with the product name blog posts use. */
-export const CHANGELOG_PRODUCTS: Record<string, string> = {
-  'nuxt/nuxt': 'Nuxt',
-  'nuxt/image': 'Nuxt Image',
-  'nuxt/fonts': 'Nuxt Fonts',
-  'nuxt/ui': 'Nuxt UI',
-  'nuxt/content': 'Nuxt Content',
-  'nuxt/devtools': 'Nuxt DevTools',
-  'nuxt/test-utils': 'Nuxt Test Utils',
-  'nuxt/scripts': 'Nuxt Scripts',
-  'nuxt/eslint': 'Nuxt ESLint',
-  'nuxt/icon': 'Nuxt Icon',
-  'nuxt/hints': 'Nuxt Hints'
-}
-
-export const CHANGELOG_REPOS = Object.keys(CHANGELOG_PRODUCTS)
+import { CHANGELOG_PRODUCTS, CHANGELOG_REPOS, type ChangelogRepo } from '#shared/utils/changelog'
 
 export interface GitHubRelease {
   tag_name: string
@@ -27,7 +11,7 @@ export interface GitHubRelease {
 }
 
 export interface RawRelease {
-  repo: string
+  repo: ChangelogRepo
   tag: string
   title: string
   date: string
@@ -39,7 +23,10 @@ export const fetchRawReleases = cachedFunction(async (): Promise<RawRelease[]> =
   const results = await Promise.allSettled(
     CHANGELOG_REPOS.map(async (repo) => {
       const releases = await $fetch<GitHubRelease[]>(`https://api.github.com/repos/${repo}/releases`, {
-        headers: githubHeaders()
+        headers: githubHeaders(),
+        retry: 2,
+        retryDelay: 500,
+        retryStatusCodes: [408, 429, 500, 502, 503, 504]
       })
       return releases
         .filter(r => !r.draft && r.published_at)
