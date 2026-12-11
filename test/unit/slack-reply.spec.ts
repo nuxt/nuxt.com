@@ -47,6 +47,12 @@ describe('replySources', () => {
     ])
   })
 
+  it('counts an unversioned docs link and the versioned page read_page read as one source', () => {
+    expect(replySources('See [Installation](/docs/getting-started/installation).', ['/docs/getting-started/installation'])).toEqual([
+      { label: 'Installation', url: 'https://nuxt.com/docs/4.x/getting-started/installation' }
+    ])
+  })
+
   it('keeps at most four sources and none for a reply without nuxt.com pages', () => {
     const reply = [1, 2, 3, 4, 5].map(n => `[p${n}](/docs/4.x/p${n})`).join(' ')
     expect(replySources(reply, [])).toHaveLength(4)

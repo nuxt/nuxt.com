@@ -30,8 +30,9 @@ const askQuestion = defineWorkflowTool({
     const answer = await ctx.ask({
       prompt: question,
       display: options ? 'select' : 'text',
-      // eve's Slack card shows no "Type your answer" button next to options, so only open questions ask for one.
-      allowFreeform: !options,
+      // eve's Slack card shows no "Type your answer" button next to options, so there only open questions ask
+      // for one. The CLI prompt takes a typed answer either way.
+      allowFreeform: !options || resolveContext(ctx.session.auth.current).surface === 'cli',
       ...(options && { options: options.map(option => ({ id: option.label, ...option })) })
     })
     if (answer.status === 'answered') return { status: 'answered' as const, answer: answer.optionId ?? answer.text ?? '' }

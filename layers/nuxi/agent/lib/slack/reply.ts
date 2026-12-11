@@ -47,7 +47,9 @@ export function absoluteLinks(reply: string): string {
 export function replySources(reply: string, readPaths: readonly string[]): Source[] {
   const pages = new Map<string, string>()
   const add = (href: string, label?: string) => {
-    const path = pagePath(href)
+    // `/docs/x` and `/docs/4.x/x` are one page, so key both by the path `read_page` would read.
+    const linked = pagePath(href)
+    const path = linked && normalizePagePath(linked)
     if (path && !pages.has(path)) pages.set(path, label?.replace(/[`*_]/gu, '').trim() || labelFromPath(path))
   }
   for (const [, label, href] of reply.matchAll(/\[([^\]]+)\]\(([^)\s]+)\)/gu)) add(href!, label)
