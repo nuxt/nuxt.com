@@ -46,10 +46,11 @@ describe('headingIds', () => {
   })
 
   it('should keep explicit ids', async () => {
-    const { ids, toc } = await parse('## Server Alias :badge[v4.3] {#alias}')
+    const { ids, toc, aliases } = await parse('## Server Alias :badge[v4.3] {#alias}\n\n## Server Types :badge[v4.3] {#server-types-v43}')
 
-    expect(ids).toEqual(['alias'])
-    expect(toc).toEqual([{ id: 'alias', text: 'Server Alias' }])
+    expect(ids).toEqual(['alias', 'server-types-v43'])
+    expect(toc).toEqual([{ id: 'alias', text: 'Server Alias' }, { id: 'server-types-v43', text: 'Server Types' }])
+    expect(aliases).toBeUndefined()
   })
 
   it('should not reuse the id of another heading', async () => {

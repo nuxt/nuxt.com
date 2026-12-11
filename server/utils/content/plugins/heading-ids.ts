@@ -1,7 +1,7 @@
 import { defineComarkPlugin } from 'comark'
 import type { Node } from 'comark'
 import type { TocLink } from 'comark/plugins/toc'
-import { textContent, visit } from 'comark/utils'
+import { visit } from 'comark/utils'
 
 const HEADING_TAG = /^h[1-6]$/
 
@@ -44,10 +44,8 @@ export function headingText(node: Node): string {
   return textWithoutBadges(node).replace(/\s+/g, ' ').trim()
 }
 
-function isGeneratedId(id: string, text: string): boolean {
-  const slug = slugify(text)
-  return id === slug || (id.startsWith(`${slug}-`) && /^\d+$/.test(id.slice(slug.length + 1)))
-}
+/** Ids written in the Markdown (`{#id}`), per parse. */
+const explicitIds = new WeakMap<object, Set<string>>()
 
 function relink(links: TocLink[], headings: Map<string, { id: string, text: string }>) {
   for (const link of links) {
@@ -66,6 +64,14 @@ function relink(links: TocLink[], headings: Map<string, { id: string, text: stri
  */
 export const headingIds = defineComarkPlugin(() => ({
   name: 'heading-ids',
+  markdownItPost(state) {
+    const ids = new Set<string>()
+    for (const token of state.tokens) {
+      const id = token.type === 'heading_open' && token.attrGet('id')
+      if (id) ids.add(id)
+    }
+    explicitIds.set(state, ids)
+  },
   post(state) {
     const headings: [string, Record<string, unknown>, ...Node[]][] = []
     visit(state.tree, node => Array.isArray(node) && HEADING_TAG.test(node[0] as string), (node) => {
@@ -75,7 +81,8 @@ export const headingIds = defineComarkPlugin(() => ({
     const badged = headings.filter(node => typeof node[1]?.id === 'string' && hasBadge(node) && slugify(headingText(node)))
     if (!badged.length) return
 
-    const renaming = new Set(badged.filter(node => isGeneratedId(node[1].id as string, textContent(node))))
+    const explicit = explicitIds.get(state)
+    const renaming = new Set(badged.filter(node => !explicit?.has(node[1].id as string)))
     const taken = new Set(headings.filter(node => !renaming.has(node)).map(node => node[1]?.id))
     const relabelled = new Map<string, { id: string, text: string }>()
     const aliases: Record<string, string> = {}
