@@ -9,13 +9,19 @@ const PATH_ALIASES: Record<string, string> = {
   '/deploy/aws': '/deploy/aws-amplify'
 }
 
+function trimTrailingSlashes(value: string): string {
+  let end = value.length
+  while (end > 1 && value.charCodeAt(end - 1) === 47) end--
+  return end === value.length ? value : value.slice(0, end)
+}
+
 const inputSchema = z.object({
-  path: z.string().describe('The path to the deploy provider (e.g., /deploy/vercel)'),
+  path: z.string().max(200).describe('The path to the deploy provider (e.g., /deploy/vercel)'),
   sections: z.array(z.string()).optional().describe('Specific h2 section titles to return. If omitted, returns full content.')
 })
 
 const getResult = defineCachedFunction(async (event: H3Event, { path, sections }: z.output<typeof inputSchema>) => {
-  const normalized = path.replace(/\/+$/, '') || path
+  const normalized = trimTrailingSlashes(path)
   const resolved = PATH_ALIASES[normalized.toLowerCase()] ?? normalized
   let document = await getAgentDocument(event, resolved, { sections })
 

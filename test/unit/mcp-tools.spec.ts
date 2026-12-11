@@ -64,6 +64,19 @@ describe('get-deploy-provider', () => {
       message: 'Deploy provider not found: /deploy/node-server. Use list-deploy-providers to list available providers.'
     })
   })
+
+  it('bounds path length and trims trailing slashes in linear time', async () => {
+    expect(getDeployProvider.inputSchema.safeParse({ path: `${'/'.repeat(201)}a` }).success).toBe(false)
+
+    getAgentDocumentMock.mockImplementation(async (_event: unknown, path: string) =>
+      path === '/deploy/aws-amplify' ? { markdown: '# AWS Amplify', canonicalUrl: 'https://nuxt.com/deploy/aws-amplify' } : undefined
+    )
+    await expect(getDeployProvider.handler({ path: '/deploy/aws///' })).resolves.toBe('# AWS Amplify')
+
+    const start = performance.now()
+    await expect(getDeployProvider.handler({ path: `${'/'.repeat(50_000)}a` })).rejects.toMatchObject({ statusCode: 404 })
+    expect(performance.now() - start).toBeLessThan(100)
+  })
 })
 
 describe('get-documentation-page', () => {
