@@ -15,27 +15,21 @@ links:
     variant: outline
     size: lg
 leaderboard:
-  headline: Leaderboard
   title: Agent performance
   description: Ranked by success rate, then first-try rate, then the cheaper model. Expand a row for per-eval results.
 cost:
-  headline: Cost vs. accuracy
   title: What a first try costs
   description: First-try rate against mean list cost per eval, on a log scale. Up and to the left is better.
 progress:
-  headline: Progress
   title: Generation over generation
   description: Success rate of every generation we measured in each model family, oldest to newest, sorted by how much it improved. The dashed line is 100%. Older generations may have run on fewer evals.
 matrix:
-  headline: Eval matrix
   title: Every eval, every model
   description: Each square is one eval. Hover it, or tab in and use the arrow keys, to see which.
 hardest:
-  headline: Hardest evals
   title: Where agents still slip
   description: The tasks current models miss most, and the docs that cover them.
 scoring:
-  headline: Methodology
   title: How scoring works
   items:
     - icon: i-lucide-refresh-cw

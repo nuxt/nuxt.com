@@ -1,6 +1,5 @@
 <script setup lang="ts">
 defineProps<{
-  headline: string
   title: string
   description?: string
 }>()
@@ -15,9 +14,6 @@ defineSlots<{
   <section class="flex flex-col gap-6">
     <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
       <div class="flex flex-col gap-2 max-w-2xl min-w-0">
-        <p class="text-primary font-semibold">
-          {{ headline }}
-        </p>
         <h2 class="text-2xl text-highlighted">
           {{ title }}
         </h2>

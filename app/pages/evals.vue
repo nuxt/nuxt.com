@@ -364,7 +364,7 @@ const hardestEvals = computed(() => Object.entries(misses.value)
           </UPageGrid>
         </EvalsSection>
 
-        <EvalsSection id="scoring" :headline="pageData.scoring.headline" :title="pageData.scoring.title" class="scroll-mt-24">
+        <EvalsSection id="scoring" :title="pageData.scoring.title" class="scroll-mt-24">
           <UPageGrid class="lg:grid-cols-4">
             <UPageCard
               v-for="item in pageData.scoring.items"
