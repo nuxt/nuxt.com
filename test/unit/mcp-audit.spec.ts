@@ -24,6 +24,7 @@ vi.stubGlobal('defineMcpResource', defineMcpResource)
 vi.stubGlobal('FEEDBACK_RATINGS', FEEDBACK_RATINGS)
 vi.stubGlobal('useEvent', () => ({}))
 vi.stubGlobal('listInstancePages', async () => [])
+vi.stubGlobal('mcpPostHogClient', { capture: () => {} })
 vi.stubGlobal('fetchModules', async () => [{ name: 'i18n', npm: '@nuxtjs/i18n', description: 'i18n features', category: 'Extensions', type: 'community' }])
 
 afterAll(() => vi.unstubAllGlobals())
@@ -79,13 +80,13 @@ describe('MCP catalog audit', () => {
   it('passes strict contract and token-budget checks on the public /mcp server', async () => {
     const report = await auditMcpHandler(publicHandler, {
       strict: true,
-      maxCatalogTokens: 6000,
+      maxCatalogTokens: 6700,
       maxDescriptionLength: 1600
     })
 
     expect(report.issues).toEqual([])
     expect(report.ok).toBe(true)
-    expect(report.catalog.toolCount).toBe(publicTools.length)
+    expect(report.catalog.toolCount).toBe(publicTools.length + 1)
     expect(report.catalog.promptCount).toBe(publicPrompts.length)
     expect(report.examples.found).toBeGreaterThan(0)
   })
@@ -117,7 +118,7 @@ describe('toAiSdkTools bridge', () => {
     })
 
     const tools = await toAiSdkTools(publicHandler)
-    expect(Object.keys(tools).sort()).toEqual(publicTools.map(tool => tool.name).sort())
+    expect(Object.keys(tools).sort()).toEqual([...publicTools.map(tool => tool.name), 'send-feedback'].sort())
     expect(tools['get-module']?.type).toBe('dynamic')
 
     const model = new MockLanguageModelV3({
