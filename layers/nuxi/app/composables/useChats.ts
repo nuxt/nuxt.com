@@ -142,7 +142,7 @@ export function useChats() {
       markChatDeleted(id)
       clearChatHandoff(id)
       clearNuxtData(chatDetailCacheKey(id))
-      if (route.params.id === id) {
+      if (route.name === 'dashboard-chat-id' && route.params.id === id) {
         navigateTo('/dashboard/chat')
       }
       return true

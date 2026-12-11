@@ -618,6 +618,8 @@ export default defineNuxtConfig({
     },
     // Server code still relies on the Nitro v2 auto-imports.
     nitroAutoImports: true,
+    // Typed route names and params from the build-time route table.
+    typedPages: true,
     // On by default, but it 404s paths no page matches before the app runs: localised docs (`/fr/docs/**`)
     // and pull previews (`/pull/**`) only match through the router history base in `app/router.options.ts`.
     early404: false,

@@ -10,7 +10,7 @@ definePageMeta({
     toTypes: (_to, from) => from.path.startsWith('/dashboard/chat') ? [] : ['nuxi-chat'],
     fromTypes: to => to.path.startsWith('/dashboard/chat') ? [] : ['nuxi-chat']
   },
-  key: route => resolveChatRouteId(route.path, route.params.id) || route.path
+  key: route => resolveChatRouteId(route) || route.path
 })
 
 const chatId = useChatRouteId()

@@ -8,8 +8,8 @@ definePageMeta({
   heroBackground: 'opacity-30 -z-10'
 })
 
-const route = useRoute()
-const param = String(route.params.username)
+const route = useRoute('nuxters-username')
+const param = route.params.username
 
 // The profile has every period: switching period needs no request.
 const { data: nuxter } = await useFetch<NuxterProfilePage>(`/api/nuxters/${param}`, {

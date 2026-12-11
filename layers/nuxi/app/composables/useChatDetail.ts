@@ -1,3 +1,4 @@
+import type { RouteLocationNormalizedLoaded } from 'vue-router'
 import type { UIMessage } from 'ai'
 
 const navigationChatKey = 'nuxi-navigation-chat-id'
@@ -135,11 +136,10 @@ export function consumeFreshChat(chatId: string) {
   return true
 }
 
-export function resolveChatRouteId(path: string, param: string | string[] | undefined) {
-  if (typeof param === 'string' && param) return param
-  if (Array.isArray(param) && param[0]) return param[0]
+export function resolveChatRouteId(route: RouteLocationNormalizedLoaded) {
+  if (route.name === 'dashboard-chat-id' && route.params.id) return route.params.id
 
-  const match = path.match(/^\/dashboard\/chat\/([^/]+)\/?$/)
+  const match = route.path.match(/^\/dashboard\/chat\/([^/]+)\/?$/)
   if (match?.[1]) return match[1]
 
   return readNavigationChatId()
@@ -147,7 +147,7 @@ export function resolveChatRouteId(path: string, param: string | string[] | unde
 
 export function useChatRouteId() {
   const route = useRoute()
-  return computed(() => resolveChatRouteId(route.path, route.params.id))
+  return computed(() => resolveChatRouteId(route))
 }
 
 export function useChatDetail(chatId: MaybeRefOrGetter<string>) {
@@ -158,7 +158,7 @@ export function useChatDetail(chatId: MaybeRefOrGetter<string>) {
   const id = computed(() => {
     const value = toValue(chatId)
     if (value) return value
-    return resolveChatRouteId(route.path, route.params.id)
+    return resolveChatRouteId(route)
   })
 
   const data = ref<ChatDetail | null>(null)

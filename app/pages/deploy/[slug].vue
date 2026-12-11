@@ -7,7 +7,7 @@ definePageMeta({
 })
 
 const markdownComponents = { ...proseComponents, Important, ReadMore }
-const route = useRoute()
+const route = useRoute('deploy-slug')
 const { isAgentDocked } = useNuxtAgent()
 const { fetchList, providers } = useHostingProviders()
 await fetchList()

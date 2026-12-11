@@ -8,7 +8,7 @@ import { ModuleProseA, ModuleProseKbd, ModuleProseImg } from '#components'
 definePageMeta({
   heroBackground: 'opacity-30 -z-10',
   // One page instance per module: moving between its docs pages swaps the content, not the header.
-  key: route => `module-${route.params.slug}`
+  key: route => route.name === 'modules-slug-path' ? `module-${route.params.slug}` : route.path
 })
 
 const markdownComponents = {
@@ -18,11 +18,11 @@ const markdownComponents = {
   ProseKbd: ModuleProseKbd
 }
 
-const route = useRoute()
+const route = useRoute('modules-slug-path')
 const { isAgentDocked } = useNuxtAgent()
 
 // The slug is the module's registry name, so the docs can be fetched alongside the module.
-const slug = route.params.slug as string
+const slug = route.params.slug
 const docsName = hasModuleDocs(slug) ? slug : undefined
 const docsRoot = docsName && moduleDocsPathPrefix(docsName)
 const docsContent = docsName && useContent(moduleInstanceKey(docsName))

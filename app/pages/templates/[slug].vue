@@ -3,7 +3,7 @@ definePageMeta({
   heroBackground: false
 })
 
-const route = useRoute()
+const route = useRoute('templates-slug')
 const { all, templates, health } = await useTemplates()
 const { user } = useUserSession()
 

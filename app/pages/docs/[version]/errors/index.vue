@@ -1,10 +1,10 @@
 <script setup lang="ts">
 definePageMeta({
-  validate: route => /^\d\.x$/.test(route.params.version as string),
+  validate: route => route.name === 'docs-version-errors' && /^\d\.x$/.test(route.params.version),
   heroBackground: false
 })
 
-const route = useRoute()
+const route = useRoute('docs-version-errors')
 const { meta: docsMeta } = useDocsVersion()
 
 const { data: errors } = await useFetch(() => `/api/docs/${route.params.version}/errors.json`)
