@@ -1,6 +1,4 @@
 <script lang="ts" setup>
-import type { TemplateCategory, TemplateSort, TemplateStatusFilter } from '#shared/types'
-
 definePageMeta({
   heroBackground: 'opacity-80 -z-10'
 })
@@ -16,25 +14,16 @@ const { starters, templates, health } = await useTemplates()
 const route = useRoute()
 const router = useRouter()
 
-const category = computed({
-  get: () => TEMPLATE_CATEGORIES.find(item => item.value === route.query.category)?.value,
-  set: (value?: TemplateCategory) => router.replace({ query: { ...route.query, category: value } })
-})
-const queryText = () => typeof route.query.q === 'string' ? route.query.q : ''
-const search = ref(queryText())
-watch(() => route.query.q, () => search.value = queryText())
+const category = useQueryParam('category', value => TEMPLATE_CATEGORIES.find(item => item.value === value)?.value)
+const queryText = useQueryParam('q', value => value ?? '')
+const search = ref(queryText.value)
+watch(queryText, value => search.value = value)
 watchDebounced(search, (value) => {
-  if (value !== queryText()) router.replace({ query: { ...route.query, q: value || undefined } })
+  if (value !== queryText.value) queryText.value = value
 }, { debounce: 250 })
 
-const status = computed({
-  get: () => TEMPLATE_STATUS_FILTERS.find(item => item.value === route.query.status)?.value ?? 'all',
-  set: (value: TemplateStatusFilter | 'all') => router.replace({ query: { ...route.query, status: value === 'all' ? undefined : value } })
-})
-const sort = computed({
-  get: () => TEMPLATE_SORTS.find(item => item.value === route.query.sort)?.value ?? 'recommended',
-  set: (value: TemplateSort) => router.replace({ query: { ...route.query, sort: value === 'recommended' ? undefined : value } })
-})
+const status = useQueryParam('status', value => TEMPLATE_STATUS_FILTERS.find(item => item.value === value)?.value ?? 'all', { default: 'all' })
+const sort = useQueryParam('sort', value => TEMPLATE_SORTS.find(item => item.value === value)?.value ?? 'recommended', { default: 'recommended' })
 const statusItems = [{ value: 'all', label: 'Any status', icon: 'i-lucide-list' }, ...TEMPLATE_STATUS_FILTERS]
 
 const categories = computed(() => TEMPLATE_CATEGORIES.filter(item => templates.value.some(template => template.category === item.value)))
@@ -177,7 +166,7 @@ defineOgImage('Templates.takumi', {
             variant="subtle"
             size="sm"
             class="ring-default"
-            @click="search = ''; router.replace({ query: {} })"
+            @click="search = ''; router.replace({ path: route.path })"
           />
         </div>
       </UContainer>

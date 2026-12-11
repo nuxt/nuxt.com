@@ -2,7 +2,9 @@ export default defineNuxtPlugin(() => {
   const toast = useToast()
 
   useNuxtApp().hook('app:mounted', () => {
-    const { email, confirmation } = useRoute().query
+    const { query } = useRoute()
+    const email = queryValue(query.email)
+    const confirmation = queryValue(query.confirmation)
     if (email && confirmation) {
       $fetch('/api/newsletter/confirm', {
         method: 'POST',

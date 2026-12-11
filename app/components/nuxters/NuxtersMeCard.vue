@@ -50,9 +50,10 @@ const badges = computed(() => {
 })
 
 onMounted(() => {
-  if (route.query.discord === 'linked') {
+  const discord = queryValue(route.query.discord)
+  if (discord === 'linked') {
     toast.add({ title: 'Discord linked', description: 'Your roles are now on the Nuxt Discord server.', icon: 'i-simple-icons-discord', color: 'success' })
-  } else if (route.query.discord === 'error') {
+  } else if (discord === 'error') {
     toast.add({ title: 'Discord link failed', description: 'Please try again.', icon: 'i-simple-icons-discord', color: 'error' })
   }
 })

@@ -16,8 +16,8 @@ const route = useRoute()
 const router = useRouter()
 const toSlug = (industry: string) => industry.toLowerCase().replace(/[^a-z]+/g, '-')
 const industry = computed({
-  get: () => (pageData.value.wall.filters as string[]).find(filter => toSlug(filter) === route.query.industry),
-  set: value => router.replace({ query: { ...route.query, industry: value ? toSlug(value) : undefined } })
+  get: () => (pageData.value.wall.filters as string[]).find(filter => toSlug(filter) === queryValue(route.query.industry)),
+  set: value => router.replace({ query: { industry: value ? [toSlug(value)] : undefined } })
 })
 const websites = computed(() => industry.value
   ? pageData.value.websites.filter((website: { industry?: string }) => website.industry === industry.value)

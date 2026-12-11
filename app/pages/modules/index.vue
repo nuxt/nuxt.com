@@ -11,9 +11,9 @@ definePageMeta({
   heroBackground: 'opacity-50',
   middleware: [
     function (to) {
-      const category = to.query.category
-      if (typeof category === 'string' && resolveModuleCategory(category) !== category) {
-        return navigateTo({ ...to, query: { ...to.query, category: resolveModuleCategory(category) } }, { redirectCode: 301 })
+      const category = queryValue(to.query.category)
+      if (category && resolveModuleCategory(category) !== category) {
+        return navigateTo({ ...to, query: { ...to.query, category: [resolveModuleCategory(category)] } }, { redirectCode: 301 })
       }
     }
   ]
@@ -31,8 +31,7 @@ const filters = { q, category, sortBy, orderBy }
 
 function applyQuery(query: LocationQuery) {
   for (const [key, filter] of Object.entries(filters)) {
-    const value = query[key]
-    filter.value = typeof value === 'string' ? value : ''
+    filter.value = queryValue(query[key]) ?? ''
   }
 }
 
@@ -49,9 +48,9 @@ onBeforeUnmount(removeAfterEach)
 // Filtering happens in memory, so only mirror the filters in the URL: a router navigation
 // would fetch `_payload.json` for this ISR route on every keystroke.
 watch(Object.values(filters), () => {
-  // Keep unrelated params (e.g. `utm_*`) from the last navigation.
-  const query = { ...route.query, ...Object.fromEntries(Object.entries(filters).map(([key, filter]) => [key, filter.value || undefined])) }
-  const { fullPath, href } = router.resolve({ path: route.path, query, hash: route.hash })
+  // A location with only `query` keeps the hash and the unrelated params (e.g. `utm_*`) of the last navigation.
+  const query = Object.fromEntries(Object.entries(filters).map(([key, filter]) => [key, toQueryValue(filter.value)]))
+  const { fullPath, href } = router.resolve({ query })
   // vue-router writes `state.current` back to the URL on the next push, so keep it in sync.
   history.replaceState({ ...history.state, current: fullPath }, '', href)
 })

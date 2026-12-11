@@ -30,21 +30,17 @@ defineOgImage('Docs.takumi', {
 })
 
 const route = useRoute()
-const router = useRouter()
 
-const category = computed({
-  get: () => BLOG_CATEGORIES.find(item => item.slug === route.query.category)?.slug ?? 'all',
-  set: (value: string) => router.replace({ query: { ...route.query, category: value === 'all' ? undefined : value, page: undefined } })
-})
+const category = useQueryParam('category', value => BLOG_CATEGORIES.find(item => item.slug === value)?.slug ?? 'all', { default: 'all', resets: ['page'] })
 
-const routeQuery = computed(() => typeof route.query.q === 'string' ? route.query.q : '')
+const routeQuery = useQueryParam('q', value => value ?? '', { resets: ['page'] })
 const search = ref(routeQuery.value)
 const query = computed(() => search.value.trim())
 watch(routeQuery, (value) => {
   if (value !== query.value) search.value = value
 })
 watchDebounced(query, (value) => {
-  if (value !== routeQuery.value) router.replace({ query: { ...route.query, q: value || undefined, page: undefined } })
+  if (value !== routeQuery.value) routeQuery.value = value
 }, { debounce: 250 })
 
 const searchInput = useTemplateRef('searchInput')
@@ -74,7 +70,7 @@ const articles = computed(() => {
 })
 
 const PAGE_SIZE = 12
-const page = computed(() => Math.max(1, Number.parseInt(String(route.query.page), 10) || 1))
+const page = computed(() => Math.max(1, Number.parseInt(queryValue(route.query.page) ?? '', 10) || 1))
 const limit = computed(() => page.value * PAGE_SIZE)
 </script>
 
@@ -184,7 +180,7 @@ const limit = computed(() => page.value * PAGE_SIZE)
           label="Show More"
           color="neutral"
           variant="subtle"
-          :to="{ query: { ...route.query, page: page + 1 } }"
+          :to="{ query: { page: [String(page + 1)] } }"
           rel="next"
           class="self-center"
         />

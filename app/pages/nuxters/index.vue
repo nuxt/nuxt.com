@@ -27,14 +27,10 @@ const ways = [{
   target: '_blank'
 }]
 
-const route = useRoute()
-const requestedPeriod = computed(() => isNuxtersPeriod(route.query.period) ? route.query.period : undefined)
+const requestedPeriod = useQueryParam('period', value => isNuxtersPeriod(value) ? value : undefined)
 // `?country=FR`: the leaderboard of one country, picked in the filter or on the globe.
-const country = computed({
-  get: () => nuxterCountryCode(route.query.country),
-  // Same page, no new history entry: the scroll position stays.
-  set: value => navigateTo({ query: { ...route.query, country: value ?? undefined }, hash: route.hash }, { replace: true })
-})
+// Same page, no new history entry: the scroll position stays.
+const country = useQueryParam('country', nuxterCountryCode)
 // The globe, its card and the filter follow a pick right away; the route (and the leaderboard) once its first page loaded.
 const picked = ref(country.value)
 watch(country, (value) => {
@@ -108,9 +104,9 @@ const { data: map } = useFetch<NuxtersMap>('/api/map/nuxters', {
   lazy: true
 })
 const available = computed(() => leaderboard.value?.periods ?? [])
-// Same page, no hash: the router keeps the scroll position. A `#leaderboard` arrival keeps its hash,
-// dropping it would scroll back to the top.
-const periodLink = (value: NuxtersPeriod) => ({ query: { ...route.query, period: value }, hash: route.hash })
+// Same page: the router keeps the scroll position. A location with only `query` keeps the other params
+// and the hash of a `#leaderboard` arrival, dropping it would scroll back to the top.
+const periodLink = (value: NuxtersPeriod) => ({ query: { period: [value] } })
 
 const { format } = new Intl.NumberFormat('en-US')
 // The hero stays the same for every period: the numbers sit right above the leaderboard.

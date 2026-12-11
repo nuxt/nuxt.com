@@ -90,7 +90,7 @@ await fetchList()
               variant="subtle"
               trailing-icon="i-lucide-circle-x"
               size="md"
-              @click="$router.replace({ query: {} })"
+              @click="$router.replace({ path: $route.path })"
             />
             <UButton
               to="https://opencollective.com/nuxtjs/contribute/agency-partner-93555"

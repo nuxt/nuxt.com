@@ -9,7 +9,7 @@ definePageMeta({
 
 const route = useRoute()
 
-const redirect = computed(() => safeRedirectPath(route.query.redirect))
+const redirect = computed(() => safeRedirectPath(queryValue(route.query.redirect)))
 
 const githubHref = computed(() => redirect.value ? `/api/auth/github?${new URLSearchParams({ redirect: redirect.value })}` : '/api/auth/github')
 

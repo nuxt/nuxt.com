@@ -73,14 +73,14 @@ const since = computed(() => {
 // `?period=`: all time by default, or any period the user contributed in.
 const available = computed<NuxtersPeriod[]>(() => ['all', ...(nuxter.value?.periods ?? []).map(row => row.period)])
 const period = computed<NuxtersPeriod>(() => {
-  const requested = route.query.period
+  const requested = queryValue(route.query.period)
   return isNuxtersPeriod(requested) && available.value.includes(requested) ? requested : 'all'
 })
 const current = computed<Nuxter>(() => nuxterForPeriod(nuxter.value!, period.value) ?? nuxter.value!)
 const rankOf = (value: NuxtersPeriod) => nuxterForPeriod(nuxter.value!, value)?.rank
 
 /** Profile links keep the default period out of the URL. */
-const periodQuery = (value: NuxtersPeriod) => ({ ...route.query, period: value === 'all' ? undefined : value })
+const periodQuery = (value: NuxtersPeriod) => ({ period: value === 'all' ? undefined : [value] })
 
 const periodPhrase = nuxtersPeriodPhrase
 

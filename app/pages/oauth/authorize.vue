@@ -33,7 +33,7 @@ const CANNOT = [
   'Access your GitHub account'
 ]
 
-const requestId = computed(() => typeof route.query.request === 'string' ? route.query.request : '')
+const requestId = computed(() => queryValue(route.query.request) ?? '')
 
 const { data: consent, error } = await useFetch<McpConsentRequest>('/mcp/admin/oauth/consent', {
   query: { request: requestId },

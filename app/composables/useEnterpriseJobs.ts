@@ -68,11 +68,11 @@ export const useEnterpriseJobs = () => {
   })
 
   const selectedLocation = computed(() => {
-    return locations.value.find(location => location.key === route.query.location)
+    return locations.value.find(location => location.key === queryValue(route.query.location))
   })
 
   const selectedType = computed(() => {
-    return types.value.find(type => type.key === route.query.type)
+    return types.value.find(type => type.key === queryValue(route.query.type))
   })
 
   return {

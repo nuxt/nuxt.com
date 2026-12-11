@@ -68,7 +68,7 @@ export const useEnterpriseAgencies = () => {
     })
     return services
       .map((service) => {
-        const currentService = route.query.service?.toString() || ''
+        const currentService = queryValue(route.query.service)
         const isSelected = currentService === service.key
 
         return {
@@ -79,7 +79,7 @@ export const useEnterpriseAgencies = () => {
             name: 'enterprise-agencies',
             query: {
               ...route.query,
-              service: isSelected ? undefined : service.key
+              service: isSelected ? undefined : [service.key]
             },
             state: { smooth: '#smooth' }
           }
@@ -93,7 +93,7 @@ export const useEnterpriseAgencies = () => {
       .filter((location): location is NonNullable<typeof location> => location !== null)
     )]
       .map((location) => {
-        const currentLocation = route.query.location?.toString() || ''
+        const currentLocation = queryValue(route.query.location)
         const isSelected = currentLocation === location.key
 
         return {
@@ -105,7 +105,7 @@ export const useEnterpriseAgencies = () => {
             name: 'enterprise-agencies',
             query: {
               ...route.query,
-              location: isSelected ? undefined : location.key
+              location: isSelected ? undefined : [location.key]
             },
             state: { smooth: '#smooth' }
           }
@@ -126,7 +126,7 @@ export const useEnterpriseAgencies = () => {
     })
     return regions
       .map((region) => {
-        const currentRegion = route.query.region?.toString() || ''
+        const currentRegion = queryValue(route.query.region)
         const isSelected = currentRegion === region.key
 
         return {
@@ -138,7 +138,7 @@ export const useEnterpriseAgencies = () => {
             name: 'enterprise-agencies',
             query: {
               ...route.query,
-              region: isSelected ? undefined : region.key
+              region: isSelected ? undefined : [region.key]
             },
             state: { smooth: '#smooth' }
           }
@@ -147,11 +147,11 @@ export const useEnterpriseAgencies = () => {
   })
 
   const selectedService = computed(() => {
-    return services.value.find(service => service.key === route.query.service)
+    return services.value.find(service => service.key === queryValue(route.query.service))
   })
 
   const selectedRegion = computed(() => {
-    return regions.value.find(region => region.key === route.query.region)
+    return regions.value.find(region => region.key === queryValue(route.query.region))
   })
 
   const adPartner = computed(() => random(agencies.value))

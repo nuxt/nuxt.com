@@ -199,7 +199,7 @@ export const useModules = () => {
           // Same filters as a click, which only changes the category, for links opened in a new tab.
           to: {
             name: 'modules',
-            query: { q: q.value || undefined, category: name === category.value ? undefined : name, sortBy: sortBy.value || undefined, orderBy: orderBy.value || undefined },
+            query: { q: toQueryValue(q.value), category: name === category.value ? undefined : [name], sortBy: toQueryValue(sortBy.value), orderBy: toQueryValue(orderBy.value) },
             state: { smooth: '#smooth' }
           },
           // Clicks filter in memory, so prefetching each category's `_payload.json` is wasted.
