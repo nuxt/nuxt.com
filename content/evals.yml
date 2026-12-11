@@ -2,4 +2,68 @@ title: AI Agent Evaluations
 head:
   title: Nuxt AI Agent Evaluations
 description: "Performance results of AI coding agents on Nuxt code generation tasks, measuring success rate and execution time."
-githubUrl: "https://github.com/vercel/nuxt-evals"
+links:
+  - label: View on GitHub
+    to: https://github.com/vercel/nuxt-evals
+    target: _blank
+    icon: i-simple-icons-github
+    color: neutral
+    size: lg
+  - label: How scoring works
+    to: '#scoring'
+    color: neutral
+    variant: outline
+    size: lg
+leaderboard:
+  title: Agent performance
+  description: Ranked by success rate, then first-try rate, then the cheaper model. Expand a row for per-eval results.
+cost:
+  title: What a first try costs
+  description: First-try rate against mean list cost per eval, on a log scale. Up and to the left is better.
+progress:
+  title: Generation over generation
+  description: Success rate of every generation we measured in each model family, oldest to newest, sorted by how much it improved. The dashed line is 100%. Older generations may have run on fewer evals.
+matrix:
+  title: Every eval, every model
+  description: Each square is one eval. Hover it, or tab in and use the arrow keys, to see which.
+hardest:
+  title: Where agents still slip
+  description: The tasks current models miss most, and the docs that cover them.
+scoring:
+  title: How scoring works
+  items:
+    - icon: i-lucide-refresh-cw
+      title: Success rate
+      description: Passed on any of 4 attempts. Evals a current model hasn't run count as failed.
+    - icon: i-lucide-target
+      title: First try
+      description: Passed on the first attempt, shown with its 95% confidence interval.
+    - icon: i-lucide-coins
+      title: Time and list cost
+      description: Means per eval. Cost uses public list prices, so it's a guide, not a bill.
+    - icon: i-lucide-history
+      title: Previous models
+      description: Scored on the evals they ran. Show them under the leaderboard.
+# The docs page that covers each eval, linked from the hardest evals
+docs:
+  nuxt-003-page-meta:
+    label: definePageMeta
+    to: /docs/api/utils/define-page-meta
+  nuxt-004-error-handling:
+    label: Error handling
+    to: /docs/getting-started/error-handling
+  nuxt-016-hydration-mismatch:
+    label: Nuxt and hydration
+    to: /docs/guide/best-practices/hydration
+  nuxt-018-nuxt5-migration:
+    label: Upgrade guide
+    to: /docs/getting-started/upgrade
+  nuxt-020-fix-nuxt-module:
+    label: Module author guide
+    to: /docs/guide/modules
+  nuxt-021-custom-fetch-client:
+    label: Custom useFetch
+    to: /docs/guide/recipes/custom-usefetch
+  nuxt-ui-001-fix-raw-html-page:
+    label: Nuxt UI components
+    to: https://ui.nuxt.com/docs/components

@@ -16,3 +16,13 @@ export function wilsonInterval(passes: number, trials: number): [number, number]
 export function formatInterval([low, high]: [number, number]): string {
   return `${Math.round(low * 100)}–${Math.round(high * 100)}%`
 }
+
+export const EVAL_CATEGORIES = ['Nuxt', 'Nuxt UI', 'Nuxt Content'] as const
+
+export type EvalCategory = typeof EVAL_CATEGORIES[number]
+
+export function getEvalCategory(evalPath: string): EvalCategory {
+  if (evalPath.startsWith('nuxt-ui-')) return 'Nuxt UI'
+  if (evalPath.startsWith('nuxt-content-')) return 'Nuxt Content'
+  return 'Nuxt'
+}
