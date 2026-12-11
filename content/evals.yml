@@ -34,7 +34,7 @@ scoring:
   items:
     - icon: i-lucide-refresh-cw
       title: Success rate
-      description: An eval passes if any of 4 attempts passes. One a model hasn't run yet counts as failed.
+      description: An eval passes if any of 4 attempts passes. An eval a current model hasn't run yet counts as failed. Previous models keep the score from the evals they ran.
     - icon: i-lucide-target
       title: First try
       description: Share of evals passed on the first attempt, with its 95% confidence interval. It breaks ties between equal success rates.

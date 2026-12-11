@@ -104,6 +104,11 @@ function onCellFocus(row: number, col: number, model: string, cell: { path: stri
   pointerCell.value = null
 }
 
+function onCellEnter(model: string, cell: { path: string, state: keyof typeof cellLabel }) {
+  pointerCell.value = { model, ...cell }
+  hoveredModel.value = model
+}
+
 function onCellBlur() {
   hoveredModel.value = null
   focusedCell.value = null
@@ -166,7 +171,7 @@ function rowClass(model: string) {
               :aria-label="`${row.model}, ${cell.path}: ${cellLabel[cell.state]}`"
               class="size-5 rounded-sm shrink-0 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-primary"
               :class="cellClass[cell.state]"
-              @mouseenter="pointerCell = { model: row.model, ...cell }"
+              @mouseenter="onCellEnter(row.model, cell)"
               @focus="onCellFocus(r, matrix.offsets[i]! + j, row.model, cell)"
               @blur="onCellBlur"
             />

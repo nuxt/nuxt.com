@@ -178,6 +178,9 @@ const formattedDate = computed(() => {
 
 // Linked hover: a model hovered in the table, the cost chart or the matrix lights up in all three
 const hoveredModel = ref<string | null>(null)
+// Lazy views only get the hover once hydrated, so hovering the table doesn't load them early
+const costChartHydrated = ref(false)
+const matrixHydrated = ref(false)
 
 // Stats under the hero
 const perfectCount = computed(() => currentResults.value.filter(r => r.successRate === 100).length)
@@ -340,7 +343,13 @@ const hardestEvals = computed(() => Object.entries(misses.value)
         </EvalsSection>
 
         <EvalsSection v-if="costPoints.length" v-bind="pageData.cost">
-          <LazyEvalsCostChart v-model:hovered-model="hoveredModel" :points="costPoints" hydrate-on-visible />
+          <LazyEvalsCostChart
+            :hovered-model="costChartHydrated ? hoveredModel : null"
+            :points="costPoints"
+            hydrate-on-visible
+            @hydrated="costChartHydrated = true"
+            @update:hovered-model="hoveredModel = $event"
+          />
         </EvalsSection>
 
         <EvalsSection v-if="families.length" v-bind="pageData.progress">
@@ -350,7 +359,13 @@ const hardestEvals = computed(() => Object.entries(misses.value)
         </EvalsSection>
 
         <EvalsSection v-bind="pageData.matrix">
-          <LazyEvalsMatrix v-model:hovered-model="hoveredModel" :rows="filteredResults" hydrate-on-visible />
+          <LazyEvalsMatrix
+            :hovered-model="matrixHydrated ? hoveredModel : null"
+            :rows="filteredResults"
+            hydrate-on-visible
+            @hydrated="matrixHydrated = true"
+            @update:hovered-model="hoveredModel = $event"
+          />
         </EvalsSection>
 
         <EvalsSection v-if="hardestEvals.length" v-bind="pageData.hardest">
