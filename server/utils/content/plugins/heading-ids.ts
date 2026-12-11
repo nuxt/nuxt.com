@@ -68,7 +68,7 @@ export const headingIds = defineComarkPlugin(() => ({
   markdownItPost(state) {
     const ids = new Set<string>()
     for (const token of state.tokens) {
-      const id = token.attrGet('id')
+      const id = HEADING_TAG.test(token.tag) && token.attrGet('id')
       if (id) ids.add(id)
     }
     explicitIds.set(state, ids)

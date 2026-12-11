@@ -60,6 +60,13 @@ describe('headingIds', () => {
     expect(aliases).toBeUndefined()
   })
 
+  it('should rename a heading whose old id is written on another element', async () => {
+    const { nodes, aliases } = await parse('Other {#server-v43}\n\n## Server :badge[v4.3]')
+
+    expect((nodes[1] as [string, Record<string, unknown>])[1].id).toBe('server')
+    expect(aliases).toEqual({ 'server-v43': 'server' })
+  })
+
   it('should not reuse the id of another heading', async () => {
     const { ids, toc } = await parse('## Presets :badge[Nitro]\n\n## Presets\n\n## Presets :badge[v5]')
 
