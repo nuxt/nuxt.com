@@ -55,8 +55,19 @@ describe('tableInput', () => {
       }])
   })
 
+  it('keeps small numbers readable and rounds large ones to two decimals', () => {
+    const [table] = visualBlocks([], [{ caption: 'Rates', columns: ['Rate'], rows: [[0.004], [0.00123], [1234.567]] }]) as [{ rows: { text: string }[][] }]
+    expect(table.rows.slice(1).map(([value]) => value!.text)).toEqual(['0.004', '0.00123', '1,234.57'])
+  })
+
   it('refuses a row with the wrong number of cells', () => {
     expect(tableInput.safeParse({ caption: 'x', columns: ['a', 'b'], rows: [['1']] }).success).toBe(false)
+  })
+
+  it('counts the dash a blank cell becomes against Slack\'s 20,000 characters', () => {
+    // The second table has 20,000 characters as typed, and 20,001 once its blank cell becomes '—'.
+    expect(tableInput.safeParse({ caption: 'x', columns: ['a'], rows: [['x'.repeat(19998)], ['']] }).success).toBe(true)
+    expect(tableInput.safeParse({ caption: 'x', columns: ['a'], rows: [['x'.repeat(19999)], ['']] }).success).toBe(false)
   })
 })
 

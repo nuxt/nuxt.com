@@ -52,7 +52,8 @@ export const tableInput = z.object({
       ctx.addIssue({ code: 'custom', path: ['rows', index], message: `Row ${index + 1} has ${row.length} cells; give one per column (${table.columns.length}).` })
     }
   })
-  const characters = [...table.columns, ...table.rows.flat()].reduce<number>((total, cell) => total + String(cell).length, 0)
+  // Count what Slack receives: blanks become a dash and numbers are formatted.
+  const characters = [...table.columns, ...table.rows.flat()].reduce<number>((total, value) => total + cell(value).text.length, 0)
   if (characters > TABLE_CHARACTERS) {
     ctx.addIssue({ code: 'custom', path: ['rows'], message: `Slack takes ${TABLE_CHARACTERS} characters per table; this one has ${characters}. Show fewer rows or shorter cells.` })
   }
@@ -61,7 +62,8 @@ export const tableInput = z.object({
 export type ChartInput = z.infer<typeof chartInput>
 export type TableInput = z.infer<typeof tableInput>
 
-const numbers = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2 })
+// Two decimals, or three significant digits when that shows more, so 0.004 doesn't read as 0.
+const numbers = new Intl.NumberFormat('en-US', { maximumFractionDigits: 2, maximumSignificantDigits: 3, roundingPriority: 'morePrecision' })
 
 export function chartBlock(chart: ChartInput) {
   if (chart.type === 'pie') {
