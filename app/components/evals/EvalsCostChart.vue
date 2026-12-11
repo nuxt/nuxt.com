@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { defineChart, dot, text } from '@tanstack/charts'
+import { defineChart, dot, lineY, text } from '@tanstack/charts'
 import { decorative } from '@tanstack/charts/mark/decorative'
 import { scaleLinear } from '@tanstack/charts/scales/linear'
 
@@ -27,22 +27,56 @@ const definition = computed(() => {
   const minY = Math.max(0, Math.floor((Math.min(...points.map(p => p.rate)) - 5) / 10) * 10)
   const xTicks = [0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 1, 2, 5, 10].map(Math.log10).filter(v => v >= minX && v <= maxX)
 
-  // Put a label below its dot when it would collide with the previous label
-  const labels = points.map(p => ({ ...p, below: false }))
-  labels.forEach((label, i) => {
-    const prev = labels[i - 1]
-    if (prev && label.logCost - prev.logCost < (maxX - minX) / 8 && Math.abs(label.rate - prev.rate) < (100 - minY) / 12) {
-      label.below = !prev.below
+  // Best value: no other model is both cheaper and more accurate. Walking up from the cheapest,
+  // a model joins when it beats every cheaper one.
+  const best = new Set<string>()
+  let top = -1
+  for (const p of points) {
+    if (p.rate > top) {
+      best.add(p.model)
+      top = p.rate
     }
-  })
+  }
+  const frontier = points.filter(p => best.has(p.model))
+  // A staircase through the best-value models, carried to the right edge
+  const steps = frontier.flatMap((p, i) => i ? [{ x: p.logCost, y: frontier[i - 1]!.rate }, { x: p.logCost, y: p.rate }] : [{ x: p.logCost, y: p.rate }])
+  steps.push({ x: maxX, y: frontier[frontier.length - 1]!.rate })
 
   const hovered = hoveredModel.value
   const highlighted = points.filter(p => p.model === hovered)
+  const dimmed = hovered ? 0.3 : 1
+
+  // Label a model only where its name fits, above or below its dot, best-value models first.
+  // Sizes are estimated in data units for the narrowest plot, about 700 by 320 pixels, and labels
+  // keep clear of every dot. The tooltip names the rest.
+  const xPerPx = (maxX - minX) / 700
+  const yPerPx = (100 - minY) / 320
+  const placed = points.map(p => ({ x0: p.logCost - 6 * xPerPx, x1: p.logCost + 6 * xPerPx, y0: p.rate - 6 * yPerPx, y1: p.rate + 6 * yPerPx }))
+  const labels: (typeof points[number] & { below: boolean })[] = []
+  const candidates = [...frontier, ...points.filter(p => !best.has(p.model)).sort((a, b) => b.rate - a.rate)]
+  for (const p of candidates) {
+    const halfWidth = (p.model.length * 3.3 + 4) * xPerPx
+    for (const below of [false, true]) {
+      const y = p.rate + (below ? -14 : 14) * yPerPx
+      const box = { x0: p.logCost - halfWidth, x1: p.logCost + halfWidth, y0: y - 7 * yPerPx, y1: y + 7 * yPerPx }
+      if (!placed.some(o => box.x0 < o.x1 && box.x1 > o.x0 && box.y0 < o.y1 && box.y1 > o.y0)) {
+        placed.push(box)
+        labels.push({ ...p, below })
+        break
+      }
+    }
+  }
+  // The hovered model is always named, on top of the others
+  if (hovered && !labels.some(l => l.model === hovered)) {
+    labels.push(...highlighted.map(p => ({ ...p, below: false })))
+  }
 
   return defineChart({
     marks: [
-      dot(points, { x: 'logCost', y: 'rate', key: 'model', r: 5, fill: 'var(--ui-primary)', fillOpacity: hovered ? 0.3 : 1 }),
-      dot(highlighted, { x: 'logCost', y: 'rate', key: 'model', r: 7, fill: 'var(--ui-primary)', stroke: 'var(--ui-bg)', strokeWidth: 2 }),
+      decorative(lineY(steps, { x: 'x', y: 'y', stroke: 'var(--ui-primary)', strokeOpacity: 0.5, strokeWidth: 1.5, strokeDasharray: '4 4' })),
+      dot(points.filter(p => !best.has(p.model)), { x: 'logCost', y: 'rate', key: 'model', r: 4.5, fill: 'var(--ui-text-dimmed)', fillOpacity: dimmed }),
+      dot(frontier, { x: 'logCost', y: 'rate', key: 'model', r: 5.5, fill: 'var(--ui-primary)', fillOpacity: dimmed }),
+      dot(highlighted, { x: 'logCost', y: 'rate', key: 'model', r: 7, fill: best.has(hovered!) ? 'var(--ui-primary)' : 'var(--ui-text-highlighted)', stroke: 'var(--ui-bg)', strokeWidth: 2 }),
       decorative(text(labels, {
         x: 'logCost',
         y: 'rate',
@@ -50,7 +84,7 @@ const definition = computed(() => {
         text: 'model',
         dy: d => d.below ? 14 : -14,
         fontSize: 11,
-        fill: d => !hovered ? 'var(--ui-text-toned)' : d.model === hovered ? 'var(--ui-text-highlighted)' : 'var(--ui-text-dimmed)'
+        fill: d => hovered ? (d.model === hovered ? 'var(--ui-text-highlighted)' : 'var(--ui-text-dimmed)') : best.has(d.model) ? 'var(--ui-text-highlighted)' : 'var(--ui-text-muted)'
       }))
     ],
     scales: {
@@ -108,5 +142,10 @@ function onFocusChange(point: { datum: unknown } | null) {
         </p>
       </template>
     </UChart>
+
+    <div class="flex flex-wrap gap-5 mt-3 text-sm text-muted">
+      <span class="inline-flex items-center gap-2"><span class="size-2.5 rounded-full bg-primary" />Best value: nothing is cheaper and more accurate</span>
+      <span class="inline-flex items-center gap-2"><span class="size-2.5 rounded-full bg-(--ui-text-dimmed)" />Other models</span>
+    </div>
   </div>
 </template>
