@@ -5,7 +5,13 @@ import { z } from 'zod'
 import { joinURL, withoutBase } from 'ufo'
 import { matchRouteRules } from 'nuxt/server'
 import { getAgentDocument } from '#agent-discovery'
-import { getVersionByPath, isArchivedDocVersion } from '#shared/utils/docs'
+import {
+  CURRENT_DOCS_VERSION,
+  EXAMPLES_PATH_PREFIX,
+  docsPathPrefix,
+  getVersionByPath,
+  isArchivedDocVersion
+} from '#shared/utils/docs'
 
 function redirectRuleFor(pathname: string): string | undefined {
   const redirect = matchRouteRules(pathname).redirect as { to: string, _redirectStripBase?: string } | undefined
@@ -15,6 +21,13 @@ function redirectRuleFor(pathname: string): string | undefined {
   const base = redirect._redirectStripBase
   const rest = base ? pathname.slice(pathname.length - withoutBase(pathname.toLowerCase(), base.toLowerCase()).length) : pathname
   return joinURL(redirect.to.slice(0, -3), rest)
+}
+
+function versionedDocsPath(pathname: string): string | undefined {
+  if (!pathname.startsWith('/docs/')) return
+  if (getVersionByPath(pathname)) return
+  if (pathname === EXAMPLES_PATH_PREFIX || pathname.startsWith(`${EXAMPLES_PATH_PREFIX}/`)) return
+  return `${docsPathPrefix(CURRENT_DOCS_VERSION)}${pathname.slice('/docs'.length)}`
 }
 
 const inputSchema = z.object({
@@ -31,9 +44,9 @@ const getResult = defineCachedFunction(async (event: H3Event, { path, sections }
   let resolvedPath = path
   let document = await getAgentDocument(event, resolvedPath, { sections, includeExcluded: true })
   if (!document) {
-    // Follow nuxt.config.ts route-rule redirects (e.g. legacy /guide/directory-structure/* or unversioned /docs/* paths)
-    for (let i = 0; i < 2 && !document; i++) {
-      const target = redirectRuleFor(resolvedPath)
+    // Follow nuxt.config.ts route-rule redirects and resolve unversioned /docs/* paths to the current docs version
+    for (let i = 0; i < 3 && !document; i++) {
+      const target = redirectRuleFor(resolvedPath) ?? versionedDocsPath(resolvedPath)
       if (!target || target === resolvedPath || !target.startsWith('/')) break
       resolvedPath = target
       document = await getAgentDocument(event, resolvedPath, { sections, includeExcluded: true })

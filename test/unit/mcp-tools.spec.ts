@@ -1,12 +1,11 @@
 import { createError } from 'h3'
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { CHANGELOG_REPOS } from '../../shared/utils/changelog'
+import { CHANGELOG_REPOS } from '../../server/utils/changelog'
 import { requestEvent } from '../utils/request-event'
 
 const RULES = vi.hoisted((): Record<string, { to: string, _redirectStripBase?: string }> => ({
   '/docs/4.x/guide/directory-structure/components': { to: '/docs/4.x/directory-structure/app/components' },
   '/docs/getting-started': { to: '/docs/getting-started/introduction' },
-  '/docs/getting-started/introduction': { to: '/docs/4.x/getting-started/introduction' },
   '/docs/4.x/external-bounce': { to: 'https://evil.example/phish' },
   '/deploy/nuxthub': { to: '/deploy/vercel' }
 }))
@@ -92,7 +91,19 @@ describe('get-documentation-page', () => {
     })
 
     await expect(getDocPage.handler({ path: '/docs/4.x/guide/directory-structure/components' })).resolves.toBe('# Components')
+    await expect(getDocPage.handler({ path: '/docs/guide/directory-structure/components' })).resolves.toBe('# Components')
     await expect(getDocPage.handler({ path: '/docs/getting-started' })).resolves.toBe('# Introduction')
+  })
+
+  it('preserves explicit versions and /docs/examples without rewriting to current version', async () => {
+    getAgentDocumentMock.mockResolvedValue(undefined)
+
+    await expect(getDocPage.handler({ path: '/docs/3.x/missing' })).rejects.toMatchObject({ statusCode: 404 })
+    await expect(getDocPage.handler({ path: '/docs/examples/missing' })).rejects.toMatchObject({ statusCode: 404 })
+    expect(getAgentDocumentMock.mock.calls.map(call => call[1])).toEqual([
+      '/docs/3.x/missing',
+      '/docs/examples/missing'
+    ])
   })
 
   it('does not follow external redirect targets', async () => {

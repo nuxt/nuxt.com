@@ -2,7 +2,7 @@ import { defineCachedFunction } from 'nitropack/runtime'
 import { hash } from 'ohash'
 import type { H3Event } from 'h3'
 import { z } from 'zod'
-import { CHANGELOG_REPOS } from '#shared/utils/changelog'
+import { CHANGELOG_REPOS } from '../../../utils/changelog'
 
 const inputSchema = z.object({
   repo: z.enum(CHANGELOG_REPOS).optional().describe('Filter by repository (e.g., "nuxt/ui", "nuxt/nuxt"). If omitted, returns releases from all tracked repos.'),
