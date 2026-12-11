@@ -50,7 +50,7 @@ function groupWidth(count: number): string {
 
 const cellClass = {
   pass: 'bg-primary/70',
-  miss: 'ring-[1.5px] ring-inset ring-accented',
+  miss: 'bg-error/70',
   na: 'bg-elevated'
 }
 
@@ -199,7 +199,7 @@ function rowClass(model: string) {
 
     <div class="flex flex-wrap gap-5 mt-3 text-sm text-muted">
       <span class="inline-flex items-center gap-2"><span class="size-3 rounded-xs bg-primary/70" />Passed</span>
-      <span class="inline-flex items-center gap-2"><span class="size-3 rounded-xs ring-[1.5px] ring-inset ring-accented" />Missed all 4 attempts</span>
+      <span class="inline-flex items-center gap-2"><span class="size-3 rounded-xs bg-error/70" />Missed all 4 attempts</span>
       <span class="inline-flex items-center gap-2"><span class="size-3 rounded-xs bg-elevated" />Not run</span>
     </div>
   </div>

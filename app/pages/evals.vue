@@ -610,7 +610,7 @@ const hardestEvals = computed(() => Object.entries(misses.value)
             :icon="stat.icon"
             :title="stat.title"
             :description="stat.description"
-            variant="subtle"
+            variant="soft"
             :ui="{ title: 'text-xl sm:text-2xl font-semibold', description: 'text-sm sm:text-[15px]' }"
           />
         </UPageGrid>
@@ -634,6 +634,12 @@ const hardestEvals = computed(() => Object.entries(misses.value)
                 v-model="selectedCategory"
                 :items="categoryItems"
                 :content="false"
+                color="neutral"
+                size="xs"
+                :ui="{
+                  indicator: 'bg-default',
+                  trigger: 'data-[state=active]:text-highlighted in-[[data-slot=list]:not(:has([data-slot=indicator]))]:data-[state=active]:before:bg-default'
+                }"
               />
 
               <USelectMenu
@@ -643,8 +649,7 @@ const hardestEvals = computed(() => Object.entries(misses.value)
                 placeholder="All Agents"
                 color="neutral"
                 variant="soft"
-                size="lg"
-                class="w-44 h-10 group"
+                class="w-44 group"
                 :ui="{
                   placeholder: 'text-highlighted',
                   trailingIcon: 'group-data-[state=open]:rotate-180 transition-transform duration-200'
@@ -687,7 +692,7 @@ const hardestEvals = computed(() => Object.entries(misses.value)
               :label="showPrevious ? 'Hide previous models' : `Show ${previousCount} previous models`"
               trailing-icon="i-lucide-chevron-down"
               color="neutral"
-              variant="outline"
+              variant="soft"
               :ui="{ trailingIcon: ['transition-transform duration-200', showPrevious && 'rotate-180'] }"
               @click="showPrevious = !showPrevious"
             />
