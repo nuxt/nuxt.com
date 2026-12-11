@@ -18,7 +18,7 @@ defineSlots<{
         <p class="text-primary font-semibold">
           {{ headline }}
         </p>
-        <h2 class="text-3xl text-highlighted">
+        <h2 class="text-2xl text-highlighted">
           {{ title }}
         </h2>
         <p v-if="description" class="text-muted text-pretty">
