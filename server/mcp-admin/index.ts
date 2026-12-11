@@ -46,5 +46,14 @@ Default to recent data (last 7-30 days) unless the user asks for a longer window
   }),
   // Refuses non-admins before the consent page, and on every call: an admin can leave the team after approving a client.
   authorize: ({ sub }) => sub === NUXI_SERVICE_SUB || isMcpAdmin(sub),
-  observers: [posthog(mcpPostHogClient, { flush: true, serverBuild: process.env.VERCEL_GIT_COMMIT_SHA })]
+  observers: [posthog(mcpPostHogClient, {
+    flush: true,
+    serverBuild: process.env.VERCEL_GIT_COMMIT_SHA,
+    // Marks team members as internal so project filters drop their events; the service token stays anonymous.
+    identify: (event) => {
+      const sub = event.context.oauth?.sub
+      if (!sub || sub === NUXI_SERVICE_SUB || sub.includes('@')) return undefined
+      return { distinctId: sub, properties: { $internal_or_test_user: true } }
+    }
+  })]
 })
