@@ -4,7 +4,8 @@ import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { followCommit, MAX_CHANGE_BYTES, readStagedChanges, type CloneSandbox } from '../../layers/nuxi/agent/lib/clone'
-import { commitChanges } from '../../layers/nuxi/agent/lib/github-files'
+import { NUXI_CODE_BOT } from '../../layers/nuxi/agent/lib/github'
+import { commitChanges, withCoAuthor, type CommitIdentity } from '../../layers/nuxi/agent/lib/github-files'
 
 /** No signing, no hooks and no identity from the machine that runs the tests. */
 const GIT_ENV = {
@@ -140,8 +141,8 @@ describe('a clone in the coder\'s sandbox', () => {
   const text = (bytes: Uint8Array) => Buffer.from(bytes).toString()
 
   /** What `commit_changes` does: read what is staged, commit it through GitHub's API, and put the clone on that commit. */
-  async function commit(github: ReturnType<typeof githubOf>, branch: string, message = 'fix: change') {
-    const made = await commitChanges({ repository, token: 'token', fetchImpl: github.fetchImpl, branch, message, ...await staged() })
+  async function commit(github: ReturnType<typeof githubOf>, branch: string, message = 'fix: change', coAuthor?: CommitIdentity) {
+    const made = await commitChanges({ repository, token: 'token', fetchImpl: github.fetchImpl, branch, message, coAuthor, ...await staged() })
     await followCommit({ sandbox, directory, branch, commit: made.commitSha })
     return made
   }
@@ -340,5 +341,47 @@ describe('a clone in the coder\'s sandbox', () => {
     await expect(followCommit({ sandbox, directory, branch: 'nuxi/elsewhere', commit: 'f'.repeat(40) })).rejects.toThrow('not at the new commit')
     expect(await git('rev-parse HEAD')).toBe(cloned)
     expect(await git('rev-parse --abbrev-ref HEAD')).toBe('main')
+  })
+
+  it('appends the nuxi-code[bot] co-author trailer to both regular and merge commits', async () => {
+    const github = githubOf(origin, ['renovate/nuxt'])
+    const trailer = `Co-authored-by: ${NUXI_CODE_BOT.name} <${NUXI_CODE_BOT.email}>`
+
+    await write('README.md', '# Co-authored\n')
+    await git('add README.md')
+    const single = await commit(github, 'nuxi/coauthor', 'feat(showcase): add Champagne Bollinger', NUXI_CODE_BOT)
+    expect(await onGithub(`log -1 --format=%B ${single.commitSha}`)).toBe(`feat(showcase): add Champagne Bollinger\n\n${trailer}`)
+
+    // Merge commit path (`POST /git/commits`) carries the same trailer.
+    await sh('git checkout --quiet -b renovate/nuxt && sed -i s/4.0.0/5.0.0/ package.json && git add --all && git commit --quiet -m bump', origin)
+    await sh('git checkout --quiet main && sed -i s/4.0.0/4.1.0/ package.json && git add --all && git commit --quiet -m move', origin)
+    await git('fetch --quiet origin')
+    await git('checkout --quiet -B renovate/nuxt origin/renovate/nuxt')
+    await bash('git merge --no-commit --no-ff origin/main', directory)
+    await write('package.json', '{\n  "dependencies": {\n    "nuxt": "5.0.1"\n  }\n}\n')
+    await git('add package.json')
+    const merge = await commit(github, 'renovate/nuxt', 'chore: merge main into renovate/nuxt', NUXI_CODE_BOT)
+    expect(await onGithub(`log -1 --format=%B ${merge.commitSha}`)).toBe(`chore: merge main into renovate/nuxt\n\n${trailer}`)
+  })
+})
+
+describe('withCoAuthor', () => {
+  const trailer = `Co-authored-by: ${NUXI_CODE_BOT.name} <${NUXI_CODE_BOT.email}>`
+
+  it('appends a trailer paragraph to headline-only and multi-line messages', () => {
+    expect(withCoAuthor('feat: add page', NUXI_CODE_BOT)).toBe(`feat: add page\n\n${trailer}`)
+    expect(withCoAuthor('feat: add page\n\nWith details.\n', NUXI_CODE_BOT)).toBe(`feat: add page\n\nWith details.\n\n${trailer}`)
+  })
+
+  it('stacks onto an existing Co-authored-by block and avoids duplicates regardless of case', () => {
+    expect(withCoAuthor('feat: add page\n\nCo-authored-by: Alice <alice@example.com>', NUXI_CODE_BOT))
+      .toBe(`feat: add page\n\nCo-authored-by: Alice <alice@example.com>\n${trailer}`)
+
+    const already = `feat: add page\n\nCo-Authored-By: Nuxi Code <${NUXI_CODE_BOT.email.toUpperCase()}>`
+    expect(withCoAuthor(already, NUXI_CODE_BOT)).toBe(already)
+  })
+
+  it('leaves the message untouched when no co-author is given', () => {
+    expect(withCoAuthor('feat: add page')).toBe('feat: add page')
   })
 })

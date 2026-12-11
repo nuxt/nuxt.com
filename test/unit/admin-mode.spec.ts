@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { isAdminMode } from '../../layers/nuxi/agent/lib/identity/admin-mode'
 import { getToken } from '@vercel/connect'
 import { assertAppInstalled, githubToolsApproval, repositoryInput, repositoryName, updatePullRequestApproval } from '../../layers/nuxi/agent/lib/github'
+import { withGithubToken } from '../../layers/nuxi/agent/lib/github-token'
 
 vi.mock('@vercel/connect', () => ({ getToken: vi.fn(async () => 'app-token') }))
 
@@ -333,5 +334,28 @@ describe('updatePullRequestApproval', () => {
     expect(await decide({ repo: 'ui', pullNumber: 2713 })).toBe('user-approval')
     expect(await decide()).toBe('user-approval')
     expect(paths).toEqual(['/repos/nuxt/nuxt.com/pulls/9999', '/repos/nuxt/ui/pulls/2713', '/repos/nuxt/ui/pulls/2713'])
+  })
+})
+
+describe('withGithubToken', () => {
+  it('passes actingAs="user" for a user principal and actingAs="app" otherwise', async () => {
+    const userCall = vi.fn(async (token: string, actingAs: 'user' | 'app') => ({ token, actingAs }))
+    const userCtx = {
+      session: { auth: { current: { principalType: 'user' } } },
+      getToken: vi.fn(async () => ({ token: 'user-token' })),
+      requireAuth: vi.fn()
+    } as unknown as Parameters<typeof withGithubToken>[0]
+
+    expect(await withGithubToken(userCtx, 'nuxt/nuxt.com', userCall)).toEqual({ token: 'user-token', actingAs: 'user' })
+
+    const appCall = vi.fn(async (token: string, actingAs: 'user' | 'app') => ({ token, actingAs }))
+    const appCtx = {
+      session: { auth: { current: localDevAuth } },
+      getToken: vi.fn(),
+      requireAuth: vi.fn()
+    } as unknown as Parameters<typeof withGithubToken>[0]
+
+    expect(await withGithubToken(appCtx, 'nuxt/nuxt.com', appCall)).toEqual({ token: 'app-token', actingAs: 'app' })
+    expect(appCtx.getToken).not.toHaveBeenCalled()
   })
 })

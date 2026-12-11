@@ -9,6 +9,15 @@ import { resolveContext, type AuthContext, type Surface } from './identity/conte
 export const GITHUB_CONNECTOR = 'github/nuxi-code'
 
 /**
+ * The `nuxi-code` App's bot identity for `Co-authored-by` trailers when a commit runs with a
+ * caller's token, so GitHub credits the App alongside the requester (matching `@github-tools`).
+ */
+export const NUXI_CODE_BOT = {
+  name: 'nuxi-code[bot]',
+  email: '357881642+nuxi-code[bot]@users.noreply.github.com'
+} as const
+
+/**
  * The repository of every tool that names none.
  *
  * The coder writes wherever the `nuxi-code` App is installed, and nowhere else. Every write but one

@@ -86,7 +86,35 @@ function isTrackedPath(path: string): boolean {
   return !path.split('/').some(segment => segment === '' || segment === '.' || segment === '..' || segment === '.git')
 }
 
-type Commit = Changes & { readonly branch: string, readonly message: string }
+export interface CommitIdentity {
+  readonly name: string
+  readonly email: string
+}
+
+/**
+ * Append a `Co-authored-by` trailer unless the message already credits that email.
+ * Stacks directly onto an existing `Co-authored-by` block, or starts a new trailer paragraph.
+ */
+export function withCoAuthor(message: string, coAuthor?: CommitIdentity): string {
+  if (!coAuthor) return message
+  const trimmed = message.trimEnd()
+  const trailer = `Co-authored-by: ${coAuthor.name} <${coAuthor.email}>`
+  const lines = trimmed.split(/\r?\n/)
+  const emailToken = `<${coAuthor.email.toLowerCase()}>`
+  if (lines.some(line => /^co-authored-by:/i.test(line.trim()) && line.toLowerCase().includes(emailToken))) {
+    return trimmed
+  }
+  if (!trimmed) return trailer
+  const lastLine = lines.at(-1)?.trim() ?? ''
+  const separator = /^co-authored-by:/i.test(lastLine) ? '\n' : '\n\n'
+  return `${trimmed}${separator}${trailer}`
+}
+
+type Commit = Changes & {
+  readonly branch: string
+  readonly message: string
+  readonly coAuthor?: CommitIdentity
+}
 
 /**
  * One commit with one parent, the head of `branch`, through `createCommitOnBranch`: GitHub signs
@@ -149,8 +177,9 @@ async function mergeCommit(github: Github, { message, parents, files, inherited,
  * at the commit the clone is at. An existing one must point to it: the changes are whole files, so
  * on any other commit they would undo what it holds.
  */
-export async function commitChanges({ token, fetchImpl, repository, ...commit }: Github & Commit) {
+export async function commitChanges({ token, fetchImpl, repository, coAuthor, ...rest }: Github & Commit) {
   const github = { token, fetchImpl, repository }
+  const commit = { ...rest, message: withCoAuthor(rest.message, coAuthor) }
   const { branch, parents: [base, merged], files, deletions } = commit
   if (!files.length && !deletions.length && !commit.inherited.length) throw new Error('No changes to commit.')
   const stray = [...files, ...commit.inherited].map(file => file.path).concat(deletions).find(path => !isTrackedPath(path))
