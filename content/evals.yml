@@ -34,16 +34,16 @@ scoring:
   items:
     - icon: i-lucide-refresh-cw
       title: Success rate
-      description: An eval passes if any of 4 attempts passes. One a current model hasn't run counts as failed.
+      description: Passed on any of 4 attempts. Evals a current model hasn't run count as failed.
     - icon: i-lucide-target
       title: First try
-      description: Share of evals passed on the first attempt, with its 95% confidence interval. It breaks ties between equal success rates.
+      description: Passed on the first attempt, shown with its 95% confidence interval.
     - icon: i-lucide-coins
       title: Time and list cost
       description: Means per eval. Cost uses public list prices, so it's a guide, not a bill.
     - icon: i-lucide-history
       title: Previous models
-      description: Kept for reference, scored on the evals they ran. Show them under the leaderboard.
+      description: Scored on the evals they ran. Show them under the leaderboard.
 # The docs page that covers each eval, linked from the hardest evals
 docs:
   nuxt-003-page-meta:
