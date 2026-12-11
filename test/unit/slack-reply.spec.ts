@@ -53,6 +53,12 @@ describe('replySources', () => {
     ])
   })
 
+  it('keeps example links unversioned, as nuxt.com serves them', () => {
+    expect(replySources('See [Hello world](/docs/examples/hello-world).', ['/docs/examples/hello-world'])).toEqual([
+      { label: 'Hello world', url: 'https://nuxt.com/docs/examples/hello-world' }
+    ])
+  })
+
   it('keeps at most four sources and none for a reply without nuxt.com pages', () => {
     const reply = [1, 2, 3, 4, 5].map(n => `[p${n}](/docs/4.x/p${n})`).join(' ')
     expect(replySources(reply, [])).toHaveLength(4)

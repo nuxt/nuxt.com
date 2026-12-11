@@ -109,11 +109,12 @@ export function parseLlmsIndex(text: string): DocPage[] {
   return pages
 }
 
-/** `https://nuxt.com/docs/4.x/x#y?z` and `/docs/4.x/x.md` → `/docs/4.x/x`; unversioned docs paths get the current version. */
+/** `https://nuxt.com/docs/4.x/x#y?z` and `/docs/4.x/x.md` → `/docs/4.x/x`; unversioned docs paths other than examples get the current version. */
 export function normalizePagePath(input: string): string {
   let path = input.trim().replace(/^https?:\/\/[^/]+/, '').replace(/[#?].*$/, '').replace(/\.md$/, '').replace(/\/$/, '')
   if (!path.startsWith('/')) path = `/${path}`
-  if (/^\/docs\/(?!\d+\.x\/)/.test(path)) path = path.replace(/^\/docs\//, '/docs/4.x/')
+  // Examples aren't versioned (`app/middleware/docs-version.global.ts`).
+  if (/^\/docs\/(?!\d+\.x\/|examples(?:\/|$))/.test(path)) path = path.replace(/^\/docs\//, '/docs/4.x/')
   return path
 }
 
