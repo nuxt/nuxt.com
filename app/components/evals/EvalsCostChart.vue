@@ -38,9 +38,9 @@ const definition = computed(() => {
     }
   }
   const frontier = points.filter(p => best.has(p.model))
-  // A staircase through the best-value models, carried to the right edge
+  // A staircase through the best-value models. It stops at the last one, so it doesn't run
+  // through costlier models that tie with it.
   const steps = frontier.flatMap((p, i) => i ? [{ x: p.logCost, y: frontier[i - 1]!.rate }, { x: p.logCost, y: p.rate }] : [{ x: p.logCost, y: p.rate }])
-  steps.push({ x: maxX, y: frontier[frontier.length - 1]!.rate })
 
   const hovered = hoveredModel.value
   const highlighted = points.filter(p => p.model === hovered)
@@ -73,8 +73,9 @@ const definition = computed(() => {
 
   return defineChart({
     marks: [
-      decorative(lineY(steps, { x: 'x', y: 'y', stroke: 'var(--ui-primary)', strokeOpacity: 0.5, strokeWidth: 1.5, strokeDasharray: '4 4' })),
-      dot(points.filter(p => !best.has(p.model)), { x: 'logCost', y: 'rate', key: 'model', r: 4.5, fill: 'var(--ui-text-dimmed)', fillOpacity: dimmed }),
+      decorative(lineY(steps, { x: 'x', y: 'y', stroke: 'var(--ui-primary)', strokeOpacity: 0.6, strokeWidth: 1.5, strokeDasharray: '4 4' })),
+      dot(points.filter(p => !best.has(p.model)), { x: 'logCost', y: 'rate', key: 'model', r: 4.5, fill: 'var(--ui-bg)', stroke: 'var(--ui-text-muted)', strokeWidth: 1.5, strokeOpacity: dimmed }),
+      decorative(dot(frontier, { x: 'logCost', y: 'rate', key: 'model', r: 11, fill: 'var(--ui-primary)', fillOpacity: hovered ? 0.05 : 0.15 })),
       dot(frontier, { x: 'logCost', y: 'rate', key: 'model', r: 5.5, fill: 'var(--ui-primary)', fillOpacity: dimmed }),
       dot(highlighted, { x: 'logCost', y: 'rate', key: 'model', r: 7, fill: best.has(hovered!) ? 'var(--ui-primary)' : 'var(--ui-text-highlighted)', stroke: 'var(--ui-bg)', strokeWidth: 2 }),
       decorative(text(labels, {
@@ -90,7 +91,7 @@ const definition = computed(() => {
     scales: {
       x: {
         scale: scaleLinear().domain([minX, maxX]),
-        axis: { label: 'Mean list cost per eval', ticks: { values: xTicks, format: v => formatTick(10 ** v) } }
+        axis: { label: 'Mean list cost per eval, log scale', ticks: { values: xTicks, format: v => formatTick(10 ** v) } }
       },
       y: {
         scale: scaleLinear().domain([minY, 100]),
@@ -145,7 +146,7 @@ function onFocusChange(point: { datum: unknown } | null) {
 
     <div class="flex flex-wrap gap-5 mt-3 text-sm text-muted">
       <span class="inline-flex items-center gap-2"><span class="size-2.5 rounded-full bg-primary" />Best value: nothing is cheaper and more accurate</span>
-      <span class="inline-flex items-center gap-2"><span class="size-2.5 rounded-full bg-(--ui-text-dimmed)" />Other models</span>
+      <span class="inline-flex items-center gap-2"><span class="size-2.5 rounded-full ring-[1.5px] ring-inset ring-(--ui-text-muted)" />Other models</span>
     </div>
   </div>
 </template>
