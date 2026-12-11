@@ -1,5 +1,6 @@
 import { defineSlackRenderer, postCompletedSlackReply } from 'eve/channels/slack'
 import { calls } from 'eve/events'
+import { normalizePagePath } from '../docs-index.js'
 
 export const REPLY_FEEDBACK_ACTION = 'nuxi_reply_feedback'
 
@@ -51,7 +52,8 @@ export function replySources(reply: string, readPaths: readonly string[]): Sourc
   }
   for (const [, label, href] of reply.matchAll(/\[([^\]]+)\]\(([^)\s]+)\)/gu)) add(href!, label)
   for (const [, href, label] of reply.matchAll(/<(https?:\/\/[^|>]+)\|([^>]+)>/gu)) add(href!, label)
-  for (const path of readPaths) add(path)
+  // `read_page` takes `docs/4.x/x.md` or a full URL; use the path it actually read.
+  for (const path of readPaths) add(normalizePagePath(path))
   return [...pages].slice(0, MAX_SOURCES).map(([path, label]) => ({ label, url: `${SITE}${path}` }))
 }
 
@@ -69,7 +71,8 @@ export const replyExtras = defineSlackRenderer({
       const turnId = event.scope?.turnId
       const readPaths = turnId
         ? calls(ctx.view, { turnId, name: 'read_page' })
-            .filter(call => call.state === 'completed')
+            // `read_page` returns `{ error }` for a page that doesn't exist, which still completes the call.
+            .filter(call => call.state === 'completed' && !(call.output && typeof call.output === 'object' && 'error' in call.output))
             .map(call => (call.input as { path?: unknown } | undefined)?.path)
             .filter((path): path is string => typeof path === 'string')
         : []

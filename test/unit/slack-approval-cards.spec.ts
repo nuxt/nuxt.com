@@ -57,4 +57,11 @@ describe('readableApproval', () => {
     expect(readableApproval('schedule__tasks__list', {})).toBeUndefined()
     expect(readableApproval('github__createPullRequest', { title: 'x' })).toBeUndefined()
   })
+
+  it('shows a draft change on a pull request edit', () => {
+    expect(readableApproval('github__updatePullRequest', { owner: 'nuxt', repo: 'nuxt.com', pullNumber: 12, draft: false })).toEqual({
+      prompt: 'Edit pull request nuxt/nuxt.com#12?',
+      fields: { Draft: 'No, ready for review' }
+    })
+  })
 })

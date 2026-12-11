@@ -1,17 +1,9 @@
 import { defineTool } from 'eve/tools'
 import { z } from 'zod'
-import { splitSections, stripFrontmatter } from '../lib/docs-index.js'
+import { normalizePagePath, splitSections, stripFrontmatter } from '../lib/docs-index.js'
 import { appFetch } from '../lib/internal-api.js'
 
 const MAX_CHARS = 12_000
-
-/** `https://nuxt.com/docs/4.x/x#y?z` and `/docs/4.x/x.md` → `/docs/4.x/x`; unversioned docs paths get the current version. */
-function normalizePagePath(input: string): string {
-  let path = input.trim().replace(/^https?:\/\/[^/]+/, '').replace(/[#?].*$/, '').replace(/\.md$/, '').replace(/\/$/, '')
-  if (!path.startsWith('/')) path = `/${path}`
-  if (/^\/docs\/(?!\d+\.x\/)/.test(path)) path = path.replace(/^\/docs\//, '/docs/4.x/')
-  return path
-}
 
 /** A module's README from GitHub; catalog repos look like `owner/name`, `owner/name#branch` or `owner/name#branch/sub/dir`. */
 async function fetchModuleReadme(slug: string): Promise<string | null> {

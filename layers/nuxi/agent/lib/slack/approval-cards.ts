@@ -129,6 +129,7 @@ export function readableApproval(toolName: string, input: Input): Readable | und
       const value = text(input[key])
       if (value) fields[label] = value
     }
+    if (typeof input.draft === 'boolean') fields.Draft = input.draft ? 'Yes, back to draft' : 'No, ready for review'
     return { prompt: `Edit pull request ${repository}#${input.pullNumber ?? '?'}?`, fields }
   }
 

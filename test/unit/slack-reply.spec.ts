@@ -40,6 +40,13 @@ describe('replySources', () => {
     ])
   })
 
+  it('lists a page read with a relative or .md path under the path read_page reads', () => {
+    expect(replySources('No links here.', ['docs/4.x/guide/concepts/rendering.md', 'https://nuxt.com/docs/getting-started/installation#prerequisites'])).toEqual([
+      { label: 'Rendering', url: 'https://nuxt.com/docs/4.x/guide/concepts/rendering' },
+      { label: 'Installation', url: 'https://nuxt.com/docs/4.x/getting-started/installation' }
+    ])
+  })
+
   it('keeps at most four sources and none for a reply without nuxt.com pages', () => {
     const reply = [1, 2, 3, 4, 5].map(n => `[p${n}](/docs/4.x/p${n})`).join(' ')
     expect(replySources(reply, [])).toHaveLength(4)

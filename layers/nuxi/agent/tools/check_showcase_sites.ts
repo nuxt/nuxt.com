@@ -22,7 +22,7 @@ export default defineDynamic(async (ctx) => {
           body: JSON.stringify({ kind: 'showcase' })
         })
 
-        const needles = names?.map(name => name.toLowerCase())
+        const needles = names?.length ? names.map(name => name.toLowerCase()) : undefined
         const selected = needles
           ? websites.filter(website => needles.some(needle => website.name.toLowerCase().includes(needle)))
           : websites
