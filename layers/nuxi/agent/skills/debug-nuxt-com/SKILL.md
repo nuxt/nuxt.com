@@ -17,4 +17,4 @@ Discover the exact schemas of the `admin-mcp__*` and `vercel-mcp__*` tools below
 **How to work**
 1. Run the lookups that apply in the same step, scoped to when the problem started, and follow the evidence: an error in one source names the next thing to check.
 2. Report the cause with its evidence: quote the decisive error line, give its time, and link the template, page or chat. If you could not find the cause, say which sources you checked and what they showed.
-3. Take the actions you have when they help: re-run a template check with `admin-mcp__start-template-checks` to confirm a failure or a fix, or publish a write-up with `artifacts-mcp__*` when asked. You cannot change code: describe the fix and the file it goes in, and leave the change to the team.
+3. Take the actions you have when they help: re-run a template check with `admin-mcp__start-template-checks` to confirm a failure or a fix, or publish a write-up with `artifacts-mcp__*` when asked. Do not change code unless asked: describe the fix and the file it goes in, or hand it to `coder` when asked for a PR and `coder` is available.
