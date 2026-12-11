@@ -1,0 +1,13 @@
+diff --git a/dist/module.mjs b/dist/module.mjs
+index 41419bcf40dec371762c672eef49c3b391273654..be4392bb9820fa167386ea834ec58c3edd702aca 100644
+--- a/dist/module.mjs
++++ b/dist/module.mjs
+@@ -13,7 +13,7 @@ const WorkerTransformPlugin = (opts) => createUnplugin(() => {
+     enforce: "pre",
+     transform(code, _id) {
+       const id = _id.replace(/\?.+$/, "");
+-      if (!(id in opts.context.reverseMap)) {
++      if (!(id in opts.context.reverseMap) || code.includes("const __worker_exports__")) {
+         return;
+       }
+       const s = new MagicString(code);

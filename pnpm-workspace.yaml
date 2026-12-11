@@ -2,6 +2,16 @@ shamefullyHoist: true
 strictPeerDependencies: false
 
 overrides:
+  # Nuxt 5 with the experimental Vue Router, packed from the nuxt/nuxt branch `feat/v4-router-experimental`
+  # (`pnpm build`, then `pnpm pack` in each package). URL sub-dependencies are blocked, tarballs are not.
+  "@nuxt/kit": file:./vendor/nuxt/nuxt-kit-5.0.0-0.tgz
+  "@nuxt/schema": file:./vendor/nuxt/nuxt-schema-5.0.0-0.tgz
+  "@nuxt/vite-builder": file:./vendor/nuxt/nuxt-vite-builder-5.0.0-0.tgz
+  "@nuxt/vite-server": file:./vendor/nuxt/nuxt-vite-server-5.0.0-0.tgz
+  "@nuxt/nitro-server": file:./vendor/nuxt/nuxt-nitro-server-5.0.0-0.tgz
+  "@nuxt/nitropack-server": file:./vendor/nuxt/nuxt-nitropack-server-5.0.0-0.tgz
+  "@nuxt/nitro-compat": file:./vendor/nuxt/nuxt-nitro-compat-5.0.0-0.tgz
+  nuxt: file:./vendor/nuxt/nuxt-5.0.0-0.tgz
   # TODO: drop once @diglot/comark accepts comark 0.9 (it requires `^0.8.1`).
   # One copy: comark-content's parser runs the plugins we build from comark.
   comark: 0.9.2
@@ -29,6 +39,8 @@ minimumReleaseAgeExclude:
   - eve@0.24.3 || 0.27.0 || 0.40.0 || 1.0.1
   - evlog
   - '@nuxt/*'
+  - vue-router
+  - nitropack
   - nuxt
   - nuxt-nightly
   - vue
@@ -55,6 +67,8 @@ permissions:
 patchedDependencies:
   # Redraw once the map texture loads, and free it on destroy: https://github.com/shuding/cobe/pull/125
   cobe@2.0.1: patches/cobe@2.0.1.patch
+  # The worker transform runs twice on the shared config of the Vite Environment API (Nuxt 5).
+  nuxt-workers@0.1.0: patches/nuxt-workers@0.1.0.patch
 
 # eve's local `just-bash` sandbox doesn't need these native compressors, and
 # eve rewrites this file to skip them when it installs `just-bash` itself.
