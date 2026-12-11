@@ -44,7 +44,7 @@ export function headingText(node: Node): string {
   return textWithoutBadges(node).replace(/\s+/g, ' ').trim()
 }
 
-/** Ids written in the Markdown (`{#id}`), per parse. */
+/** Ids written in the Markdown (`{#id}`, `{id="..."}`), per parse. */
 const explicitIds = new WeakMap<object, Set<string>>()
 
 function relink(links: TocLink[], headings: Map<string, { id: string, text: string }>) {
@@ -58,7 +58,8 @@ function relink(links: TocLink[], headings: Map<string, { id: string, text: stri
 /**
  * Leaves inline badges out of heading ids and table of contents labels,
  * so `## Server Alias :badge[v4.3]` gets `#server-alias`.
- * Explicit ids (`{#id}`) are kept. Runs after `toc()`, whose links it updates.
+ * Ids written in the source (`{#id}`, `::h2{id="..."}`, `<h2 id="...">`) are kept.
+ * Runs after `toc()`, whose links it updates.
  *
  * Adds `meta.headingAliases`, mapping each id a badge used to produce to the id it has now.
  */
@@ -67,7 +68,7 @@ export const headingIds = defineComarkPlugin(() => ({
   markdownItPost(state) {
     const ids = new Set<string>()
     for (const token of state.tokens) {
-      const id = token.type === 'heading_open' && token.attrGet('id')
+      const id = token.attrGet('id')
       if (id) ids.add(id)
     }
     explicitIds.set(state, ids)
@@ -82,7 +83,7 @@ export const headingIds = defineComarkPlugin(() => ({
     if (!badged.length) return
 
     const explicit = explicitIds.get(state)
-    const renaming = new Set(badged.filter(node => !explicit?.has(node[1].id as string)))
+    const renaming = new Set(badged.filter(node => !explicit?.has(node[1].id as string) && !(node[1].$ as { html?: unknown } | undefined)?.html))
     const taken = new Set(headings.filter(node => !renaming.has(node)).map(node => node[1]?.id))
     const relabelled = new Map<string, { id: string, text: string }>()
     const aliases: Record<string, string> = {}

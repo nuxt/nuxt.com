@@ -53,6 +53,13 @@ describe('headingIds', () => {
     expect(aliases).toBeUndefined()
   })
 
+  it('should keep the ids of component and HTML headings', async () => {
+    const { ids, aliases } = await parse('::h2{id="custom"}\nServer :badge[v4.3]\n::\n\n<h2 id="html-heading">Server Types :badge[v4.3]</h2>')
+
+    expect(ids).toEqual(['custom', 'html-heading'])
+    expect(aliases).toBeUndefined()
+  })
+
   it('should not reuse the id of another heading', async () => {
     const { ids, toc } = await parse('## Presets :badge[Nitro]\n\n## Presets\n\n## Presets :badge[v5]')
 
