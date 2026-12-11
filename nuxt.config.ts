@@ -117,6 +117,12 @@ export default defineNuxtConfig({
     }
   },
   css: ['~/assets/css/main.css'],
+  router: {
+    options: {
+      // Nuxt 5 404s `/templates/`: keep matching both forms, as the classic router did.
+      trailingSlash: 'ignore'
+    }
+  },
   site: {
     name: 'Nuxt',
     url: PREVIEW_URL ?? SITE_URL,
