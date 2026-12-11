@@ -119,15 +119,15 @@ describe('isPullContentPage', () => {
 const DOCS_PAGES_WITHOUT_CONTENT = new Set(['app/pages/docs/[version]/errors/index.vue'])
 
 /** Pages calling `useContent()` only for some of their URLs: module pages, for modules with hosted docs. */
-const PAGES_WITHOUT_PREVIEWABLE_CONTENT = new Set(['app/pages/modules/[slug]/[...path].vue'])
+const PAGES_WITHOUT_PREVIEWABLE_CONTENT = new Set(['app/pages/modules/[slug]/[[...path]].vue'])
 
 /** A URL a page file serves: `blog/[slug].vue` → `/blog/x`, `docs/[...slug].vue` → `/docs/x/y`. */
 function samplePath(file: string): string {
   return file
     .replace(/^.*\/pages/, '')
     .replace(/(\/index)?\.vue$/, '')
-    .replace(/\[\.\.\.\w+\]/g, 'x/y')
-    .replace(/\[\w+\]/g, 'x') || '/'
+    .replace(/\[\[?\.\.\.\w+\]\]?/g, 'x/y')
+    .replace(/\[\[?\w+\]\]?/g, 'x') || '/'
 }
 
 describe('PULL_CONTENT_PAGES', () => {
