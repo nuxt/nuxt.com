@@ -8,6 +8,8 @@ export function usePostHog() {
   if (client === undefined) {
     const { key, host } = useRuntimeConfig().posthog
     client = key ? new PostHog(key, { host }) : null
+    // Project filters drop `preview` and `development` events from insights.
+    client?.register({ environment: process.env.VERCEL_ENV ?? 'development' })
   }
   return client
 }
