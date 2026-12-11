@@ -561,6 +561,12 @@ websites:
       height: 31.859
     screenshotOptions:
       delay: 4
+  - name: Gigi Papeterie
+    url: https://gigipapeterie.com/
+    industry: Retail & Food
+    logo:
+      width: 160
+      height: 82.89
   - name: Monday Merch
     url: https://www.mondaymerch.com/
     industry: Retail & Food
