@@ -107,10 +107,10 @@ function formatPercent(value?: number): string {
 function headerWithInfo(label: string, description: string) {
   return () => h(UTooltip, { text: description }, () => h('span', {
     tabindex: 0,
-    class: 'inline-flex items-center gap-1 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
+    class: 'inline-flex items-center gap-1 whitespace-nowrap rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary'
   }, [
     h('span', {}, label),
-    h(UIcon, { name: 'i-lucide-info', class: 'size-3.5 text-dimmed' })
+    h(UIcon, { name: 'i-lucide-info', class: 'size-3.5 shrink-0 text-dimmed' })
   ]))
 }
 
