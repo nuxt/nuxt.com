@@ -5,7 +5,7 @@ const inputSchema = z.object({
   nuxt: z.union([z.literal(4), z.literal(5)]).optional().describe('5 for the Nuxt 5 nightly starter; Nuxt 4 when left out'),
   repo: z.string().optional().describe('Web URL of a public repository directory to start from, such as "https://github.com/nuxt/examples/tree/main/examples/hello-world"'),
   ref: z.string().optional().describe('A branch, tag or commit of repo'),
-  open: z.array(z.string()).optional().describe('Files the editor opens as tabs, such as ["nuxt.config.ts", "app/app.vue"]; the first is shown. Without it, the files sent that are not null'),
+  open: z.array(z.string()).optional().describe('Files the editor opens as tabs, such as ["nuxt.config.ts", "app/app.vue"]; the first is shown. Without it, the files sent that differ from the starter, else app/app.vue'),
   preview: z.string().optional().describe('The path the preview opens on, such as "/about"; "/" when left out')
 })
 
@@ -17,7 +17,7 @@ WHEN TO USE: Use this tool when the user wants something runnable to share or op
 - "Give me a playground link for this component" - a small demo
 - "Can you show this working?" - code someone can open and edit
 
-PARAMETERS: files (the files that differ from Nuxt's minimal starter, which has app/app.vue rendering <NuxtWelcome />, nuxt.config.ts, package.json, tsconfig.json and public/). Keys are paths inside the project without a leading slash, such as "app/app.vue", "app/pages/index.vue" or "server/api/hello.ts"; values are the full text, or null to delete a starter file. To add packages or modules, send the whole package.json and nuxt.config.ts; they install when the link opens. nuxt: 5 for the Nuxt 5 nightly, Nuxt 4 when left out. repo and ref: start from a directory of a public GitHub, GitLab, Codeberg or Bitbucket repository instead, by its web URL; files are then what differs from it. open: the files the editor opens, the first shown; put the file that shows the bug first. Without it, the files sent open. preview: the path the preview opens on, such as "/about".
+PARAMETERS: files (the files that differ from Nuxt's minimal starter, which has app/app.vue rendering <NuxtWelcome />, nuxt.config.ts, package.json, tsconfig.json and public/). Keys are paths inside the project without a leading slash, such as "app/app.vue", "app/pages/index.vue" or "server/api/hello.ts"; values are the full text, or null to delete a starter file. To add packages or modules, send the whole package.json and nuxt.config.ts; they install when the link opens. nuxt: 5 for the Nuxt 5 nightly, Nuxt 4 when left out. repo and ref: start from a directory of a public GitHub, GitLab, Codeberg or Bitbucket repository instead, by its web URL; files are then what differs from it. open: the files the editor opens, the first shown; put the file that shows the bug first. Without it, the files sent that differ from the starter open, in path order, or app/app.vue when none do. preview: the path the preview opens on, such as "/about".
 
 OUTPUT: The share link, to give to the user as is.`,
   inputSchema: inputSchema.meta({ examples: [
