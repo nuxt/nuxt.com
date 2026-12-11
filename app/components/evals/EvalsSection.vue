@@ -22,7 +22,7 @@ defineSlots<{
         </p>
       </div>
 
-      <div class="flex flex-wrap lg:flex-nowrap lg:shrink-0 items-center gap-2">
+      <div v-if="$slots.actions" class="flex flex-wrap lg:flex-nowrap lg:shrink-0 items-center gap-2">
         <slot name="actions" />
       </div>
     </div>
