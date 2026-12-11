@@ -129,8 +129,8 @@ const router = useRouter()
 onMounted(() => {
   watch([() => route.hash, headingAliases], ([hash, aliases]) => {
     const from = decode(hash.slice(1))
-    const to = aliases?.[from]
-    if (to && status.value === 'success' && !document.getElementById(from)) {
+    const to = aliases && Object.hasOwn(aliases, from) ? aliases[from] : undefined
+    if (typeof to === 'string' && status.value === 'success' && !document.getElementById(from)) {
       router.replace({ path: route.path, query: route.query, hash: `#${to}` })
     }
   }, { immediate: true, flush: 'post' })
