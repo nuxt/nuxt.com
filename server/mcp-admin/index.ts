@@ -46,6 +46,9 @@ Default to recent data (last 7-30 days) unless the user asks for a longer window
   }),
   // Refuses non-admins before the consent page, and on every call: an admin can leave the team after approving a client.
   authorize: ({ sub }) => sub === NUXI_SERVICE_SUB || isMcpAdmin(sub),
+  // Agents may say why they call a tool and which model they run as; PostHog shows both under MCP analytics.
+  intent: true,
+  model: true,
   observers: [posthog(mcpPostHogClient, {
     flush: true,
     serverBuild: process.env.VERCEL_GIT_COMMIT_SHA,
