@@ -165,6 +165,8 @@ When a task hinges on a fixed choice, such as "report only or also open pull req
 
 Approval cards for schedules and for `coder`'s commits and pull request edits read as a plain question with one line per field, such as **When** "Every Monday at 09:30 (Europe/London)", instead of the raw tool input (`agent/lib/slack/approval-cards.ts`, a renderer that keeps eve's buttons). `messageContext: { users: true }` adds each sender's name to what the model reads, thread replies included, so Nuxi knows who said what.
 
+Each final reply posts with its root-relative nuxt.com links made absolute (Slack can't open `/docs/…`), a **Sources** line, the nuxt.com pages it linked or read as absolute links, and **Helpful** / **Not helpful** buttons (`agent/lib/slack/reply.ts`). A click from a full member reaches `onInteraction` and `server/api/internal/reply-feedback.post.ts`, which sends a `Nuxi Reply Rated` PostHog event with the rating, channel and message. A reply too long for blocks falls back to plain Markdown or a snippet, without either.
+
 Connector settings (`slack/nuxi` and `slack/nuxi-preview`, **Advanced**):
 
 - **Trigger Event Types:** `message.channels` and `message.groups`, for followed threads.

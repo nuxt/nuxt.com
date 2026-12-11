@@ -7,7 +7,9 @@ import {
   type SlackInboundMessageContext,
   type SlackMessage
 } from 'eve/channels/slack'
+import { internalFetch } from '../lib/internal-api.js'
 import { readableApprovalCards } from '../lib/slack/approval-cards.js'
+import { REPLY_FEEDBACK_ACTION, replyExtras } from '../lib/slack/reply.js'
 import { slackConnectorId } from '../lib/slack/connect.js'
 import { findFullSlackMember, isHomeSlackTeam } from '../lib/slack/members.js'
 
@@ -108,5 +110,21 @@ export default slackChannel({
     const member = await findFullSlackMember(submission.user.id)
     return member ? { auth: ctx.defaultAuth } : null
   },
-  renderers: [sessionFailure, readableApprovalCards]
+  // 👍 / 👎 under a reply (`lib/slack/reply.ts`), counted for full members only. Slack shows the
+  // pressed state itself, so a failed count only logs.
+  async onInteraction(action, ctx) {
+    if (action.actionId !== REPLY_FEEDBACK_ACTION || (action.value !== 'up' && action.value !== 'down')) return
+    if (!action.messageTs || !ctx.slack.teamId || !(await findFullSlackMember(action.user.id))) return
+    await internalFetch('/api/internal/reply-feedback', {
+      method: 'POST',
+      body: JSON.stringify({
+        rating: action.value,
+        teamId: ctx.slack.teamId,
+        userId: action.user.id,
+        channelId: ctx.slack.channelId,
+        messageTs: action.messageTs
+      })
+    }).catch(error => console.warn('[nuxi] could not record reply feedback', error))
+  },
+  renderers: [sessionFailure, readableApprovalCards, replyExtras]
 })
