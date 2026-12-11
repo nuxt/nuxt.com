@@ -51,7 +51,7 @@ function groupWidth(count: number): string {
 const cellClass = {
   pass: 'bg-primary/70',
   miss: 'bg-error/70',
-  na: 'bg-elevated'
+  na: 'bg-accented'
 }
 
 const cellLabel = {
