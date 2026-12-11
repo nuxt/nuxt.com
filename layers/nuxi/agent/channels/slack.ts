@@ -7,6 +7,7 @@ import {
   type SlackInboundMessageContext,
   type SlackMessage
 } from 'eve/channels/slack'
+import { readableApprovalCards } from '../lib/slack/approval-cards.js'
 import { slackConnectorId } from '../lib/slack/connect.js'
 import { findFullSlackMember, isHomeSlackTeam } from '../lib/slack/members.js'
 
@@ -95,6 +96,9 @@ export default slackChannel({
   // mention. `tools/open_code_channel.ts` opens one when the person asks, or for a task too long for a thread.
   codeChannels: true,
   threadContext: { since: 'last-agent-reply' },
+  // Each sender's display and real name in the model's `<sender>` block, thread replies included,
+  // so Nuxi knows who said what in a busy thread. Uses `users:read`; eve caches lookups for an hour.
+  messageContext: { users: true },
   onAppMention: admit,
   onDirectMessage: admit,
   onMessage,
@@ -104,5 +108,5 @@ export default slackChannel({
     const member = await findFullSlackMember(submission.user.id)
     return member ? { auth: ctx.defaultAuth } : null
   },
-  renderers: [sessionFailure]
+  renderers: [sessionFailure, readableApprovalCards]
 })

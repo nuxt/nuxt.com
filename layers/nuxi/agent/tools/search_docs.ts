@@ -8,6 +8,7 @@ export default defineTool({
     query: z.string().min(2).describe('Keywords, API names, config keys or an error message excerpt'),
     scope: z.enum(['all', 'docs', 'deploy', 'modules', 'blog']).default('all').describe('Restrict to the docs (`/docs/4.x`), the deployment guides (`/deploy`), the hosted module docs (`/modules`) or the blog (`/blog`)')
   }),
+  label: { start: ({ query }) => `Searching the docs for “${query}”` },
   async execute({ query, scope }) {
     const index = await getDocsIndex()
     const prefix = scope === 'all' ? undefined : `/${scope}/`

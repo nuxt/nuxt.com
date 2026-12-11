@@ -13,6 +13,7 @@ export default defineDynamic(async (ctx) => {
       inputSchema: z.object({
         names: z.array(z.string().trim().min(1)).optional().describe('Showcase entry names to check (case-insensitive substring match). Omit to check every site.')
       }),
+      label: { start: ({ names }) => names?.length ? `Checking ${names.join(', ')} on the showcase` : 'Checking every showcase site' },
       async execute({ names }, ctx) {
         await assertAdminMode(ctx.session.auth.current)
 

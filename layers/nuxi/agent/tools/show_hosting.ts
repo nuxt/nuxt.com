@@ -7,5 +7,6 @@ export default defineNuxtTool({
     name: z.string().trim().min(1).describe('The hosting provider name (e.g., "vercel", "netlify", "cloudflare")')
   }),
   path: '/api/internal/content',
-  body: input => ({ kind: 'deploy' as const, ...input })
+  body: input => ({ kind: 'deploy' as const, ...input }),
+  label: { start: ({ name }) => `Looking up hosting on ${name}` }
 })

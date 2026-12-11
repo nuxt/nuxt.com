@@ -18,6 +18,7 @@ export default defineDynamic(async (ctx) => {
         sinceHours: z.number().int().min(1).max(168).default(24),
         limit: z.number().int().min(1).max(200).default(200)
       }),
+      label: { start: ({ channel }) => channel ? `Reading #${channel.replace(/^#/u, '')}` : 'Reading the firehose channel' },
       async execute({ channel, sinceHours, limit }, ctx) {
         await assertAdminMode(ctx.session.auth.current)
 

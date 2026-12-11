@@ -45,6 +45,7 @@ export default defineTool({
     path: z.string().describe('Root-relative path or nuxt.com URL, e.g. "/docs/4.x/getting-started/state-management"'),
     sections: z.array(z.string()).optional().describe('Heading titles to keep (case-insensitive substring match)')
   }),
+  label: { start: ({ path }) => `Reading ${path.replace(/^https?:\/\/(?:www\.)?nuxt\.com/u, '')}` },
   async execute({ path, sections }) {
     const pagePath = normalizePagePath(path)
     if (pagePath.startsWith('/docs/5.x/')) {
