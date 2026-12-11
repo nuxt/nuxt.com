@@ -4,7 +4,8 @@ import { localDev, vercelOidc } from 'eve/channels/auth'
 import { defaultEveAuth, eveChannel, type EveAuthFn } from 'eve/channels/eve'
 import { checkBotId } from 'botid/server'
 import { appFetch, internalHeaders } from '../lib/internal-api.js'
-import { anonymousIpKey, clientIp } from '../../shared/utils/rate-limit.js'
+import { addIpKey, nuxiTokenAuth } from '../lib/identity/token-auth.js'
+import { NUXI_HOST_ORIGINS } from '../../shared/utils/nuxi-token.js'
 
 interface SessionPrincipal {
   principalId: string
@@ -39,12 +40,7 @@ function nuxtSessionAuth(): AuthFn<Request> {
       const data = await response.json() as SessionPrincipal
 
       const attributes: Record<string, string> = { ...data.attributes }
-      if (data.principalType === 'anonymous') {
-        // Anonymous ids are just a cookie, so `hooks/rate-limit.ts` also meters per IP.
-        const ip = clientIp(name => request.headers.get(name))
-        const ipKey = ip ? await anonymousIpKey(ip) : undefined
-        if (ipKey) attributes.ip_key = ipKey
-      }
+      if (data.principalType === 'anonymous') await addIpKey(request, attributes)
 
       return {
         attributes,
@@ -93,10 +89,13 @@ const localDevWithStubs: EveAuthFn = async (request) => {
 export default eveChannel({
   auth: [
     nuxtSessionAuth(),
+    nuxiTokenAuth(),
     nuxtServerAuth(),
     localDevWithStubs,
     vercelOidc()
   ],
+  // Apps in `NUXI_HOST_ORIGINS` call from the browser with a bearer token, never cookies.
+  cors: { origin: NUXI_HOST_ORIGINS, allowHeaders: ['authorization', 'content-type'] },
   // Anything scoped to a single turn (the page the user has open) rides on
   // `clientContext` from the client instead — what lands here is prepended to
   // durable history, so it has to be worth keeping for the whole session.

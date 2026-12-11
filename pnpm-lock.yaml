@@ -365,6 +365,9 @@ importers:
       h3:
         specifier: ^1.15.11
         version: 1.15.11
+      jose:
+        specifier: ^6.2.17
+        version: 6.2.17
       just-bash:
         specifier: ^3.6.1
         version: 3.6.2(supports-color@8.1.1)
