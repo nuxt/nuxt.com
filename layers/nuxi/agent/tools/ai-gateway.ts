@@ -90,6 +90,7 @@ function aiGatewayTools() {
     credits: defineTool({
       description: 'Admin: AI Gateway credit balance and lifetime spend for the entire nuxt-js team account (not Nuxi-scoped). Prefer ai_gateway__report for Nuxi digests.',
       inputSchema: z.object({}),
+      label: { start: () => 'Checking AI Gateway credits' },
       async execute(_input, ctx) {
         await assertAdminMode(ctx.session.auth.current)
         return await gatewayFetch('/credits')
@@ -112,6 +113,7 @@ function aiGatewayTools() {
         message: 'startDate must not be later than endDate',
         path: ['startDate']
       }),
+      label: { start: ({ startDate, endDate }) => `Reading Nuxi's AI Gateway spend, ${startDate} to ${endDate}` },
       async execute(input, ctx) {
         await assertAdminMode(ctx.session.auth.current)
         const configuredKeyName = reportApiKeyName()
@@ -180,6 +182,7 @@ function aiGatewayTools() {
       inputSchema: z.object({
         id: z.string().min(1).describe('Generation id, e.g. gen_01ARZ3NDEKTSV4RRFFQ69G5FAV')
       }),
+      label: { start: () => 'Looking up an AI Gateway generation' },
       async execute(input, ctx) {
         await assertAdminMode(ctx.session.auth.current)
         return await gatewayFetch('/generation', { id: input.id })

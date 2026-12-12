@@ -7,5 +7,6 @@ export default defineNuxtTool({
     names: z.array(z.string().trim().min(1)).min(1).describe('Template names or slugs to display (e.g., ["ui", "content", "starter", "movies"])')
   }),
   path: '/api/internal/content',
-  body: input => ({ kind: 'templates' as const, ...input })
+  body: input => ({ kind: 'templates' as const, ...input }),
+  label: { start: ({ names }) => names.length === 1 ? `Looking up the ${names[0]} template` : 'Looking up templates' }
 })

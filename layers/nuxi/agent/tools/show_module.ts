@@ -47,6 +47,7 @@ export default defineTool({
   inputSchema: z.object({
     name: z.string().describe('Module slug (e.g. "pinia", "i18n", "hub" for NuxtHub)')
   }),
+  label: { start: ({ name }) => `Looking up the ${name} module` },
   async execute({ name }) {
     let data: Record<string, unknown> | null = null
 

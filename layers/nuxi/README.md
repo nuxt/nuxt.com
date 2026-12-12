@@ -161,6 +161,12 @@ Every Slack caller gets admin mode, so `agent/channels/slack.ts` admits only **f
 
 Nuxi also **follows threads it's part of**: a reply without a mention in such a thread reaches it with `status: 'deferred'` and a guidance line, and Nuxi calls `no_reply` (`agent/tools/no_reply.ts`) when the reply is for someone else. Top-level messages still need a mention.
 
+When a task hinges on a fixed choice, such as "report only or also open pull requests", Nuxi asks with **`ask_question`** (`agent/tools/ask_question.ts`): Slack shows the options as radio buttons, and the click passes through `onAnswers`. eve's Slack card has no **Type your answer** button next to options (only an open question gets one), so the person Nuxi asked gives another answer by replying in the thread: the reply reaches Nuxi as a new message and withdraws the question. A reply from anyone else waits until the question is answered, though any full member can click an option. On the CLI, a choice question also takes a typed answer. The tool is offered on Slack and the local CLI only, because the web chat and Discord have no question UI yet. `evals/questions/` checks when Nuxi uses it.
+
+Approval cards for schedules and for `coder`'s commits and pull request edits read as a plain question with one line per field, such as **When** "Every Monday at 09:30 (Europe/London)", instead of the raw tool input (`agent/lib/slack/approval-cards.ts`, a renderer that keeps eve's buttons). `messageContext: { users: true }` adds each sender's name to what the model reads, thread replies included, so Nuxi knows who said what.
+
+Each final reply posts with its root-relative nuxt.com links made absolute (Slack can't open `/docs/…`), a **Sources** line, the nuxt.com pages it linked or read as absolute links, and **Helpful** / **Not helpful** buttons (`agent/lib/slack/reply.ts`). A click from a full member reaches `onInteraction` and `server/api/internal/reply-feedback.post.ts`, which sends a `Nuxi Reply Rated` PostHog event with the rating, channel and message. A reply too long for blocks falls back to plain Markdown or a snippet, without either.
+
 Connector settings (`slack/nuxi` and `slack/nuxi-preview`, **Advanced**):
 
 - **Trigger Event Types:** `message.channels` and `message.groups`, for followed threads.

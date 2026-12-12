@@ -7,5 +7,6 @@ export default defineNuxtTool({
     title: z.string().trim().min(1).describe('The blog post title or search keyword (e.g., "v4", "Nuxt 3.15", "TypeScript")')
   }),
   path: '/api/internal/content',
-  body: input => ({ kind: 'blog' as const, ...input })
+  body: input => ({ kind: 'blog' as const, ...input }),
+  label: { start: ({ title }) => `Finding the “${title}” blog post` }
 })
