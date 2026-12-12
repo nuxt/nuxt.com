@@ -23,7 +23,7 @@ afterEach(() => {
 describe('findFullSlackMember', () => {
   it('admits an active member of the home workspace with their name', async () => {
     usersInfo({})
-    expect(await findFullSlackMember('U1')).toEqual({ name: 'Ada', fullMember: true })
+    expect(await findFullSlackMember('U1')).toEqual({ name: 'Ada', fullMember: true, teamId: 'T_HOME' })
   })
 
   it.each([

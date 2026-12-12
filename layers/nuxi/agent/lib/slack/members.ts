@@ -18,6 +18,8 @@ export interface SlackMember {
   readonly name: string | undefined
   /** Active, not a guest, and in the home workspace. */
   readonly fullMember: boolean
+  /** Workspace id reported by Slack's `users.info`. */
+  readonly teamId: string | undefined
 }
 
 interface SlackUserInfoResponse {
@@ -66,10 +68,11 @@ export async function lookupSlackMember(userId: string): Promise<SlackMember> {
         && user.is_bot !== true
         && user.is_restricted !== true
         && user.is_ultra_restricted !== true
-        && isHomeSlackTeam(user.team_id)
+        && isHomeSlackTeam(user.team_id),
+      teamId: typeof user.team_id === 'string' && user.team_id.length > 0 ? user.team_id : undefined
     }
   } else if (data.error === 'user_not_found') {
-    member = { name: undefined, fullMember: false }
+    member = { name: undefined, fullMember: false, teamId: undefined }
   } else {
     throw new Error(`Slack users.info failed: ${data.error ?? 'unknown error'}`)
   }

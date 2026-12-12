@@ -3,7 +3,7 @@ import { z } from 'zod'
 import slack from '../channels/slack.js'
 import { resolveContext } from '../lib/identity/context.js'
 import { slackApi } from '../lib/slack/api.js'
-import { lookupSlackMember } from '../lib/slack/members.js'
+import { lookupSlackMember, type SlackMember } from '../lib/slack/members.js'
 
 interface TaskPayload {
   task: string
@@ -35,14 +35,16 @@ interface ConversationsMembersResponse {
 }
 
 /**
- * Whether the creator can still see the schedule's conversation. A member can read any public
- * channel and a DM with the app is theirs, so only private channels and group DMs need a
- * membership check: without it, someone removed from a private channel would keep posting there
- * through Nuxi. `conversations.info` needs the read scope of each conversation type (`channels:read`,
- * `groups:read`, `im:read`, `mpim:read`). Errors other than a missing channel throw,
- * so the provider retries instead of reading an outage as a denial.
+ * Whether the creator can still see the schedule's conversation. A verified member of the
+ * installation workspace can read any public channel and a DM with the app is theirs, so private
+ * channels, group DMs, and external/unverified creators need a membership check: without it,
+ * someone removed from a private channel or a Slack Connect user whose organization disconnected
+ * from a shared channel would keep posting there through Nuxi. `conversations.info` needs the
+ * read scope of each conversation type (`channels:read`, `groups:read`, `im:read`, `mpim:read`).
+ * Errors other than a missing channel throw, so the provider retries instead of reading an outage
+ * as a denial.
  */
-async function canReachChannel(payload: TaskPayload): Promise<boolean> {
+async function canReachChannel(payload: TaskPayload, member: SlackMember): Promise<boolean> {
   const info = await slackApi<ConversationsInfoResponse>('conversations.info', { channel: payload.channelId })
   if (!info.ok) {
     if (info.error === 'channel_not_found') return false
@@ -50,7 +52,8 @@ async function canReachChannel(payload: TaskPayload): Promise<boolean> {
   }
   const channel = info.channel
   if (!channel) return false
-  if (channel.is_im || (!channel.is_private && !channel.is_mpim)) return true
+  const isInstallationMember = member.teamId === payload.teamId
+  if (channel.is_im || (isInstallationMember && !channel.is_private && !channel.is_mpim)) return true
 
   let cursor: string | undefined
   for (let page = 0; page < MEMBER_PAGES; page++) {
@@ -117,7 +120,7 @@ export default defineDynamicSchedules({
   async auth({ principal, payload, schedule }) {
     if (principal.principalId !== `slack:${payload.teamId}:${payload.userId}`) return null
     const member = await lookupSlackMember(payload.userId)
-    if (!member.fullMember || !(await canReachChannel(payload))) {
+    if (!member.fullMember || !(await canReachChannel(payload, member))) {
       await schedule.disable()
       return null
     }
