@@ -17,7 +17,7 @@ function cacheAvailable(): boolean {
 /**
  * Bump when content parser/plugin changes (TODO: automate this)
  */
-export const CONTENT_PARSER_VERSION = 'v13'
+export const CONTENT_PARSER_VERSION = 'v14'
 
 /**
  * Driver backing one instance's manifest, parsed bodies and snapshot artifacts.
