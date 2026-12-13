@@ -59,6 +59,12 @@ describe('replySources', () => {
     ])
   })
 
+  it('keeps a version root as it is', () => {
+    expect(replySources('See [the docs](/docs/4.x).', ['/docs/4.x'])).toEqual([
+      { label: 'the docs', url: 'https://nuxt.com/docs/4.x' }
+    ])
+  })
+
   it('keeps at most four sources and none for a reply without nuxt.com pages', () => {
     const reply = [1, 2, 3, 4, 5].map(n => `[p${n}](/docs/4.x/p${n})`).join(' ')
     expect(replySources(reply, [])).toHaveLength(4)

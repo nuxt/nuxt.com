@@ -114,7 +114,7 @@ export function normalizePagePath(input: string): string {
   let path = input.trim().replace(/^https?:\/\/[^/]+/, '').replace(/[#?].*$/, '').replace(/\.md$/, '').replace(/\/$/, '')
   if (!path.startsWith('/')) path = `/${path}`
   // Examples aren't versioned (`app/middleware/docs-version.global.ts`).
-  if (/^\/docs\/(?!\d+\.x\/|examples(?:\/|$))/.test(path)) path = path.replace(/^\/docs\//, '/docs/4.x/')
+  if (/^\/docs\/(?!\d+\.x(?:\/|$)|examples(?:\/|$))/.test(path)) path = path.replace(/^\/docs\//, '/docs/4.x/')
   return path
 }
 
