@@ -19,6 +19,16 @@ function pagePath(href: string): string | undefined {
   return SECTIONS.test(path) ? path : undefined
 }
 
+/**
+ * `/docs/4.x` and `/docs/4.x/getting-started` redirect to the introduction page (`routeRules` in
+ * `nuxt.config.ts`), so they count as that page in Sources and link straight to it.
+ */
+function docsRedirect(path: string): string {
+  const root = path.match(/^\/docs\/(\d+)\.x(?:\/getting-started)?$/u)
+  if (!root) return path
+  return `/docs/${root[1]}.x/getting-started/${root[1] === '2' ? 'installation' : 'introduction'}`
+}
+
 /** `use-state` as "Use state", for a page Nuxi read but didn't link. */
 function labelFromPath(path: string) {
   const words = path.split('/').at(-1)!.replace(/-/gu, ' ')
@@ -49,13 +59,13 @@ export function replySources(reply: string, readPaths: readonly string[]): Sourc
   const add = (href: string, label?: string) => {
     // `/docs/x` and `/docs/4.x/x` are one page, so key both by the path `read_page` would read.
     const linked = pagePath(href)
-    const path = linked && normalizePagePath(linked)
+    const path = linked && docsRedirect(normalizePagePath(linked))
     if (path && !pages.has(path)) pages.set(path, label?.replace(/[`*_]/gu, '').trim() || labelFromPath(path))
   }
   for (const [, label, href] of reply.matchAll(/\[([^\]]+)\]\(([^)\s]+)\)/gu)) add(href!, label)
   for (const [, href, label] of reply.matchAll(/<(https?:\/\/[^|>]+)\|([^>]+)>/gu)) add(href!, label)
   // `read_page` takes `docs/4.x/x.md` or a full URL; use the path it actually read.
-  for (const path of readPaths) add(normalizePagePath(path))
+  for (const path of readPaths) add(docsRedirect(normalizePagePath(path)))
   return [...pages].slice(0, MAX_SOURCES).map(([path, label]) => ({ label, url: `${SITE}${path}` }))
 }
 

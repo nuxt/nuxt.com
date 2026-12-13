@@ -59,9 +59,9 @@ describe('replySources', () => {
     ])
   })
 
-  it('keeps a version root as it is', () => {
-    expect(replySources('See [the docs](/docs/4.x).', ['/docs/4.x'])).toEqual([
-      { label: 'the docs', url: 'https://nuxt.com/docs/4.x' }
+  it('counts a version root and the introduction page it redirects to as one source', () => {
+    expect(replySources('See [the docs](/docs/4.x) and [Introduction](/docs/4.x/getting-started/introduction).', ['/docs/getting-started'])).toEqual([
+      { label: 'the docs', url: 'https://nuxt.com/docs/4.x/getting-started/introduction' }
     ])
   })
 
