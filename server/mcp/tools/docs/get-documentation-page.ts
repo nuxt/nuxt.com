@@ -92,8 +92,6 @@ WHEN NOT TO USE: For a question or topic, use search-documentation first: it sea
 
 PATHS: Composables are /docs/4.x/api/composables/<kebab-name> (useFetch → use-fetch), utils /docs/4.x/api/utils/<kebab-name>, and the app/ directory /docs/4.x/directory-structure/app/<name>.
 
-SERVER ROUTES: How server/api and server/routes file names map to routes, HTTP method suffixes (.get.ts, .post.ts), dynamic parameters ([id].ts) and catch-all routes are all on "/docs/4.x/directory-structure/server". Pass sections ["Server Routes", "Recipes"] to get them in one call.
-
 COMMON PAGES (Nuxt 4.x):
 - "/docs/4.x/getting-started/introduction", "/docs/4.x/getting-started/installation"
 - "/docs/4.x/getting-started/upgrade" - upgrade from Nuxt 3
@@ -102,7 +100,8 @@ COMMON PAGES (Nuxt 4.x):
 - "/docs/4.x/guide/concepts/rendering" - SSR, SSG, hybrid rendering and route rules
 - "/docs/4.x/guide/going-further/runtime-config" - runtimeConfig and environment variables
 - "/docs/4.x/guide/best-practices/hydration" - hydration mismatches
-- "/docs/4.x/directory-structure/app/pages", "/docs/4.x/directory-structure/app/components", "/docs/4.x/directory-structure/app/composables", "/docs/4.x/directory-structure/app/middleware", "/docs/4.x/directory-structure/server"`,
+- "/docs/4.x/directory-structure/app/pages", "/docs/4.x/directory-structure/app/components", "/docs/4.x/directory-structure/app/composables", "/docs/4.x/directory-structure/app/middleware"
+- "/docs/4.x/directory-structure/server" - server/api file naming, .get.ts method suffixes, [id] params; sections ["Server Routes", "Recipes"]`,
   inputSchema: inputSchema.meta({ examples: [
     { path: '/docs/4.x/getting-started/introduction' },
     { path: '/docs/4.x/directory-structure/app/components', sections: ['Usage'] }
