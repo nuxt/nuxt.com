@@ -144,12 +144,6 @@ export default defineAppConfig({
       neutral: 'neutral',
       important: 'violet'
     },
-    button: {
-      // White text on green-500 fails WCAG AA in light mode; dark text keeps the green and passes.
-      compoundVariants: [
-        { color: 'primary', variant: 'solid', class: 'text-highlighted dark:text-inverted' }
-      ]
-    },
     pageHero: {
       slots: {
         container: 'py-10 sm:py-20 lg:py-20',
@@ -250,7 +244,7 @@ Set only the identifier in `font-mono`, not the sentence around it.
 | `warning` | `yellow` | Warnings, pending states |
 | `error` | `red` | Errors, destructive actions |
 
-Use the `color` prop on Nuxt UI components (`<UButton color="neutral" variant="subtle">`) and semantic utilities in markup. Light mode resolves to `-500` shades, dark mode to `-400`. Keep those shades: do not remap `--ui-primary` or any other semantic color per mode, even to raise contrast. Fix contrast through the text instead: solid primary buttons use dark text in both modes (the `button` override in `app.config.ts`). A secondary action is a neutral button (see Components), not a `secondary` one.
+Use the `color` prop on Nuxt UI components (`<UButton color="neutral" variant="subtle">`) and semantic utilities in markup. Light mode resolves to `-500` shades, dark mode to `-400`. Keep those shades: do not remap `--ui-primary` or any other semantic color per mode, even to raise contrast. A secondary action is a neutral button (see Components), not a `secondary` one.
 
 Green marks interaction and state: the one primary action in a view, links, active navigation, and the selected item. It never fills large areas. Draw charts, bars, and other data in neutral shades and use primary only to highlight the series or bar that matters. A small chart built from plain elements (`div` bars with semantic colors and a text summary) is fine; do not add a chart library for it. `success` is also green, so give success states an icon and a word ("Ready", "Saved") to keep them from reading as actions.
 
