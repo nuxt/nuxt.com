@@ -24,7 +24,7 @@ export default defineMcpTool({
   description: `Full-text search of the Nuxt v4 documentation, the deployment guides, the docs of the official modules nuxt.com hosts (/modules/<slug>/…) and the Nuxt blog, whose release posts explain recently added features. Returns the best-matching sections with their content, page path and anchor link, usually enough to answer without fetching the page.
 
 WHEN TO USE: First, for any Nuxt how-to question, error message, composable, utility or config option, especially APIs added recently that you may not know: data fetching (useFetch, useAsyncData, createUseFetch, enabled, addons), state (useState, clearNuxtState), routing and middleware, layouts (useLayout), runtimeConfig and environment variables, server routes and nuxt/server, sessions and appSecret, cookies (useCookie), SEO and useHead, hydration errors, rendering and route rules, caching, prerendering, testing, layers, modules, deployment, upgrading.
-WHEN NOT TO USE: To read a whole page you already know, use get-documentation-page.
+WHEN NOT TO USE: To read a whole page you already know, use get-documentation-page. Server route file naming (server/api, .get.ts method suffixes, [id] parameters, catch-all) is one known page: read /docs/4.x/directory-structure/server with sections ["Server Routes", "Recipes"].
 
 TIPS: Use keywords and API names, not full sentences ("useFetch enabled", "hydration mismatch", "nuxt/server useSession"). For several topics, call it once per topic.`,
   inputSchema: inputSchema.meta({ examples: [
