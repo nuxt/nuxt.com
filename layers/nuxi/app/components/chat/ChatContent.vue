@@ -17,7 +17,7 @@ const props = defineProps<{
 const parts = computed(() => getMergedParts(props.message.parts))
 const activity = computed(() => parts.value.filter((part): part is ToolPart | ReasoningUIPart => isToolUIPart(part) || (isReasoningUIPart(part) && part.text.trim().length > 0)))
 
-const emit = defineEmits<{ pending: [value: boolean], followUp: [question: string] }>()
+const emit = defineEmits<{ pending: [value: boolean], followUp: [question: string, mode: 'send' | 'edit'] }>()
 const pendingParts = new Set<string>()
 
 function onTextPending(key: string, pending: boolean) {
@@ -96,7 +96,7 @@ const partKeys = computed(() => {
         :animate="animate"
         :show-follow-ups="showFollowUps"
         @pending="onTextPending(partKeys[partIndex]!, $event)"
-        @follow-up="emit('followUp', $event)"
+        @follow-up="(question, mode) => emit('followUp', question, mode)"
       />
     </template>
   </template>

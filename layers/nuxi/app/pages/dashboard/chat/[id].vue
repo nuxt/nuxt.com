@@ -165,6 +165,7 @@ useNuxiChatSeo({
           :chat="chat"
           :chat-id="chatId"
           :show-actions="false"
+          :follow-ups="false"
           :get-vote="getVote"
         />
       </UContainer>

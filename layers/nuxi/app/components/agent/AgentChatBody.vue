@@ -67,6 +67,7 @@ defineExpose({
     :get-vote="getVote"
     :class="compact ? 'flex flex-col gap-4' : 'flex-1 pt-4 pb-4 sm:pb-6'"
     @ask-question="emit('askQuestion', $event)"
+    @draft="promptRef?.draft($event)"
     @vote="(message, isUpvoted) => emit('vote', message, isUpvoted)"
   />
 

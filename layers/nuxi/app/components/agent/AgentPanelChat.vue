@@ -82,6 +82,7 @@ watch(isOpen, (value) => {
         :faq-questions="faqQuestions"
         :get-vote="getVote"
         @ask-question="askQuestion"
+        @draft="promptRef?.draft($event)"
         @vote="vote"
       />
     </div>

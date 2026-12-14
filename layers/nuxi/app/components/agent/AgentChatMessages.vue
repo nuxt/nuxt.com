@@ -13,6 +13,8 @@ const props = withDefaults(defineProps<{
   faqQuestions?: FaqCategory[]
   showUserTimestamps?: boolean
   showActions?: boolean
+  /** Off for a transcript without a composer, where a suggestion has nowhere to go. */
+  followUps?: boolean
   spacingOffset?: number
   getVote: (messageId: string) => boolean | null
 }>(), {
@@ -21,11 +23,13 @@ const props = withDefaults(defineProps<{
   faqQuestions: () => [],
   showUserTimestamps: false,
   showActions: true,
+  followUps: true,
   spacingOffset: 0
 })
 
 const emit = defineEmits<{
   askQuestion: [question: string]
+  draft: [text: string]
   vote: [message: UIMessage, isUpvoted: boolean]
 }>()
 
@@ -169,9 +173,9 @@ defineShortcuts({
               :animate="liveMessages.has(message.id)"
               :preparing="message.id === betweenStepsMessageId && !revealingMessages.has(message.id)"
               :streaming="(chat.status === 'submitted' || chat.status === 'streaming') && message.id === chat.messages.at(-1)?.id"
-              :show-follow-ups="message.id === chat.messages.at(-1)?.id && chat.status === 'ready' && !isAssistantPending(message)"
+              :show-follow-ups="followUps && message.id === chat.messages.at(-1)?.id && chat.status === 'ready' && !isAssistantPending(message)"
               @pending="onMessagePending(message.id, $event)"
-              @follow-up="emit('askQuestion', $event)"
+              @follow-up="(question, mode) => mode === 'edit' ? emit('draft', question) : emit('askQuestion', question)"
             />
           </div>
         </div>

@@ -9,11 +9,11 @@ const props = defineProps<{
   showFollowUps?: boolean
 }>()
 
-const emit = defineEmits<{ pending: [value: boolean], followUp: [question: string] }>()
+const emit = defineEmits<{ pending: [value: boolean], followUp: [question: string, mode: 'send' | 'edit'] }>()
 const { text, pending } = useStreamedText(() => props.value, () => props.streaming, props.animate)
 provide('chat-follow-up', {
   enabled: computed(() => !!props.showFollowUps && !pending.value),
-  ask: (question: string) => emit('followUp', question)
+  ask: (question: string, mode: 'send' | 'edit') => emit('followUp', question, mode)
 })
 // Keep the same word nodes when the turn settles, including a one-word reply.
 const animate = props.animate || props.streaming

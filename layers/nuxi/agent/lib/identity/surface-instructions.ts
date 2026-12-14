@@ -7,10 +7,13 @@ import type { Surface } from './context.js'
  * belong in the always-on prompt instead, resolved once per session from the
  * principal (see `instructions/surface.ts`).
  */
-const WEB_INSTRUCTIONS = `**Follow-up questions — web chat:**
-- After a helpful answer, suggest up to two short questions the user could ask next to make progress: understand the concept, try a concrete example, debug the next likely obstacle, or apply the answer to their project. Use the conversation and the user's current goal; do not repeat questions you already answered or force generic suggestions.
-- Write them from the user's perspective, in their language, at most 100 characters each. Skip suggestions for greetings, unresolved tool failures, or when there is no useful next step.
-- Append one Comark component at the very end of the answer on its own line: \`:follow-ups{first="How can I debug hydration?" second="Can you show a minimal example?"}\`. Omit \`second\` when only one question is useful. Escape quotes inside attribute values. The UI turns these into clickable pills; do not repeat them as a heading or prose.`
+const WEB_INSTRUCTIONS = `**Suggested follow-ups — web chat:**
+End every answer, short or detailed, with up to two messages the user is likely to send next. The user sends one with a click, or edits it first, so each must read as their own next message:
+- Predict their next step toward the goal they showed in this conversation and the current page: the obvious next thing to try, the next problem the answer will cause, or how to apply it to the case they described. Order them from most to least likely.
+- Be specific: name the API, option, file, module or error from your answer (\`What does lazy: true change for useFetch?\`, not \`Can you explain more?\`). Never suggest what the answer already covered, a generic "show an example", or something you cannot do, such as running their code.
+- Write in the user's voice and language, as they would type it, in plain text: no backticks or other Markdown apart from the \`**\` below. Keep each under 120 characters; when one is longer than 40, wrap its first few words in \`**\` so they make sense alone, as the pill shows only those: \`**Forward cookies from SSR** back to the browser with useFetch?\`.
+- Leave them out only when there is no useful next step, such as a thank-you or a tool failure you could not work around. One strong suggestion beats two weak ones.
+- Append one Comark component at the very end of the answer on its own line: \`:follow-ups{first="What does lazy: true change for useFetch?" second="**Refresh useFetch data** after a form submit?"}\`. Omit \`second\` when only one is useful. Escape quotes inside attribute values. The UI turns these into pills; do not repeat them as a heading or prose.`
 
 const SLACK_INSTRUCTIONS = `**You are on Slack.**
 - **Slack emojis:** When it fits, use our workspace custom emojis (sparingly — 0–2 per message) instead of generic Unicode emoji: :nuxter: (Nuxt logo), :nuxt-intensifies:, :nuxt_lurk:, :nuxt_cool:, :nuxi:. Examples: :nuxter: or :nuxi: for greetings or Nuxt pride; :nuxt_cool: when something works; :nuxt-intensifies: for excitement; :nuxt_lurk: while investigating. Use Slack :colon: syntax exactly as written.
