@@ -5,35 +5,41 @@ import { nuxiGatewayOptions } from './lib/gateway-attribution.js'
 import { githubToolsApproval } from './lib/github.js'
 
 const MODEL = 'anthropic/claude-haiku-5.5'
+// Slack is the internal team workspace (low volume, high-stakes coder delegation and debugging),
+// where Haiku at low effort misreads follow-up feedback and over-explains.
+const SLACK_MODEL = 'google/gemini-4-neon'
 
 /**
  * Low effort keeps chat replies fast; schedules have no one waiting on them and
  * chain many tool calls into a digest, so they keep the extra reasoning.
  */
-function anthropicOptions(auth: AuthContext | null | undefined) {
+function anthropicOptions(surface: ReturnType<typeof resolveContext>['surface']) {
   return {
     thinking: {
       type: 'adaptive'
     },
-    effort: resolveContext(auth).surface === 'schedule' ? 'medium' : 'low'
+    effort: surface === 'schedule' ? 'medium' : 'low'
   }
 }
 
 /**
- * Same model on every surface — only the gateway options and thinking effort
- * vary. The gateway options carry the `surface:*` / `feature:*` tags a digest
- * needs to break spend down per channel.
+ * Public surfaces stay on Haiku for speed and cost; Slack uses Gemini 4 Neon for
+ * team conversations and coder orchestration (Gemini ignores the `anthropic`
+ * provider key, which stays in place for the Sonnet fallback). The gateway
+ * options carry the `surface:*` / `feature:*` tags a digest needs to break spend
+ * down per channel.
  * Memoized per turn: eve runs the resolver before every model call, and the
  * tags only need the turn's prompt in history (that is where a schedule's skill
  * id becomes visible), so the selection stays fixed through the turn's tool calls.
  */
 function selectModel(auth: AuthContext | null | undefined, messages: readonly ModelMessage[]) {
+  const surface = resolveContext(auth).surface
   return {
-    model: MODEL,
+    model: surface === 'slack' ? SLACK_MODEL : MODEL,
     modelOptions: {
       providerOptions: {
         gateway: nuxiGatewayOptions(auth, messages),
-        anthropic: anthropicOptions(auth)
+        anthropic: anthropicOptions(surface)
       }
     }
   }
@@ -48,12 +54,16 @@ export default defineAgent({
   )),
   // Runs next to every tool's own policy, and eve keeps the stricter result.
   approval: githubToolsApproval,
-  // Eve's default is 40M new input tokens per window, which caps nothing in
-  // practice. Kept generous on purpose: schedules and other task-mode sessions
-  // cannot ask a human to continue, they fail with SESSION_USAGE_LIMIT_REACHED.
-  // No output cap for the same reason — thinking tokens count towards it.
+  // Cap per-window spend directly via AI Gateway's rolled-up `costUsd` (which
+  // prices cache reads, cache writes, output, and model differences accurately),
+  // with a 10M non-cached input token fallback if `costUsd` is ever absent.
+  // Sized to stay out of the way of normal multi-turn `coder` PR sessions
+  // (~$1.50–$3.50) and unattended schedules (~$0.50, which fail instead of
+  // prompting when a limit trips), while still catching runaway loops.
   limits: {
-    sessionUsage: ({ window }) => window.inputTokens >= 4_000_000
+    sessionUsage: ({ window }) =>
+      (window.costUsd ?? 0) >= 10
+      || window.inputTokens - window.cacheReadTokens >= 10_000_000
   },
   // Keep Discord (and its optional native zlib) out of the Rolldown graph —
   // discord.js uses direct `eval` and `@discordjs/ws` optionally imports
