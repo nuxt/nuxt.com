@@ -54,14 +54,16 @@ export default defineAgent({
   )),
   // Runs next to every tool's own policy, and eve keeps the stricter result.
   approval: githubToolsApproval,
-  // Eve's default is 40M new input tokens per window, which caps nothing in
-  // practice. Subtract `cacheReadTokens` so prompt-cache replays across a
-  // multi-step `coder` run don't trip the guardrail (and double-prompt the
-  // parent when child usage rolls up). Kept generous on purpose: schedules and
-  // other task-mode sessions cannot ask a human to continue, they fail with
-  // SESSION_USAGE_LIMIT_REACHED. No output cap — thinking tokens count towards it.
+  // Cap per-window spend directly via AI Gateway's rolled-up `costUsd` (which
+  // prices cache reads, cache writes, output, and model differences accurately),
+  // with a 10M non-cached input token fallback if `costUsd` is ever absent.
+  // Sized to stay out of the way of normal multi-turn `coder` PR sessions
+  // (~$1.50–$3.50) and unattended schedules (~$0.50, which fail instead of
+  // prompting when a limit trips), while still catching runaway loops.
   limits: {
-    sessionUsage: ({ window }) => window.inputTokens - window.cacheReadTokens >= 4_000_000
+    sessionUsage: ({ window }) =>
+      (window.costUsd ?? 0) >= 10
+      || window.inputTokens - window.cacheReadTokens >= 10_000_000
   },
   // Keep Discord (and its optional native zlib) out of the Rolldown graph —
   // discord.js uses direct `eval` and `@discordjs/ws` optionally imports
