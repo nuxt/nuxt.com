@@ -38,6 +38,7 @@ const {
   getVote,
   vote,
   askQuestion,
+  send,
   onSubmit,
   handlePaste,
   removeAttachment
@@ -82,6 +83,7 @@ watch(isOpen, (value) => {
         :faq-questions="faqQuestions"
         :get-vote="getVote"
         @ask-question="askQuestion"
+        @send="send"
         @draft="promptRef?.draft($event)"
         @vote="vote"
       />

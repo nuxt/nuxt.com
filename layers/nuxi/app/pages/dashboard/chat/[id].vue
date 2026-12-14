@@ -60,6 +60,7 @@ const {
   getVote,
   vote,
   askQuestion,
+  send,
   onSubmit,
   handlePaste,
   removeAttachment
@@ -155,6 +156,7 @@ useNuxiChatSeo({
           }"
           @submit="onSubmit"
           @ask-question="askQuestion"
+          @send="send"
           @paste="handlePaste"
           @remove-attachment="removeAttachment"
           @vote="vote"

@@ -29,12 +29,13 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
   askQuestion: [question: string]
+  send: [text: string]
   draft: [text: string]
   vote: [message: UIMessage, isUpvoted: boolean]
 }>()
 
 const followUpActions = {
-  send: (text: string) => emit('askQuestion', text),
+  send: (text: string) => emit('send', text),
   edit: (text: string) => emit('draft', text)
 }
 
