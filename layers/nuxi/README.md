@@ -151,6 +151,14 @@ Letting people outside the Nuxt team use Nuxi on their own repositories needs mo
 - **Attachments:** the account of `NUXI_GITHUB_ATTACHMENTS_PAT` has no access to someone else's repository, so captures there can't be published this way.
 - **Who can ask:** `canUseGithubTools` offers `coder` to the Nuxt team on Slack and in admin Discord channels only. Another audience needs its own rule there, and its own limits on sandbox time.
 
+## CI checks (GitHub Actions)
+
+`agent/connections/github-actions-mcp.ts` connects Nuxi to GitHub's hosted MCP server, limited to its `actions` toolset in read-only mode (`https://api.githubcopilot.com/mcp/x/actions/readonly`, `X-MCP-Readonly: true`) and to three tools: `actions_list` (workflows, runs by branch, jobs of a run), `actions_get` (one workflow, run or job) and `get_job_logs`. `actions_run_trigger`, which re-runs, cancels and dispatches, stays out. It answers questions such as "is CI failing on `main` of nuxt/nuxt.com, and why?" for any Nuxt repository.
+
+- **Who:** admin mode only, like the other team connections; its prompt block is in `agent/instructions/admin.ts`.
+- **Auth:** the `github/nuxi-code` Vercel Connect connector the GitHub tools use. A person reads with their own token through the App (the same sign-in as `coder`), so GitHub enforces their access. A turn no person drives (schedules, `pnpm nuxi` with `NUXI_CLI_ADMIN=1`) reads with the App's installation token on the `nuxt` org, narrowed to `actions:read` and `metadata:read`.
+- **Setup:** the `nuxi-code` App needs the **Actions** (read) repository permission, which it doesn't have for pull requests alone, and an org owner has to accept the new permission on the `nuxt` installation. No environment variable is needed.
+
 ## Caller identity
 
 `agent/lib/identity/context.ts` resolves `Context.person` (id, name, bot flag) for every surface, and `agent/lib/identity/caller-instructions.ts` renders it into the always-on prompt so "who am I?" has an answer. Discord's display name (`global_name`) comes for free from the inbound message payload; the `@`-mention handle (`username`) is still kept on the auth context for future use, it's just not what the model sees. Slack's `app_mention`/`message` events only carry a user id: the Slack access check below looks the sender up with `users.info` and passes their display name along.
