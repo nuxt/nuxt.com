@@ -90,7 +90,7 @@ const localDevWithStubs: EveAuthFn = async (request) => {
   if (!caller) return null
   // `evals/web` check the web chat's reply rules, which only a nuxt.com caller gets.
   if (request.headers.get('x-nuxi-eval-surface') === 'web') {
-    return { authenticator: 'anonymous', issuer: 'nuxt.com', principalId: 'eval', principalType: 'anonymous', allowToolStubs: true }
+    return { authenticator: 'eval', issuer: 'nuxt.com', principalId: 'eval', principalType: 'anonymous', allowToolStubs: true }
   }
   return { ...caller, allowToolStubs: true }
 }

@@ -8,7 +8,7 @@ const actions = inject<Ref<FollowUpActions | undefined>>('chat-follow-ups')
 const { rateLimitReached } = useNuxtAgent()
 const { track } = useAnalytics()
 // A suggestion shows exactly what it sends, so drop any Markdown the model slipped in.
-const suggestions = computed(() => [props.first, props.second].map(raw => typeof raw === 'string' ? plainFollowUp(raw) : '').filter(Boolean))
+const suggestions = computed(() => [...new Set([props.first, props.second].map(raw => typeof raw === 'string' ? plainFollowUp(raw) : ''))].filter(Boolean))
 
 function pick(action: keyof FollowUpActions, text: string, index: number) {
   track('Nuxi Follow-up Clicked', { action, position: index + 1, question: text })

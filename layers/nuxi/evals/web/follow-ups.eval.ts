@@ -33,7 +33,7 @@ export default [
       t.judge(
         'Each suggestion is a specific next message the user would type, in their own voice, naming an API or '
         + 'option such as useFetch, refresh or a key, and it does not repeat what the answer already covered.',
-        { on: (suggestions ?? []).join('\n') }
+        { on: `Answer:\n${turn.reply ?? ''}\n\nSuggestions:\n${(suggestions ?? []).join('\n')}` }
       ).gate(0.7)
     }
   }),
@@ -44,7 +44,7 @@ export default [
       ;(await session.send('How do I refresh useFetch data after a form submit?', web)).succeeded()
       const turn = await session.send('Thanks, that worked!', web)
       turn.succeeded()
-      t.check(followUps(turn.reply), satisfies((items?: string[]) => items === undefined, 'no follow-ups'))
+      t.check(turn.reply ?? '', satisfies((reply: string) => !reply.includes(':follow-ups{'), 'no follow-ups anywhere in the reply'))
     }
   })
 ]

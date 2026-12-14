@@ -19,9 +19,10 @@ describe('follow-up suggestions', () => {
 
   it('shows and sends suggestions as plain text without mangling names', () => {
     expect(plainFollowUp('How do I use *middleware* with **useFetch**?')).toBe('How do I use middleware with useFetch?')
-    expect(plainFollowUp('What does `lazy: true` change, _really_?')).toBe('What does lazy: true change, really?')
+    expect(plainFollowUp('What does `lazy: true` change, *really*?')).toBe('What does lazy: true change, really?')
     expect(plainFollowUp('Why does `*.vue` match ~~nothing~~?')).toBe('Why does *.vue match nothing?')
-    for (const text of ['Why does pages/**/*.vue match twice?', 'Where does _id come from in Nitro?', 'Is __dirname defined in Nitro?']) {
+    expect(plainFollowUp('Do *.vue files run *middleware* first?')).toBe('Do *.vue files run middleware first?')
+    for (const text of ['Why does pages/**/*.vue match twice?', 'Where does _id come from in Nitro?', 'Is __dirname defined in Nitro?', 'What does __proto__ do?', 'Why is __init__ _private_?']) {
       expect(plainFollowUp(text)).toBe(text)
     }
   })
