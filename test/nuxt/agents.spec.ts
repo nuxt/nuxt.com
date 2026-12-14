@@ -19,10 +19,17 @@ describe('/agents benchmarks', () => {
     await example.trigger('click')
     expect((slider.element as HTMLInputElement).value).toBe(String(tasks.indexOf(task)))
     expect(slider.attributes('aria-valuetext')).toBe(`Fix a broken Nuxt module: ${passed.length} of ${current.length} models passed`)
+    const list = wrapper.get('[aria-label="First-try passes by model"]')
+    for (const model of current) {
+      const name = model.modelName.replace(/ \(high\)$/, '')
+      expect(list.text()).toContain(`${name}: ${passed.includes(model) ? 'Passed' : 'Missed'} “Fix a broken Nuxt module”`)
+    }
 
     await slider.setValue(String(tasks.indexOf('nuxt-016-hydration-mismatch')))
     expect(example.attributes('aria-pressed')).toBe('false')
     expect(wrapper.get('button[aria-pressed="true"]').text()).toContain('Show when a page loaded')
+    expect(list.text()).toContain('Show when a page loaded')
+    expect(list.text()).not.toContain('Fix a broken Nuxt module')
   })
 
   it('charges for misses and uses unrounded list prices when changing budget', async () => {

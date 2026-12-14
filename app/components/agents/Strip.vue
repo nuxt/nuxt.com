@@ -126,8 +126,8 @@ function key(e: KeyboardEvent) {
     <div
       v-for="l in layouts"
       :key="l.key"
-      role="img"
-      aria-label="The same product cards, rendered for people on the left and read by an agent on the right. Drag the handle to compare."
+      role="group"
+      aria-label="Product cards for people on the left and agents on the right. Drag the handle or use the arrow keys to compare."
       class="relative w-full touch-pan-y overflow-hidden select-none"
       :class="[l.show, dragging ? 'cursor-grabbing' : 'cursor-ew-resize']"
       :style="{ aspectRatio: `${l.w} / ${l.h}` }"

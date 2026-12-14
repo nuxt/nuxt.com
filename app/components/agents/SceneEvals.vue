@@ -84,7 +84,7 @@ function inspect(event: PointerEvent) {
               Model
             </li>
             <li v-for="m in models" :key="m.model" class="h-5 leading-5" :class="{ 'text-highlighted': m.runs[index] !== '1' }">
-              {{ m.model }}<span class="sr-only">: {{ m.solved }} of {{ tasks.length }}</span>
+              {{ m.model }}<span class="sr-only">: {{ m.runs[index] === '1' ? 'Passed' : 'Missed' }} “{{ selected.name }}”. Suite total: {{ m.solved }} of {{ tasks.length }}.</span>
             </li>
           </ul>
           <div class="matrix relative flex flex-1 rounded-sm has-focus-visible:outline-2 has-focus-visible:outline-offset-4 has-focus-visible:outline-primary" :style="{ '--columns': tasks.length }">

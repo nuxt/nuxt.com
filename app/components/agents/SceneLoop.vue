@@ -28,17 +28,14 @@ const ports = [[332, 103], [332, 147], [452, 86], [452, 174], [824, 86], [824, 1
 
 const root = ref<HTMLElement>()
 const visible = useElementVisibility(root, { threshold: 0.35 })
+const motion = useAgentsMotion()
 const step = ref(0)
-let timer: ReturnType<typeof setInterval> | undefined
 
-watch(visible, (v) => {
-  clearInterval(timer)
-  if (!v || import.meta.server || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-  timer = setInterval(() => {
-    step.value = (step.value + 1) % 3
-  }, 2400)
-})
-onBeforeUnmount(() => clearInterval(timer))
+const { pause, resume } = useIntervalFn(() => {
+  step.value = (step.value + 1) % prompts.length
+}, 2400, { immediate: false })
+
+watch([visible, motion], ([inView, animate]) => inView && animate ? resume() : pause())
 
 const problems = computed(() => step.value === 1 ? 1 : 0)
 </script>
