@@ -33,6 +33,11 @@ const emit = defineEmits<{
   vote: [message: UIMessage, isUpvoted: boolean]
 }>()
 
+const followUpActions = {
+  send: (text: string) => emit('askQuestion', text),
+  edit: (text: string) => emit('draft', text)
+}
+
 // `ToolsFeedbackCard` sends it with the report so the server can attach this chat's transcript.
 provide('chat-id', toRef(props, 'chatId'))
 
@@ -173,9 +178,8 @@ defineShortcuts({
               :animate="liveMessages.has(message.id)"
               :preparing="message.id === betweenStepsMessageId && !revealingMessages.has(message.id)"
               :streaming="(chat.status === 'submitted' || chat.status === 'streaming') && message.id === chat.messages.at(-1)?.id"
-              :show-follow-ups="followUps && message.id === chat.messages.at(-1)?.id && chat.status === 'ready' && !isAssistantPending(message)"
+              :follow-ups="followUps && message.id === chat.messages.at(-1)?.id && chat.status === 'ready' && !isAssistantPending(message) ? followUpActions : undefined"
               @pending="onMessagePending(message.id, $event)"
-              @follow-up="(question, mode) => mode === 'edit' ? emit('draft', question) : emit('askQuestion', question)"
             />
           </div>
         </div>

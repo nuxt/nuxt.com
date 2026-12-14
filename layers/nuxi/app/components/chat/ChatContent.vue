@@ -3,6 +3,7 @@ import type { UIMessage, ReasoningUIPart } from 'ai'
 import { isFileUIPart, isToolUIPart, isReasoningUIPart, isTextUIPart } from 'ai'
 import { isPartStreaming } from '@nuxt/ui/utils/ai'
 import type { ToolPart } from '../../composables/useChatTools'
+import type { FollowUpActions } from '../../utils/ai'
 import ChatToolCall from './ChatToolCall.vue'
 import ChatToolActivity from './ChatToolActivity.vue'
 
@@ -11,13 +12,16 @@ const props = defineProps<{
   animate?: boolean
   streaming?: boolean
   preparing?: boolean
-  showFollowUps?: boolean
+  /** Set under the answer that may show follow-up pills. */
+  followUps?: FollowUpActions
 }>()
+
+provide('chat-follow-ups', toRef(props, 'followUps'))
 
 const parts = computed(() => getMergedParts(props.message.parts))
 const activity = computed(() => parts.value.filter((part): part is ToolPart | ReasoningUIPart => isToolUIPart(part) || (isReasoningUIPart(part) && part.text.trim().length > 0)))
 
-const emit = defineEmits<{ pending: [value: boolean], followUp: [question: string, mode: 'send' | 'edit'] }>()
+const emit = defineEmits<{ pending: [value: boolean] }>()
 const pendingParts = new Set<string>()
 
 function onTextPending(key: string, pending: boolean) {
@@ -94,9 +98,7 @@ const partKeys = computed(() => {
         :value="part.text"
         :streaming="streaming && isPartStreaming(part)"
         :animate="animate"
-        :show-follow-ups="showFollowUps"
         @pending="onTextPending(partKeys[partIndex]!, $event)"
-        @follow-up="(question, mode) => emit('followUp', question, mode)"
       />
     </template>
   </template>

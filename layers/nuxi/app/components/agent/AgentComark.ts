@@ -5,7 +5,7 @@ import SourceLink from '#layers/nuxi/app/components/tools/SourceLink.vue'
 import { CODE_THEME } from '#shared/utils/code-theme'
 import AgentFollowUps from './AgentFollowUps.vue'
 
-// Render Markdown and explicit chat components; unwrap or drop other tags.
+// Only the tags plain markdown produces are rendered; anything else is unwrapped or dropped.
 const allowedTags = [
   'p', 'br', 'hr', 'span', 'a', 'strong', 'em', 'b', 'i', 'u', 's', 'del', 'mark', 'small', 'sub', 'sup', 'kbd',
   'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'ul', 'ol', 'li',

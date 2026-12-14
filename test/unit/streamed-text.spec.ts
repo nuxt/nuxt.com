@@ -121,7 +121,6 @@ describe('streamed text', () => {
       replay.stop()
     }
   })
-
   it.each(['\n', '\r\n', '\r'])('releases an angle destination invalidated by a line ending %j', (lineEnding) => {
     const text = `Read [guide](</docs)${lineEnding}Continue here. `
     const replay = setup(text)

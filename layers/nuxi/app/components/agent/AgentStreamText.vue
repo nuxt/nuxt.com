@@ -6,15 +6,10 @@ const props = defineProps<{
   value: string
   streaming: boolean
   animate?: boolean
-  showFollowUps?: boolean
 }>()
 
-const emit = defineEmits<{ pending: [value: boolean], followUp: [question: string, mode: 'send' | 'edit'] }>()
+const emit = defineEmits<{ pending: [value: boolean] }>()
 const { text, pending } = useStreamedText(() => props.value, () => props.streaming, props.animate)
-provide('chat-follow-up', {
-  enabled: computed(() => !!props.showFollowUps && !pending.value),
-  ask: (question: string, mode: 'send' | 'edit') => emit('followUp', question, mode)
-})
 // Keep the same word nodes when the turn settles, including a one-word reply.
 const animate = props.animate || props.streaming
 // Each parse can rebuild or move part of the tree, and a CSS animation restarts whenever its
