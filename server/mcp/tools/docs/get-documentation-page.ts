@@ -52,6 +52,11 @@ const getResult = defineCachedFunction(async (event: H3Event, { path, sections }
       document = await getAgentDocument(event, resolvedPath, { sections, includeExcluded: true })
     }
   }
+  // Agents often guess `api/utils/use-cookie` for a composable, or the reverse for a util
+  const sibling = resolvedPath.replace(/\/api\/(utils|composables)\//, (_, dir) => `/api/${dir === 'utils' ? 'composables' : 'utils'}/`)
+  if (!document && sibling !== resolvedPath) {
+    document = await getAgentDocument(event, sibling, { sections, includeExcluded: true })
+  }
   if (document && 'redirect' in document) {
     document = await getAgentDocument(event, document.redirect, { sections, includeExcluded: true })
   }
