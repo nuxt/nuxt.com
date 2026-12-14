@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import type { FollowUpActions } from '../../utils/ai'
+import { plainFollowUp, type FollowUpActions } from '../../utils/ai'
 
 defineOptions({ inheritAttrs: false })
 
 const props = defineProps<{ first?: string, second?: string }>()
 const actions = inject<Ref<FollowUpActions | undefined>>('chat-follow-ups')
 const { rateLimitReached } = useNuxtAgent()
-// The pill shows exactly what it sends, so drop any Markdown the model slipped in.
-const suggestions = computed(() => [props.first, props.second].map(raw => typeof raw === 'string' ? raw.replace(/\*\*|`/g, '').trim() : '').filter(Boolean) as string[])
+// A suggestion shows exactly what it sends, so drop any Markdown the model slipped in.
+const suggestions = computed(() => [props.first, props.second].map(raw => typeof raw === 'string' ? plainFollowUp(raw) : '').filter(Boolean))
 
 // The pills appear once the answer settles, after the chat stops following new content,
 // so bring them into view, unless the reader has scrolled away from the end.

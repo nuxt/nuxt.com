@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { parseMarkdown } from 'comark'
-import { stripFollowUpSuggestions } from '../../layers/nuxi/app/utils/ai'
+import { plainFollowUp, stripFollowUpSuggestions } from '../../layers/nuxi/app/utils/ai'
 import { surfaceInstructions } from '../../layers/nuxi/agent/lib/identity/surface-instructions'
 
 describe('follow-up suggestions', () => {
@@ -15,6 +15,15 @@ describe('follow-up suggestions', () => {
     expect(stripFollowUpSuggestions(`An answer.\n\n${suggestions}\n`)).toBe('An answer.')
     const sample = `For example:\n\n\`\`\`md\n${suggestions}\n\`\`\``
     expect(stripFollowUpSuggestions(sample)).toBe(sample)
+  })
+
+  it('shows and sends suggestions as plain text without mangling names', () => {
+    expect(plainFollowUp('How do I use *middleware* with **useFetch**?')).toBe('How do I use middleware with useFetch?')
+    expect(plainFollowUp('What does `lazy: true` change, _really_?')).toBe('What does lazy: true change, really?')
+    expect(plainFollowUp('Why does `*.vue` match ~~nothing~~?')).toBe('Why does *.vue match nothing?')
+    for (const text of ['Why does pages/**/*.vue match twice?', 'Where does _id come from in Nitro?', 'Is __dirname defined in Nitro?']) {
+      expect(plainFollowUp(text)).toBe(text)
+    }
   })
 
   it('requests suggestions only for the web chat', () => {
