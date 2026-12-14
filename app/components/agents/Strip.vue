@@ -65,6 +65,9 @@ const layouts: Layout[] = [
   }
 ]
 
+const example = agentShopProducts[0]!
+const descriptionId = useId()
+
 // The seam is a before/after handle: it sweeps once when the strip scrolls in,
 // then follows the pointer or the arrow keys.
 const pos = ref(50)
@@ -123,6 +126,10 @@ function key(e: KeyboardEvent) {
 
 <template>
   <div ref="root" class="seam-tokens relative" :style="{ '--x': `${pos}%` }">
+    <p :id="descriptionId" class="sr-only">
+      A shopper sees “{{ example.name }}” for {{ example.price }}, marked “In stock”, with an “Add to cart” button.
+      An agent reads the same name and price in Markdown, sees inStock: true and can call addToCart with SKU {{ example.sku }}.
+    </p>
     <div
       v-for="l in layouts"
       :key="l.key"
@@ -278,6 +285,7 @@ function key(e: KeyboardEvent) {
         type="button"
         role="slider"
         aria-label="Compare the human and agent views"
+        :aria-describedby="descriptionId"
         aria-valuemin="4"
         aria-valuemax="96"
         :aria-valuenow="Math.round(pos)"
