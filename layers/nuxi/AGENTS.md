@@ -16,6 +16,7 @@ Nuxi is an eve agent (`agent/`) plus the nuxt.com chat UI and APIs around it. Re
 
 - The agent never imports Nuxt server code. It calls `server/api/internal/*` over HTTP with `INTERNAL_API_SECRET`.
 - Put company or ecosystem facts in tools, skills or connections, not in `instructions.md`.
+- Keep GitHub capabilities in `@github-tools/eve-extension` (`agent/subagents/coder/extensions/github.ts`) through the `github/nuxi-code` connector — do not add a GitHub MCP server under `agent/connections/`.
 - Keep access checks in the channel hooks and again inside any tool that reads or writes sensitive data (`assertAdminMode`).
 - When you change reply behaviour in the instructions, add or update an eval under `evals/` and run it with `pnpm eval:nuxi <dir> --repeat 3`.
 - Keep `evals/lib/slack.ts` in sync with `FOLLOWED_THREAD_GUIDANCE` in `agent/channels/slack.ts`.

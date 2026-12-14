@@ -7,10 +7,11 @@ const [owner, repo] = DEFAULT_REPOSITORY.split('/')
 // these tools. `githubToolsApproval` in the root `agent.ts` still gates every call.
 export default githubExtension({
   connector: GITHUB_CONNECTOR,
-  preset: 'pr-author',
-  // Reading a repository and its pull requests, and opening a pull request. Files reach GitHub
-  // through `commit_changes` only, from a clone the coder could run: one way to commit, with one
-  // rule for the branch it goes to. Review-thread tools can come later.
+  preset: ['pr-author', 'ci-ops'],
+  // Reading a repository, its pull requests and its CI (Actions workflows, runs, jobs and logs,
+  // check runs and commit statuses), and opening a pull request. Files reach GitHub through
+  // `commit_changes` only, from a clone the coder could run: one way to commit, with one rule for
+  // the branch it goes to. CI stays read-only. Review-thread tools can come later.
   exclude: [
     'createBranch', // `commit_changes` creates the branch it commits to
     'editFiles',
@@ -24,7 +25,11 @@ export default githubExtension({
     'resolveReviewThread',
     'getCommit',
     'compareCommits',
-    'searchCode' // the coder searches its clone
+    'searchCode', // the coder searches its clone
+    'triggerWorkflow', // CI is read-only
+    'cancelWorkflowRun',
+    'rerunWorkflowRun',
+    'createCommitStatus'
   ],
   // Calls default to nuxt/nuxt.com. No repository guardrail: GitHub refuses a write where the App
   // isn't installed, since every call runs with a token issued through it.

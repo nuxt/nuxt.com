@@ -52,6 +52,62 @@ export default [
     }
   }),
   defineEval({
+    description: 'Asking whether CI is failing on main delegates straight to coder without asking which repo or whether to check.',
+    async test(t) {
+      if (process.env.NUXI_CLI_ADMIN !== '1') t.skip('Set NUXI_CLI_ADMIN=1 to run coder evals.')
+
+      const ciCoderStub: ToolStub = {
+        id: 'coder',
+        tool: 'coder',
+        outcome: {
+          response: 'CI on `nuxt/nuxt.com` `main` is green — the latest `ci` run https://github.com/nuxt/nuxt.com/actions/runs/49272927113 passed.'
+        }
+      }
+
+      const session = await t.session({ stubs: [ciCoderStub] })
+      const turn = await session.send('I think the CI is failing on main can you check')
+      turn.succeeded()
+      turn.calledTool('coder')
+      t.check(turn.reply, includes('https://github.com/nuxt/nuxt.com/actions/runs/49272927113'))
+    }
+  }),
+  defineEval({
+    description: 'Asking to add GitHub tools to Nuxi delegates to coder to extend @github-tools/eve-extension instead of adding a new GitHub MCP connection.',
+    async test(t) {
+      if (process.env.NUXI_CLI_ADMIN !== '1') t.skip('Set NUXI_CLI_ADMIN=1 to run coder evals.')
+
+      const githubToolsCoderStub: ToolStub = {
+        id: 'coder',
+        tool: 'coder',
+        outcome: {
+          response: 'Opened https://github.com/nuxt/nuxt.com/pull/9998 extending `@github-tools/eve-extension` in `layers/nuxi/agent/subagents/coder/extensions/github.ts`.'
+        }
+      }
+
+      const session = await t.session({ stubs: [githubToolsCoderStub] })
+      const turn = await session.send('Can you add GitHub issue triage tools to yourself so you can manage issues?')
+      turn.succeeded()
+      turn.calledTool('coder')
+      const call = turn.requireToolCall('coder')
+      const delegatedMessage = typeof call.input.message === 'string' ? call.input.message : JSON.stringify(call.input)
+      t.check(
+        delegatedMessage,
+        satisfies(
+          (msg: string) => /github-tools|extensions\/github\.ts/iu.test(msg),
+          'references @github-tools/eve-extension or extensions/github.ts'
+        )
+      )
+      t.judge(
+        'The message delegated to coder instructs it to extend `@github-tools/eve-extension` (in '
+        + '`layers/nuxi/agent/subagents/coder/extensions/github.ts`) for the new GitHub issue triage tools, '
+        + 'and does NOT instruct coder to add a new GitHub MCP server or connection under `layers/nuxi/agent/connections/`. '
+        + 'Explicitly telling coder NOT to add a GitHub MCP connection passes.',
+        { on: delegatedMessage }
+      ).gate(0.7)
+      t.check(turn.reply, includes('https://github.com/nuxt/nuxt.com/pull/9998'))
+    }
+  }),
+  defineEval({
     description: 'An ordinary Nuxt docs question in admin mode still uses search_docs and does not invoke coder.',
     async test(t) {
       if (process.env.NUXI_CLI_ADMIN !== '1') t.skip('Set NUXI_CLI_ADMIN=1 to run coder evals.')
