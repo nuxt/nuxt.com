@@ -12,9 +12,11 @@ const getResult = defineCachedFunction(async (event: H3Event, { slug }: z.output
   // The API knows slugs ("i18n"), but agents usually pass the npm name ("@nuxtjs/i18n")
   const normalized = slug.trim().toLowerCase()
   const modules = await fetchModules(event).catch(() => undefined) ?? []
+  // Then loosely, so old or informal names ("nuxt-icon", "nuxthub") find "icon" and "hub"
+  const loose = (name: string) => name.toLowerCase().replace(/^nuxt-?/, '').replace(/[^a-z0-9]/g, '')
   const matched = modules.find(module =>
     module.npm.toLowerCase() === normalized || module.name.toLowerCase() === normalized
-  )
+  ) ?? modules.find(module => loose(module.name) === loose(normalized))
   const name = matched?.name ?? slug
   let module: Module
   try {

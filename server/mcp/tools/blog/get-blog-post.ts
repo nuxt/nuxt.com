@@ -33,7 +33,7 @@ WHEN TO USE: Use this tool when you know the EXACT path to a blog post. Common s
 
 WHEN NOT TO USE: If you don't know the exact path and need to search/discover, use list-blog-posts first. Never call this tool twice for the same path — one call returns the full post.
 
-EXAMPLES: "/blog/v4", "/blog/nuxt3", "/blog/nuxt-on-the-edge"`,
+EXAMPLES: "/blog/v4", "/blog/v3", "/blog/nuxt-on-the-edge"`,
   inputSchema: inputSchema.meta({ examples: [
     { path: '/blog/v4' },
     { path: '/blog/nuxt-on-the-edge' }
