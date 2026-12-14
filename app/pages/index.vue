@@ -147,10 +147,20 @@ const groupedFoundationItems = computed(() => {
 const isMounted = useMounted()
 
 useNuxtBirthday()
+
+const FairyLights = defineAsyncComponent(() => import('fairy-lights/vue'))
+const showLights = ref(false)
+
+// Check in the browser: the homepage is cached, and the lights aren't needed for first paint.
+onNuxtReady(() => {
+  showLights.value = new Date().getMonth() === 11 && !!navigator.gpu
+})
 </script>
 
 <template>
   <div v-if="pageData">
+    <FairyLights v-if="showLights" :drop="24" />
+
     <UPageHero
       class="relative"
       orientation="horizontal"

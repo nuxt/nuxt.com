@@ -353,6 +353,9 @@ importers:
       evlog:
         specifier: ^2.40.1
         version: 2.40.1(026b8d9cc75ac2f3025bbeb86c215d57)
+      fairy-lights:
+        specifier: 0.1.0
+        version: 0.1.0(react@19.3.1)(vue@3.5.46(typescript@6.0.3))
       feed:
         specifier: ^5.2.1
         version: 5.2.1
@@ -408,8 +411,8 @@ importers:
         specifier: ^1.3.0
         version: 1.3.0
       shaders:
-        specifier: ^4.0.7
-        version: 4.0.7(react@19.3.1)(vue@3.5.46(typescript@6.0.3))
+        specifier: ^5.0.1
+        version: 5.0.1(react@19.3.1)(vue@3.5.46(typescript@6.0.3))
       std-env:
         specifier: ^4.3.0
         version: 4.3.0
@@ -7370,6 +7373,19 @@ packages:
     engines: {node: '>= 10.17.0'}
     hasBin: true
 
+  fairy-lights@0.1.0:
+    resolution: {integrity: sha512-2F586s3KcPWJnCWjXedowP+ABCEfa56kymZ2vDY0P6rAnBLZ3R4636/Z98XBR1ey/5cjO7b4G3vOuQmdoYvOgQ==}
+    engines: {node: '>=20.19'}
+    hasBin: true
+    peerDependencies:
+      react: ^18 || ^19
+      vue: ^3.5.0
+    peerDependenciesMeta:
+      react:
+        optional: true
+      vue:
+        optional: true
+
   fake-indexeddb@6.2.8:
     resolution: {integrity: sha512-mpVW/HLUqwKXJ6F/s0hMgdK1eQfM4ncTHDioNGHWL0WKV3VcZCoZq1NKgboBbAge07aRCO7L48yziKssL59XEQ==}
     engines: {node: '>=18'}
@@ -10030,8 +10046,8 @@ packages:
   setprototypeof@1.2.0:
     resolution: {integrity: sha512-E5LDX7Wrp85Kil5bhZv46j8jOeboKq5JMmYM3gVGdGH8xFpPWXUMsNrlODCrkoxMEeNi/XZIwuRvY4XNwYMJpw==}
 
-  shaders@4.0.7:
-    resolution: {integrity: sha512-v/EQv2U6TQccRuoWX0D5lhkJsIizigCRVadsavY8olKLwb4uhHFi+JlIREEMYD4pvywjLnwVpMNpTtJgzR/FwQ==}
+  shaders@5.0.1:
+    resolution: {integrity: sha512-VkIYXXLyYSATo77gxN0kiGaBObbpApe1zkHNS5E9vcXx7i5MXu1f6mo1cZNFy8OWoOkrZszPW5ld1802B6jciA==}
     hasBin: true
     peerDependencies:
       react: ^18.0.0 || ^19.0.0
@@ -10569,8 +10585,8 @@ packages:
   typed-query-selector@2.12.3:
     resolution: {integrity: sha512-/dtuMZyutHLlrxWhhC1uib00ELUr2dZ8C9B8YzZYsJmeE3V56OxRblrSM2UaF142pcMtak7ehZ6+poWGeehNIg==}
 
-  typegpu@0.12.3:
-    resolution: {integrity: sha512-zYwQEhnPPwhq5vQKmollXRK1LCVjStOnL+2B0PiebqvAzYPr25rPNR4r3olLoow5sKKjyj3kzHKEcpD5SyDzGQ==}
+  typegpu@0.12.11:
+    resolution: {integrity: sha512-C2ytNE3KrJddfapKHS0uhLEtEHE7hmujHYMF8+5ZNs14X4DNXar/SoSVLCE6rru+rqRZz5HuCVZHugP8l02OPw==}
     engines: {node: '>=12.20.0'}
     hasBin: true
 
@@ -18780,6 +18796,19 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  fairy-lights@0.1.0(react@19.3.1)(vue@3.5.46(typescript@6.0.3)):
+    dependencies:
+      '@babel/parser': 7.29.13
+      '@vue/compiler-sfc': 3.5.46
+      shaders: 5.0.1(react@19.3.1)(vue@3.5.46(typescript@6.0.3))
+    optionalDependencies:
+      react: 19.3.1
+      vue: 3.5.46(typescript@6.0.3)
+    transitivePeerDependencies:
+      - react-dom
+      - solid-js
+      - svelte
+
   fake-indexeddb@6.2.8: {}
 
   fast-decode-uri-component@1.0.1: {}
@@ -22477,9 +22506,9 @@ snapshots:
 
   setprototypeof@1.2.0: {}
 
-  shaders@4.0.7(react@19.3.1)(vue@3.5.46(typescript@6.0.3)):
+  shaders@5.0.1(react@19.3.1)(vue@3.5.46(typescript@6.0.3)):
     dependencies:
-      typegpu: 0.12.3
+      typegpu: 0.12.11
     optionalDependencies:
       react: 19.3.1
       vue: 3.5.46(typescript@6.0.3)
@@ -23035,7 +23064,7 @@ snapshots:
 
   typed-query-selector@2.12.3: {}
 
-  typegpu@0.12.3:
+  typegpu@0.12.11:
     dependencies:
       tinyest: 0.3.4
       tsover-runtime: 0.0.7
