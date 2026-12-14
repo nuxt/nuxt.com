@@ -1,7 +1,11 @@
 <script setup lang="ts">
 definePageMeta({
   layout: 'dashboard',
-  viewTransition: true
+  viewTransition: {
+    enabled: true,
+    toTypes: (_to, from) => from.path.startsWith('/dashboard/chat') ? [] : ['nuxi-chat'],
+    fromTypes: to => to.path.startsWith('/dashboard/chat') ? [] : ['nuxi-chat']
+  }
 })
 
 useNuxiChatSeo()

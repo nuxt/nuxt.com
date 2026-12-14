@@ -1,7 +1,7 @@
 import { defineTool } from 'eve/tools'
 import { z } from 'zod'
 import { followCommit, MAX_CHANGE_BYTES, MAX_CHANGED_FILES, readStagedChanges } from '../../../lib/clone.js'
-import { assertCanUseGithubTools, repositoryInput } from '../../../lib/github.js'
+import { assertCanUseGithubTools, NUXI_CODE_BOT, repositoryInput } from '../../../lib/github.js'
 import { commitChanges } from '../../../lib/github-files.js'
 import { withGithubToken } from '../../../lib/github-token.js'
 
@@ -27,7 +27,16 @@ export default defineTool({
     const changes = await readStagedChanges({ ...clone, repository })
     // In the app runtime, with the token of the person who asked: the sandbox, which runs the
     // project's code, never holds a GitHub token and no request of its own carries one.
-    const commit = await withGithubToken(ctx, repository, token => commitChanges({ repository, token, branch, message, ...changes }))
+    // Calls running with a human caller's token credit `nuxi-code[bot]` as co-author; calls
+    // running as the App itself (local CLI) already have the App as commit author.
+    const commit = await withGithubToken(ctx, repository, (token, actingAs) => commitChanges({
+      repository,
+      token,
+      branch,
+      message,
+      coAuthor: actingAs === 'user' ? NUXI_CODE_BOT : undefined,
+      ...changes
+    }))
 
     // The commit is on GitHub whatever happens next, so a clone that can't follow it is a note on
     // the result, not a failure the model would answer by committing again.

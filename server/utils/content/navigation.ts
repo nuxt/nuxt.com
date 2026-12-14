@@ -84,13 +84,14 @@ export async function docTree(version: DocVersion, { withExamples = hasExamples(
   const afterApi = children.findIndex(item => item.path === `${docsPathPrefix(version)}/api`) + 1
   children.splice(afterApi || children.length, 0, ...examples)
 
-  // Locate CLI docs after the API docs.
+  // The command reference follows the server API, or the utils where there is none.
   if (commands.length) {
     const api = findByPath(children, `${docsPathPrefix(version)}/api`)
     if (api) {
       const apiChildren = [...(api.children ?? [])]
-      const afterUtils = apiChildren.findIndex(item => item.path === `${docsPathPrefix(version)}/api/utils`) + 1
-      apiChildren.splice(afterUtils || apiChildren.length, 0, ...commands)
+      const after = (section: string) => apiChildren.findIndex(item => item.path === `${docsPathPrefix(version)}/api/${section}`) + 1
+      const index = after('server') || after('utils')
+      apiChildren.splice(index || apiChildren.length, 0, ...commands)
       api.children = apiChildren
     }
   }

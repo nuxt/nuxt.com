@@ -3,6 +3,8 @@ import type { NavigationItem } from 'comark-content'
 import type { ContentInstanceKey } from '../../shared/utils/content'
 import { cliInstanceKey, docsInstanceKey, moduleInstanceKey } from '../../shared/utils/content'
 import { docsPathPrefix, EXAMPLES_PATH_PREFIX } from '../../shared/utils/docs'
+import { cliDocsPathPrefix } from '../../shared/utils/cli'
+import { requestEvent } from '../utils/request-event'
 
 const VERSION = '4.x'
 
@@ -27,13 +29,9 @@ vi.stubGlobal('docTree', docTree)
 vi.stubGlobal('findByPath', findByPath)
 vi.stubGlobal('blogTree', blogTree)
 vi.stubGlobal('moduleDocsTrees', moduleDocsTrees)
-vi.stubGlobal('defineEventHandler', <T>(handler: T) => handler)
-vi.stubGlobal('getRouterParam', (event: Record<string, string>, name: string) => event[name])
-vi.stubGlobal('createError', (input: { statusCode: number, statusMessage: string }) =>
-  Object.assign(new Error(input.statusMessage), input))
-
-const handler = (await import('../../server/api/navigation/[version].get')).default as unknown as
-  (event: Record<string, string>) => Promise<NavigationItem[]>
+const route = (await import('../../server/api/navigation/[version].get')).default
+const handler = ({ version }: { version: string }): Promise<NavigationItem[]> =>
+  route(requestEvent(`/api/navigation/${version}`, { params: { version } }))
 
 const docsNav = [{
   title: 'Docs',
@@ -109,6 +107,23 @@ describe('docTree', () => {
     navigations.set(docsInstanceKey(VERSION), new Error('github is down'))
 
     await expect(docTree(VERSION)).rejects.toThrow('github is down')
+  })
+
+  it.each([
+    [['utils', 'kit'], ['utils', 'commands', 'kit']],
+    [['utils', 'server', 'kit'], ['utils', 'server', 'commands', 'kit']]
+  ])('places the command reference in the API section %j as %j', async (sections, expected) => {
+    const api = `${docsPathPrefix(VERSION)}/api`
+    navigations.set(docsInstanceKey(VERSION), [{
+      title: 'Docs',
+      path: docsPathPrefix(VERSION),
+      children: [{ title: 'API', path: api, children: sections.map(section => ({ title: section, path: `${api}/${section}` })) }]
+    }] as unknown as NavigationItem[])
+    navigations.set(cliInstanceKey(VERSION), [{ title: 'Commands', path: cliDocsPathPrefix(VERSION) }] as unknown as NavigationItem[])
+
+    const tree = await docTree(VERSION, { withExamples: false })
+
+    expect(findByPath(tree, api)?.children?.map(child => child.path)).toEqual(expected.map(section => `${api}/${section}`))
   })
 
   it('degrades to nothing when the cli instance fails', async () => {

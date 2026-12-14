@@ -105,7 +105,9 @@ watch(() => !!display.value.displayMessages.length, (hasMessages) => {
     await nextTick()
   })
   void transition.ready.catch(() => {})
-  onWatcherCleanup(() => transition.skipTransition())
+  let running = true
+  void transition.finished.finally(() => running = false)
+  onWatcherCleanup(() => running && transition.skipTransition())
 })
 
 function scrollMessages(to: 'top' | 'bottom') {

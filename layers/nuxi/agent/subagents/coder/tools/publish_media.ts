@@ -1,7 +1,7 @@
 import { basename } from 'node:path/posix'
 import { defineTool } from 'eve/tools'
 import { z } from 'zod'
-import { assertCanUseGithubTools, repositoryInput } from '../../../lib/github.js'
+import { assertAppInstalled, assertCanUseGithubTools, repositoryInput } from '../../../lib/github.js'
 import { CAPTURES_DIR } from '../../../lib/media/capture.js'
 import { publishMedia } from '../../../lib/media/publish.js'
 
@@ -27,6 +27,8 @@ export default defineTool({
 
     const bytes = await (await ctx.getSandbox()).readBinaryFile({ path })
     if (!bytes) throw new Error(`No file at "${path}".`)
+    // The upload's token is not the App's, so GitHub wouldn't stop it where the App isn't installed.
+    await assertAppInstalled(repository)
     const published = await publishMedia({ repository, name: basename(path), bytes })
 
     return { ...published, markdown: published.mediaType === 'video/mp4' ? published.url : `![${alt.replace(/[[\]\n]/g, ' ')}](${published.url})` }

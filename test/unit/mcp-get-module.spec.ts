@@ -1,6 +1,9 @@
 import { createError } from 'h3'
 import { describe, expect, it, vi } from 'vitest'
 
+// The tool caches through Nitro's storage, which only exists inside a Nitro build.
+vi.mock('nitropack/runtime', () => ({ defineCachedFunction: <T>(fn: T) => fn }))
+
 const fetchMock = vi.fn()
 vi.stubGlobal('$fetch', fetchMock)
 vi.stubGlobal('defineMcpTool', <T>(definition: T) => definition)
@@ -21,5 +24,14 @@ describe('get-module', () => {
       throw Object.assign(new Error('Not Found'), { statusCode: 404, statusMessage: 'Not Found' })
     })
     await expect(getModule.handler({ slug: '@nuxtjs/i18n' })).resolves.toMatchObject({ name: 'i18n', npm: '@nuxtjs/i18n', url: 'https://nuxt.com/modules/i18n' })
+  })
+
+  it('returns a clear message with the slug instead of generic Not Found on 404', async () => {
+    fetchMock.mockRejectedValueOnce(Object.assign(new Error('404 Not Found'), { statusCode: 404, statusMessage: 'Not Found' }))
+
+    await expect(getModule.handler({ slug: 'nonexistent-module' })).rejects.toMatchObject({
+      statusCode: 404,
+      message: 'Module not found: "nonexistent-module". Use list-modules to search available Nuxt modules.'
+    })
   })
 })

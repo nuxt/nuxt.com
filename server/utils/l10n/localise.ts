@@ -2,10 +2,10 @@ import type { ApplySegmentEvent, SegmentStatus, TranslationRecord } from '@diglo
 import { recordStatus, wordsByStatus } from '@diglot/core'
 import { apply, extract, translateLabel } from '@diglot/comark'
 import type { Node } from 'comark'
-import { textContent } from 'comark/utils'
 import type { ContentFile, NavigationItem } from 'comark-content'
 import { L10N_LOCALES, isLocalisedPage, type L10nCoverage, type L10nPageMeta, type L10nSegmentSource } from '../../../shared/utils/l10n'
 import type { L10nBundle } from './bundle'
+import { headingText } from '../content/plugins/heading-ids'
 
 /** Statuses a reader sees in place of a translation: the block keeps its English source. */
 const ENGLISH_STATUSES = new Set<SegmentStatus>(['untranslated', 'rejected'])
@@ -153,7 +153,7 @@ function headingTexts(nodes: Node[], links: TocLink[]): Map<string, string> {
     if (!Array.isArray(node) || typeof node[0] !== 'string') return
     const id = (node[1] as Record<string, unknown> | undefined)?.id
     if (typeof id === 'string' && ids.has(id) && /^h[1-6]$/.test(node[0])) {
-      texts.set(id, textContent(node).trim())
+      texts.set(id, headingText(node))
       return
     }
     for (let i = 2; i < node.length; i++) visit(node[i] as Node)

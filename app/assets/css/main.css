@@ -75,15 +75,46 @@ body {
 
 ::view-transition-group(nuxi-avatar),
 ::view-transition-group(nuxi-panel-avatar),
-::view-transition-group(chat-prompt) {
+::view-transition-group(chat-prompt),
+::view-transition-group(chat-thread) {
   animation-duration: 420ms;
   animation-timing-function: var(--ease-snappy);
+}
+
+/* Docs panel <-> chat page: the thread moves into place while the page crossfades around it. */
+html:active-view-transition-type(nuxi-chat) .nuxi-chat-thread {
+  view-transition-name: chat-thread;
+}
+
+html:active-view-transition-type(nuxi-chat)::view-transition-old(root) {
+  animation: 280ms ease both nuxi-fade-out;
+}
+
+html:active-view-transition-type(nuxi-chat)::view-transition-new(root) {
+  animation: 280ms ease both nuxi-fade-in;
+}
+
+::view-transition-old(chat-thread),
+::view-transition-new(chat-thread) {
+  height: 100%;
+  object-fit: none;
+  object-position: top center;
+  animation-duration: 320ms;
+}
+
+@keyframes nuxi-fade-out {
+  to { opacity: 0; }
+}
+
+@keyframes nuxi-fade-in {
+  from { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(nuxi-avatar),
   ::view-transition-group(nuxi-panel-avatar),
-  ::view-transition-group(chat-prompt) {
+  ::view-transition-group(chat-prompt),
+  ::view-transition-group(chat-thread) {
     animation-duration: 0s;
   }
 }

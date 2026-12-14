@@ -94,6 +94,16 @@ describe('localise', () => {
     expect((page.meta as { toc: { links: Array<{ id: string, text: string }> } }).toc.links.find(link => link.id === 'automation-and-conventions')?.text).toBe('Automation and Conventions')
   })
 
+  it('should leave badges out of the relabelled table of contents', async () => {
+    const page = structuredClone(pages.get(INTRODUCTION)!)
+    const heading = page.nodes!.find(node => Array.isArray(node) && (node[1] as Record<string, unknown>)?.id === 'automation-and-conventions') as ElementNode
+    heading.push(' ', ['badge', { color: 'info' }, 'v4.3'])
+    const localised = await localise(page, bundle())
+
+    const toc = (localised.meta as { toc: { links: Array<{ id: string, text: string }> } }).toc.links
+    expect(toc.find(link => link.id === 'automation-and-conventions')?.text).toBe('Automation and Conventions')
+  })
+
   it('should extract under the policy of the bundle', async () => {
     const page = pages.get(INTRODUCTION)!
     const records = new Map(Object.entries(raw.records))

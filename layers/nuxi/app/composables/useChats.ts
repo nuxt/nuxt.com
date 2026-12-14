@@ -1,6 +1,7 @@
 import { LazyChatModalConfirm, LazyChatModalRename } from '#components'
 import { isToday, isYesterday, subWeeks, subMonths } from 'date-fns'
-import { chatDetailCacheKey } from './useChatDetail'
+import { chatDetailCacheKey, markChatDeleted } from './useChatDetail'
+import { clearChatHandoff } from './eve/handoff'
 
 function groupChats(chats: UIChat[] | undefined | null) {
   const today: UIChat[] = []
@@ -138,6 +139,9 @@ export function useChats() {
         icon: 'i-lucide-trash'
       })
       removeChat(id)
+      markChatDeleted(id)
+      clearChatHandoff(id)
+      clearNuxtData(chatDetailCacheKey(id))
       if (route.params.id === id) {
         navigateTo('/dashboard/chat')
       }

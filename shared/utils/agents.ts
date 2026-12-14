@@ -23,6 +23,6 @@ export function agentWhenToUse(): string[] {
 export function agentHowToCall(domain: string): string[] {
   return [
     `Every documentation, blog and deploy page is also Markdown. Append \`.md\` to a URL, or send \`Accept: text/markdown\` on the HTML one. <${domain}/llms-full.txt> is the whole documentation in a single file, and <${domain}/sitemap.md> lists every page.`,
-    `For search and structured lookups, call the MCP server at <${domain}/mcp> (streamable HTTP), described by <${domain}/.well-known/mcp/server-card.json>. The REST endpoints under \`/api/v1\` are public, read-only and need no credentials: the module directory, its health data, and the core and ecosystem teams. <${domain}/openapi.json> describes them.`
+    `For search and structured lookups, call the MCP server at <${domain}/mcp> (streamable HTTP), described by <${domain}/mcp/server-card>. The REST endpoints under \`/api/v1\` are public, read-only and need no credentials: the module directory, its health data, and the core and ecosystem teams. <${domain}/openapi.json> describes them.`
   ]
 }

@@ -38,7 +38,7 @@ Templates (live previews — Web Analytics custom events, same \`projectId\` / \
   2. Nuxt UI `/mcp`, current and previous equal-length windows.
   3. For **each** project, explicit Markdown in the current window: `endswith(request_path, '.md') and environment eq 'production'`.
   4. For **each** project, negotiated Markdown in the current window: `contains(http_accept, 'text/markdown') and environment eq 'production'`.
-  5. For **each** project, discovery/intake in the current window: `(request_path eq '/llms.txt' or request_path eq '/llms-full.txt' or request_path eq '/sitemap.md' or request_path eq '/openapi.json' or request_path eq '/.well-known/mcp/server-card.json') and environment eq 'production'`.
+  5. For **each** project, discovery/intake in the current window: `(request_path eq '/llms.txt' or request_path eq '/llms-full.txt' or request_path eq '/sitemap.md' or request_path eq '/openapi.json' or request_path eq '/mcp/server-card' or request_path eq '/.well-known/ai-catalog.json' or request_path eq '/.well-known/mcp/server-card.json') and environment eq 'production'`.
 - Required detail queries after the totals:
   - For **each** MCP project, group the current window by `client_user_agent` (limit 25), then by `request_method` + `http_status` (limit 20).
   - For **each** project, group explicit Markdown by `request_path` (limit 5).

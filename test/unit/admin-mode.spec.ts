@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { isAdminMode } from '../../layers/nuxi/agent/lib/identity/admin-mode'
-import { allowedRepository, githubToolsApproval, repositoryInput, updatePullRequestApproval } from '../../layers/nuxi/agent/lib/github'
+import { getToken } from '@vercel/connect'
+import { assertAppInstalled, githubToolsApproval, repositoryInput, repositoryName, updatePullRequestApproval } from '../../layers/nuxi/agent/lib/github'
+import { withGithubToken } from '../../layers/nuxi/agent/lib/github-token'
 
 vi.mock('@vercel/connect', () => ({ getToken: vi.fn(async () => 'app-token') }))
 
@@ -120,20 +122,14 @@ describe('isAdminMode', () => {
 })
 
 describe('the repositories the coder may write to', () => {
-  const allowed = ['nuxt/nuxt.com', 'nuxt-modules/*']
-
-  it('allows a listed repository and every repository of a listed account, whatever the case', () => {
-    expect(allowedRepository('nuxt/nuxt.com', allowed)).toBe('nuxt/nuxt.com')
-    expect(allowedRepository('Nuxt/Nuxt.com', allowed)).toBe('nuxt/nuxt.com')
-    expect(allowedRepository('nuxt-modules/i18n', allowed)).toBe('nuxt-modules/i18n')
-    expect(allowedRepository('Nuxt-Modules/.github', allowed)).toBe('nuxt-modules/.github')
+  it('takes any repository named as `owner/name`, in the lower case GitHub reads it in', () => {
+    expect(repositoryName('nuxt/nuxt.com')).toBe('nuxt/nuxt.com')
+    expect(repositoryName('nuxt-modules/mcp-toolkit')).toBe('nuxt-modules/mcp-toolkit')
+    expect(repositoryName('Nuxt-Modules/.github')).toBe('nuxt-modules/.github')
   })
 
   it.each([
-    ['another repository of an account listed for one', 'nuxt/ui'],
-    ['an account that only starts like a listed one', 'nuxt-modules-evil/i18n'],
-    ['a listed account as a repository name', 'evil/nuxt-modules'],
-    ['the pattern itself', 'nuxt-modules/*'],
+    ['an owner pattern', 'nuxt-modules/*'],
     ['a third segment', 'nuxt-modules/i18n/extra'],
     ['a name that climbs', 'nuxt-modules/..'],
     ['a name with a query', 'nuxt-modules/i18n?x=1'],
@@ -141,15 +137,26 @@ describe('the repositories the coder may write to', () => {
     ['no owner', 'nuxt.com'],
     ['something that is not text', null]
   ])('refuses %s', (_, repository) => {
-    expect(allowedRepository(repository, allowed)).toBeUndefined()
+    expect(repositoryName(repository)).toBeUndefined()
   })
 
-  it('gives a tool the default repository, and refuses one outside the list before the tool runs', () => {
+  it('gives a tool the default repository, and refuses a malformed one before the tool runs', () => {
     const input = repositoryInput('Repository to commit to')
 
     expect(input.parse(undefined)).toBe('nuxt/nuxt.com')
-    expect(input.parse('Nuxt/nuxt.com')).toBe('Nuxt/nuxt.com')
-    expect(() => input.parse('nuxt/ui')).toThrow('Not a repository Nuxi works on: nuxt/nuxt.com.')
+    expect(input.parse('nuxt-modules/mcp-toolkit')).toBe('nuxt-modules/mcp-toolkit')
+    expect(() => input.parse('nuxt-modules/*')).toThrow('Name a GitHub repository as `owner/name`.')
+  })
+
+  it('refuses a repository the nuxi-code App has no token for', async () => {
+    vi.mocked(getToken).mockRejectedValueOnce(new Error('Connector installation is required'))
+
+    await expect(assertAppInstalled('someone/else')).rejects.toThrow('Nuxi works only on repositories where the nuxi-code GitHub App is installed, and it got no token of the App for someone/else: Connector installation is required')
+    await expect(assertAppInstalled('nuxt-modules/mcp-toolkit')).resolves.toBeUndefined()
+    expect(vi.mocked(getToken)).toHaveBeenLastCalledWith('github/nuxi-code', {
+      subject: { type: 'app' },
+      authorizationDetails: [{ type: 'github_app_installation', org: 'nuxt-modules', repositories: ['mcp-toolkit'] }]
+    })
   })
 })
 
@@ -196,6 +203,7 @@ describe('githubToolsApproval', () => {
 
     expect(await decide('commit_changes', slackUser, { branch: 'nuxi/showcase-world-triathlon' })).toBeUndefined()
     expect(await decide('commit_changes', slackUser, { branch: 'nuxi/showcase-world-triathlon-assets' })).toBeUndefined()
+    expect(await decide('commit_changes', slackUser, { repository: 'nuxt-modules/mcp-toolkit', branch: 'nuxi/fix-typo' })).toBeUndefined()
     expect(heads).toEqual([])
   })
 
@@ -231,9 +239,9 @@ describe('githubToolsApproval', () => {
 
   it('denies a commit it can\'t place, instead of letting it through unasked', async () => {
     const heads = githubWithPullRequests()
-    const unplaced = { type: 'denied', reason: 'A commit names a branch of one of these repositories: nuxt/nuxt.com.' }
+    const unplaced = { type: 'denied', reason: 'A commit names a branch and a repository, as `owner/name`.' }
 
-    expect(await decide('commit_changes', slackUser, { repository: 'nuxt/ui', branch: 'nuxi/showcase-world-triathlon' })).toEqual(unplaced)
+    expect(await decide('commit_changes', slackUser, { repository: 'nuxt-modules/*', branch: 'nuxi/showcase-world-triathlon' })).toEqual(unplaced)
     expect(await decide('commit_changes', slackUser, { repository: null, branch: 'nuxi/showcase-world-triathlon' })).toEqual(unplaced)
     expect(await decide('commit_changes', slackUser, { message: 'docs: fix typo' })).toEqual(unplaced)
     expect(await decide('commit_changes', slackUser)).toEqual(unplaced)
@@ -325,6 +333,29 @@ describe('updatePullRequestApproval', () => {
     expect(await decide({ owner: 'nuxt', repo: 'ui', pullNumber: 2713 })).toBe('user-approval')
     expect(await decide({ repo: 'ui', pullNumber: 2713 })).toBe('user-approval')
     expect(await decide()).toBe('user-approval')
-    expect(paths).toHaveLength(1)
+    expect(paths).toEqual(['/repos/nuxt/nuxt.com/pulls/9999', '/repos/nuxt/ui/pulls/2713', '/repos/nuxt/ui/pulls/2713'])
+  })
+})
+
+describe('withGithubToken', () => {
+  it('passes actingAs="user" for a user principal and actingAs="app" otherwise', async () => {
+    const userCall = vi.fn(async (token: string, actingAs: 'user' | 'app') => ({ token, actingAs }))
+    const userCtx = {
+      session: { auth: { current: { principalType: 'user' } } },
+      getToken: vi.fn(async () => ({ token: 'user-token' })),
+      requireAuth: vi.fn()
+    } as unknown as Parameters<typeof withGithubToken>[0]
+
+    expect(await withGithubToken(userCtx, 'nuxt/nuxt.com', userCall)).toEqual({ token: 'user-token', actingAs: 'user' })
+
+    const appCall = vi.fn(async (token: string, actingAs: 'user' | 'app') => ({ token, actingAs }))
+    const appCtx = {
+      session: { auth: { current: localDevAuth } },
+      getToken: vi.fn(),
+      requireAuth: vi.fn()
+    } as unknown as Parameters<typeof withGithubToken>[0]
+
+    expect(await withGithubToken(appCtx, 'nuxt/nuxt.com', appCall)).toEqual({ token: 'app-token', actingAs: 'app' })
+    expect(appCtx.getToken).not.toHaveBeenCalled()
   })
 })

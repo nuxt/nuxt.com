@@ -570,3 +570,14 @@ websites:
     screenshotOptions:
       removeElements: ['.mm-shop-chat-launcher', '.mm-shop-chat-frame']
       delay: 8
+  - name: Champagne Bollinger
+    url: https://www.champagne-bollinger.com/en/
+    industry: Retail & Food
+    logo:
+      width: 170
+      height: 32
+    screenshotOptions:
+      hideElements: ['.age-gate', '#onetrust-consent-sdk', '.popin-push-1829']
+      removeElements: ['.age-gate', '#onetrust-consent-sdk', '.popin-push-1829']
+      scripts: ["document.body.classList.remove('age-gate--open'); document.getElementById('main').style.filter = 'none'"]
+      delay: 4

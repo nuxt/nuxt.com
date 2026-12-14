@@ -1,9 +1,10 @@
-import type { UseEveAgentStatus } from 'eve/vue'
+import type { UseEveAgentSnapshot, UseEveAgentStatus } from 'eve/vue'
 import { activeTurn } from 'eve/events'
 import { useEveAgent } from 'eve/vue'
 import type { UIMessage } from 'ai'
 import { toEveUserContent } from '../../../shared/utils/paste-attachment'
 import { eveMessagesToUIMessages } from './adapter'
+import { readChatHandoff, registerChatHandoff } from './handoff'
 import type { AgentChatHandle, AgentChatStatus } from './types'
 
 export interface UseEveChatOptions {
@@ -14,6 +15,8 @@ export interface UseEveChatOptions {
   /** Resolved before every turn — ephemeral, never persisted to session history. */
   clientContext?: () => string | undefined
   onFinish?: (result: EveChatFinish) => void | Promise<void>
+  /** Continues the conversation the docs panel or chat page left for this chat and account, and leaves this one for the other. */
+  handoff?: { key: string, account: string | null }
 }
 
 export interface EveChatFinish {
@@ -22,10 +25,10 @@ export interface EveChatFinish {
 }
 
 function toChatStatus(status: UseEveAgentStatus, error: Error | undefined): AgentChatStatus {
-  // `resuming` (catching up on an attached session) has no `AgentChatStatus`
-  // equivalent — surface it as busy until the check settles.
-  if (status === 'resuming') return 'submitted'
-  if (status === 'busy') return 'streaming'
+  // `resuming` only follows a turn handed over mid-answer, so it shows as the answer it
+  // continues. As `submitted` it would swap the thinking indicator for the reply once the
+  // stream caught up, which cancels the view transition that brought the chat here.
+  if (status === 'resuming' || status === 'busy') return 'streaming'
   return error ? 'error' : 'ready'
 }
 
@@ -40,12 +43,29 @@ async function sendUserParts(
 export function useEveChat(options: UseEveChatOptions): AgentChatHandle & {
   send: (input: string | { parts: UIMessage['parts'] }) => Promise<void>
   hasAgentMessage: (role: UIMessage['role']) => boolean
+  /** Whether this chat continues another component's live conversation. */
+  handedOff: boolean
 } {
+  // Taken over from the panel or page: show its seed and events as they were, and
+  // keep following a turn that is still running instead of sending it again.
+  const handoff = options.handoff ? readChatHandoff(options.handoff.key, options.handoff.account) : undefined
+  const cursor = handoff ? handoff.cursor : options.sessionCursor
+  let finishedSinceHandoff = false
+
+  function finish(messages: UseEveAgentSnapshot['messages'], session: UseEveAgentSnapshot['session']) {
+    void options.onFinish?.({
+      messages: eveMessagesToUIMessages(messages.filter(isLive), session?.sessionId),
+      session: session && { sessionId: session.sessionId, streamIndex: session.streamIndex }
+    })
+  }
+
   const agent = useEveAgent({
     // `initialSession` attaches to an existing Eve session, so it is only set
     // once a cursor has been persisted. A fresh chat leaves it undefined so Eve
     // creates the session and reports its id back through `onFinish`.
-    initialSession: options.sessionCursor ?? undefined,
+    initialSession: handoff ? handoff.session : options.sessionCursor ?? undefined,
+    initialEvents: handoff?.events,
+    resume: Boolean(handoff?.busy && handoff.session),
     headers: options.headers,
     // Page context belongs to the turn it was sent with, not to the thread —
     // `clientContext` reaches the model for that call only and never lands in
@@ -55,18 +75,24 @@ export function useEveChat(options: UseEveChatOptions): AgentChatHandle & {
       return clientContext ? { ...input, clientContext } : input
     },
     onFinish: (snapshot) => {
-      const sessionId = snapshot.session?.sessionId
-      void options.onFinish?.({
-        messages: eveMessagesToUIMessages(snapshot.messages.filter(isLive), sessionId),
-        session: snapshot.session && { sessionId: snapshot.session.sessionId, streamIndex: snapshot.session.streamIndex }
-      })
+      finishedSinceHandoff = true
+      finish(snapshot.messages, snapshot.session)
     }
   })
+
+  // A turn that settled between the handoff and the resume arrives as history, which
+  // fires no `onFinish`: save it once the resume catches up.
+  if (handoff?.busy) {
+    watch(agent.status, (status) => {
+      if (status !== 'idle' || finishedSinceHandoff) return
+      finishedSinceHandoff = true
+      finish(agent.messages.value, agent.session.value)
+    })
+  }
 
   // A saved cursor alone doesn't move where the stream opens, so the first send
   // replays the session from line 0 and its earlier turns, which the seed
   // already holds, would render twice. Hide every turn seen before the cursor.
-  const cursor = options.sessionCursor
   const replayedTurnIds = computed(() => {
     const ids = new Set<string>()
     if (!cursor) return ids
@@ -87,7 +113,23 @@ export function useEveChat(options: UseEveChatOptions): AgentChatHandle & {
     eveMessagesToUIMessages(agent.messages.value.filter(isLive), agent.session.value?.sessionId)
   )
 
-  const seedMessages = computed(() => toValue(options.initialMessages) ?? [])
+  const seedMessages = computed(() => handoff ? handoff.seed : toValue(options.initialMessages) ?? [])
+
+  if (options.handoff && import.meta.client) {
+    onScopeDispose(registerChatHandoff(options.handoff.key, options.handoff.account, () => {
+      // Drop a partly received line: the next client reads it again from the stream.
+      const events = agent.events.value
+      let end = events.length
+      while (end > 0 && events[end - 1]!.meta.endOfLine === false) end--
+      return {
+        seed: seedMessages.value,
+        cursor: cursor ?? null,
+        events: events.slice(0, end),
+        session: agent.session.value,
+        busy: agent.status.value !== 'idle' || Boolean(activeTurn(agent.view.value))
+      }
+    }))
+  }
 
   const messages = computed(() => {
     const live = liveMessages.value
@@ -132,6 +174,7 @@ export function useEveChat(options: UseEveChatOptions): AgentChatHandle & {
   return {
     send,
     hasAgentMessage,
+    handedOff: Boolean(handoff),
     get messages() {
       return messages.value
     },

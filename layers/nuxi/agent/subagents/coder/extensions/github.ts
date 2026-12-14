@@ -1,5 +1,5 @@
 import githubExtension from '@github-tools/eve-extension'
-import { DEFAULT_REPOSITORY, GITHUB_CONNECTOR, GITHUB_REPOSITORIES, updatePullRequestApproval } from '../../../lib/github.js'
+import { DEFAULT_REPOSITORY, GITHUB_CONNECTOR, updatePullRequestApproval } from '../../../lib/github.js'
 
 const [owner, repo] = DEFAULT_REPOSITORY.split('/')
 
@@ -24,11 +24,11 @@ export default githubExtension({
     'resolveReviewThread',
     'getCommit',
     'compareCommits',
-    'searchCode' // a free-text query: `repositories` can't hold it to the allowed repositories
+    'searchCode' // the coder searches its clone
   ],
-  // Calls default to the first repository and are refused outside the list, whose syntax is the guardrail's.
+  // Calls default to nuxt/nuxt.com. No repository guardrail: GitHub refuses a write where the App
+  // isn't installed, since every call runs with a token issued through it.
   context: { owner, repo },
-  guardrails: { repositories: [...GITHUB_REPOSITORIES] },
   // Each call runs as the person who asked, so the pull request is theirs on GitHub. Someone who
   // hasn't connected GitHub yet gets a sign-in prompt instead of the App. Only `pnpm nuxi` with
   // `NUXI_CLI_ADMIN=1`, which has no GitHub user, runs as the App, for local testing.
