@@ -7,13 +7,14 @@ const props = defineProps<{ first?: string, second?: string }>()
 const actions = inject<Ref<FollowUpActions | undefined>>('chat-follow-ups')
 const { rateLimitReached } = useNuxtAgent()
 // The pill shows exactly what it sends, so drop any Markdown the model slipped in.
-const suggestions = computed(() => [props.first, props.second].map(raw => raw?.replace(/\*\*|`/g, '').trim()).filter(Boolean) as string[])
+const suggestions = computed(() => [props.first, props.second].map(raw => typeof raw === 'string' ? raw.replace(/\*\*|`/g, '').trim() : '').filter(Boolean) as string[])
 
 // The pills appear once the answer settles, after the chat stops following new content,
 // so bring them into view, unless the reader has scrolled away from the end.
 const reducedMotion = usePreferredReducedMotion()
 function reveal(el: Element) {
-  if (el.getBoundingClientRect().top < window.innerHeight) {
+  const bottom = Math.min(window.innerHeight, el.closest('.nuxi-chat-thread')?.getBoundingClientRect().bottom ?? Infinity)
+  if (el.getBoundingClientRect().top < bottom) {
     el.scrollIntoView({ block: 'nearest', behavior: reducedMotion.value === 'reduce' ? 'instant' : 'smooth' })
   }
 }
