@@ -159,7 +159,7 @@ onNuxtReady(() => {
 
 <template>
   <div v-if="pageData">
-    <FairyLights v-if="showLights" :drop="24" />
+    <FairyLights v-if="showLights" :drop="40" />
 
     <UPageHero
       class="relative"
