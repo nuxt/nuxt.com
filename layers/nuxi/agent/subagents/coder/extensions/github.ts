@@ -8,6 +8,15 @@ const [owner, repo] = DEFAULT_REPOSITORY.split('/')
 export default githubExtension({
   connector: GITHUB_CONNECTOR,
   preset: 'pr-author',
+  // Read-only GitHub Actions, to check CI such as whether `main` is failing and why. They need the
+  // App's Actions (read) permission. `triggerWorkflow`, `cancelWorkflowRun` and `rerunWorkflowRun`
+  // stay out: the coder never starts, stops or re-runs a workflow.
+  include: [
+    'listWorkflowRuns',
+    'getWorkflowRun',
+    'listWorkflowJobs',
+    'getWorkflowJobLogs'
+  ],
   // Reading a repository and its pull requests, and opening a pull request. Files reach GitHub
   // through `commit_changes` only, from a clone the coder could run: one way to commit, with one
   // rule for the branch it goes to. Review-thread tools can come later.
