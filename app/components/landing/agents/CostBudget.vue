@@ -17,26 +17,26 @@ const perDay = computed(() => (count.value / 21).toLocaleString('en-US', { maxim
 
 <template>
   <section aria-label="Monthly API budget calculator">
-    <AgentsHeading
+    <LandingAgentsHeading
       id="cost"
       index="03"
       :title="selected ? `How far does $${budget} go?` : 'What does a build cost?'"
     >
       <template v-if="selected">
-        Pick a monthly budget. Using the same {{ tasks.length }} tasks and each model’s API rates, we can estimate how many similar tasks it could solve.
+        {{ selected.model }} averaged <strong class="font-medium text-highlighted">${{ selected.per.toFixed(3) }} per solved task</strong>. Pick a model and budget to estimate how many similar Nuxt tasks it could solve.
       </template>
-    </AgentsHeading>
-    <div v-if="selected" class="grid gap-8 lg:grid-cols-[300px_minmax(0,1fr)] lg:gap-12">
-      <div>
+    </LandingAgentsHeading>
+    <div v-if="selected" class="grid gap-y-5 lg:grid-cols-[300px_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:gap-y-1">
+      <div class="estimate self-start bg-default max-lg:py-3">
         <fieldset>
-          <legend class="mb-3 font-mono text-[11px] text-muted">
+          <legend class="mb-2 font-mono text-xs text-muted lg:mb-3 lg:text-[11px]">
             Monthly API budget
           </legend>
-          <div class="inline-flex rounded-full border border-default p-[3px]">
+          <div class="grid grid-cols-4 rounded-full border border-default p-[3px] lg:inline-flex">
             <label
               v-for="b in budgets"
               :key="b"
-              class="grid h-8 cursor-pointer place-items-center rounded-full px-4 font-mono text-[12px] tabular-nums transition-colors has-focus-visible:outline-2 has-focus-visible:outline-primary"
+              class="grid h-11 cursor-pointer place-items-center rounded-full font-mono text-[13px] tabular-nums transition-colors has-focus-visible:outline-2 has-focus-visible:outline-primary lg:h-8 lg:px-4 lg:text-xs"
               :class="budget === b ? 'bg-inverted text-inverted' : 'text-muted hover:text-highlighted'"
             >
               <input v-model="budget" type="radio" name="budget" :value="b" class="sr-only">
@@ -44,30 +44,23 @@ const perDay = computed(() => (count.value / 21).toLocaleString('en-US', { maxim
             </label>
           </div>
         </fieldset>
-        <p class="mt-7 flex items-center gap-2 font-mono text-xs text-default lg:mt-10">
-          <span class="size-1.5 rounded-full bg-primary" />
-          {{ selected.model }}
-        </p>
-        <p class="mt-2 font-heading text-[72px]/none font-medium tracking-[-0.045em] text-highlighted tabular-nums sm:text-[88px]/none" aria-hidden="true">
-          {{ Math.round(count).toLocaleString('en-US') }}
-        </p>
-        <p class="mt-2 text-base text-highlighted" aria-live="polite" aria-atomic="true">
-          <span class="sr-only">{{ selected.model }} at ${{ budget }}: {{ month }}</span>
-          tasks solved per month
-        </p>
-        <p class="mt-1 text-sm text-muted tabular-nums">
-          About {{ perDay }} a day over 21 workdays.
-        </p>
-        <p class="mt-6 max-w-[44ch] text-sm/6 text-pretty text-muted">
-          One run through all {{ tasks.length }} tasks averaged <span class="text-default">${{ (selected.per * selected.solved).toFixed(2) }}</span> at list prices, including misses. With {{ selected.solved }} first-try passes, that’s <span class="text-default">${{ selected.per.toFixed(3) }} per solved task</span>.
-        </p>
-        <NuxtLink to="/evals" class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-highlighted transition-colors hover:text-primary">
-          See the runs
-          <UIcon name="i-lucide-arrow-right" class="size-3.5" />
-        </NuxtLink>
+        <div class="mt-4 grid grid-cols-[auto_1fr] items-center gap-x-4 lg:mt-10 lg:block">
+          <p class="flex items-center gap-2 font-mono text-xs text-default">
+            <span class="size-1.5 rounded-full bg-primary" />
+            {{ selected.model }}
+          </p>
+          <p class="col-start-1 row-span-2 row-start-1 font-heading text-[min(11vw,52px)]/none font-medium tracking-[-0.045em] text-highlighted tabular-nums lg:mt-2 lg:text-[88px]/none" aria-hidden="true">
+            {{ Math.round(count).toLocaleString('en-US') }}
+          </p>
+          <p class="text-sm text-highlighted lg:mt-2 lg:text-base" aria-live="polite" aria-atomic="true">
+            <span class="sr-only">{{ selected.model }} at ${{ budget }}: {{ month }}</span>
+            <span class="max-lg:hidden">estimated tasks solved per month</span>
+            <span class="lg:hidden">est. tasks per month</span>
+          </p>
+        </div>
       </div>
 
-      <fieldset class="min-w-0 text-xs tabular-nums sm:text-[13px]">
+      <fieldset class="min-w-0 text-xs tabular-nums sm:text-[13px] lg:row-span-2 lg:col-start-2 lg:row-start-1">
         <legend class="sr-only">
           Choose a model
         </legend>
@@ -79,10 +72,10 @@ const perDay = computed(() => (count.value / 21).toLocaleString('en-US', { maxim
         <label
           v-for="(m, i) in rows"
           :key="m.model"
-          class="row relative -mx-2 h-13 cursor-pointer rounded-md px-2 text-default transition-colors hover:bg-muted hover:text-highlighted has-checked:bg-primary/6 has-checked:text-highlighted has-focus-visible:outline-2 has-focus-visible:outline-primary sm:h-10"
+          class="row relative -mx-2 h-13 cursor-pointer rounded-md px-2 text-default transition-colors hover:bg-muted hover:text-highlighted has-checked:bg-primary/6 has-checked:text-highlighted has-focus-visible:outline-2 has-focus-visible:outline-primary sm:h-11 lg:h-10"
         >
           <span class="flex items-center gap-2.5">
-            <input v-model="selectedIndex" type="radio" name="model" :value="i" class="size-3 shrink-0 appearance-none rounded-full border border-accented outline-none checked:border-primary checked:bg-primary checked:shadow-[inset_0_0_0_2px_var(--ui-bg)]">
+            <input v-model="selectedIndex" type="radio" name="model" :value="i" class="size-3 shrink-0 scroll-mt-64 appearance-none rounded-full border border-accented outline-none checked:border-primary checked:bg-primary checked:shadow-[inset_0_0_0_2px_var(--ui-bg)] lg:scroll-mt-24">
             {{ m.model }}
           </span>
           <span class="text-end font-mono text-xs text-muted">${{ m.per.toFixed(3) }}<span class="sr-only"> per solved task</span></span>
@@ -94,11 +87,31 @@ const perDay = computed(() => (count.value / 21).toLocaleString('en-US', { maxim
           </span>
         </label>
       </fieldset>
+      <div>
+        <p class="mb-2 text-sm text-muted tabular-nums lg:mb-6">
+          About {{ perDay }} a day over 21 workdays.
+        </p>
+        <p class="max-w-[44ch] text-sm/6 text-pretty text-muted">
+          We divide the cost of all {{ tasks.length }} tasks, including misses (<span class="text-default">${{ (selected.per * selected.solved).toFixed(2) }}</span> at API list prices), by the <span class="text-default">{{ selected.solved }} first-try passes</span>.
+        </p>
+        <NuxtLink to="/evals" class="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-highlighted transition-colors hover:text-primary max-lg:min-h-11">
+          See the runs
+          <UIcon name="i-lucide-arrow-right" class="size-3.5" />
+        </NuxtLink>
+      </div>
     </div>
   </section>
 </template>
 
 <style scoped>
+@media (width < 1024px) and (height >= 540px) {
+  .estimate {
+    position: sticky;
+    top: var(--ui-header-height);
+    z-index: 10;
+    border-bottom: 1px solid var(--hair);
+  }
+}
 .track::before {
   content: '';
   position: absolute;

@@ -117,16 +117,16 @@ onBeforeUnmount(stop)
           <span class="truncate">shop.example/products/linen-shirt</span>
         </span>
       </div>
-      <div class="flex gap-4 p-3 sm:gap-5 sm:p-4">
-        <div class="product grid w-[40%] max-w-32 shrink-0 place-items-center rounded-[8px] sm:max-w-44">
-          <svg viewBox="0 0 120 120" class="size-[92px] sm:size-[120px]" aria-hidden="true">
+      <div class="flex gap-3 p-3 sm:gap-5 sm:p-4">
+        <div class="product grid w-[40%] max-w-32 place-items-center rounded-[8px] sm:max-w-44">
+          <svg viewBox="0 0 120 120" class="w-full max-w-[108px] sm:max-w-[120px]" aria-hidden="true">
             <ellipse cx="60" cy="104" rx="34" ry="3.5" class="shadow-ell" />
             <path d="M38 30 L50 22 Q60 30 70 22 L82 30 L94 46 L84 52 L80 46 L80 96 L40 96 L40 46 L36 52 L26 46 Z" class="shirt" />
             <path d="M50 22 Q60 36 70 22" class="collar" />
             <path d="M60 32 L60 96" class="placket" />
           </svg>
         </div>
-        <div class="flex min-w-0 flex-1 flex-col pt-1">
+        <div class="flex min-w-36 flex-1 flex-col pt-1">
           <p class="text-[17px]/6 font-medium text-highlighted">
             Linen shirt
           </p>
@@ -140,7 +140,7 @@ onBeforeUnmount(stop)
               :key="s"
               type="button"
               :aria-pressed="size === s"
-              class="grid size-8 place-items-center rounded-[7px] border font-mono text-[11px] transition-[color,border-color,transform] duration-300 hover:border-primary focus-visible:outline-primary"
+              class="grid size-11 place-items-center rounded-[7px] border font-mono text-xs transition-[color,border-color,transform] duration-300 hover:border-primary focus-visible:outline-primary sm:size-8 sm:text-[11px]"
               :class="[size === s ? 'border-primary/60 text-highlighted' : 'border-(--hair) text-dimmed', cur.press && cur.on && size !== 'M' && s === 'M' && 'scale-[0.94]']"
               @click="selectSize(s, 'you')"
             >
@@ -151,7 +151,7 @@ onBeforeUnmount(stop)
             <button
               ref="btn"
               type="button"
-              class="inline-flex h-9 w-full max-w-[200px] items-center justify-center gap-2 rounded-[8px] bg-primary text-[13px] font-medium text-(--seam-on-primary) transition-transform"
+              class="inline-flex h-11 w-full max-w-[200px] items-center justify-center gap-2 rounded-[8px] bg-primary text-[13px] font-medium text-(--seam-on-primary) transition-transform sm:h-9"
               :class="cur.press && cur.on && size === 'M' && 'scale-[0.97]'"
               @click="addToCart('you')"
             >
@@ -188,11 +188,11 @@ onBeforeUnmount(stop)
           <span class="text-highlighted">{{ t.name }}</span><span class="truncate text-dimmed">({{ t.args }})</span>
         </li>
       </ul>
-      <div class="mt-1.5 flex h-9 items-center justify-between border-t border-(--hair) px-2 font-mono">
+      <div class="mt-1.5 flex h-12 items-center justify-between border-t border-(--hair) px-2 font-mono sm:h-9">
         <span class="text-[10px] tracking-[0.08em] text-dimmed uppercase">Calls</span>
         <button
           type="button"
-          class="inline-flex h-8 items-center gap-1.5 rounded-sm text-[11px] text-muted transition-colors hover:text-primary focus-visible:outline-primary"
+          class="inline-flex h-11 items-center gap-1.5 rounded-sm text-xs text-default transition-colors hover:text-primary focus-visible:outline-primary sm:h-8 sm:text-[11px] sm:text-muted"
           @click="visit"
         >
           <UIcon name="i-lucide-rotate-ccw" class="size-3" />

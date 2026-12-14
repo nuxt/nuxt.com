@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { models, tasks } from '#build/agent-evals'
 import mcp from '#build/mcp-tools.mjs'
 
 definePageMeta({ heroBackground: false })
@@ -27,26 +26,26 @@ function revealBenchmark(event: Event) {
 
 <template>
   <div class="seam-tokens">
-    <AgentsHero />
+    <LandingAgentsHero />
 
     <UContainer>
-      <AgentsHeading
+      <LandingAgentsHeading
         id="development"
         index="01"
         title="One file for the page."
         sub="One for the API."
       >
         Ask your agent to add <code>/products</code>. It writes the page in <code>app/pages/</code> and the endpoint in <code>server/api/</code>. Nuxt registers both routes from the file names and auto-imports your existing <code>ProductCard</code>.
-      </AgentsHeading>
+      </LandingAgentsHeading>
 
-      <div class="flex flex-col gap-16 lg:gap-20">
-        <div class="grid gap-8 lg:gap-10">
-          <LazyAgentsSceneLoop hydrate-on-visible />
-          <AgentsCostUnwritten />
+      <div class="flex flex-col gap-12 sm:gap-16 lg:gap-20">
+        <div class="grid gap-6 sm:gap-8 lg:gap-10">
+          <LazyLandingAgentsSceneLoop hydrate-on-visible />
+          <LandingAgentsCostUnwritten />
         </div>
 
-        <div class="grid gap-16 lg:grid-cols-2 lg:gap-y-7">
-          <AgentsFrame
+        <div class="grid gap-12 sm:gap-16 lg:grid-cols-2 lg:gap-y-7">
+          <LandingAgentsFrame
             id="connect-your-agent"
             title="Connect your agent to the docs"
             :description="`No need to paste the data fetching guide into chat. Add this URL to your agent’s MCP settings for ${mcp.tools.length} tools to look up docs, modules and releases.`"
@@ -54,13 +53,13 @@ function revealBenchmark(event: Event) {
             link="Nuxt MCP Toolkit"
             class="scroll-mt-24"
           >
-            <LazyAgentsSceneConnect hydrate-on-visible />
+            <LazyLandingAgentsSceneConnect hydrate-on-visible />
             <template #footer>
-              <UInputCopy value="https://nuxt.com/mcp" class="mt-4 block max-w-[460px]" />
+              <UInputCopy value="https://nuxt.com/mcp" class="mt-4 block max-w-[460px] max-sm:[&_button]:size-11 max-sm:[&_input]:h-11" />
             </template>
-          </AgentsFrame>
+          </LandingAgentsFrame>
 
-          <AgentsFrame
+          <LandingAgentsFrame
             title="The same guide, 96% smaller"
             to="https://nuxt.com/raw/docs/4.x/getting-started/data-fetching.md"
             link="Read the Markdown"
@@ -68,12 +67,12 @@ function revealBenchmark(event: Event) {
             <template #description>
               The agent reads Markdown without the navigation or scripts. In a terminal, <code>nuxt docs useFetch --no-open</code> searches the docs for your installed version.
             </template>
-            <LazyAgentsSceneMarkdown hydrate-on-visible />
-          </AgentsFrame>
+            <LazyLandingAgentsSceneMarkdown hydrate-on-visible />
+          </LandingAgentsFrame>
         </div>
 
-        <div class="grid gap-16 lg:grid-cols-2 lg:gap-y-7">
-          <AgentsFrame
+        <div class="grid gap-12 sm:gap-16 lg:grid-cols-2 lg:gap-y-7">
+          <LandingAgentsFrame
             title="Types from the API to the page"
             to="https://github.com/nuxt/nuxt/pull/36238"
             link="Benchmark"
@@ -82,10 +81,10 @@ function revealBenchmark(event: Event) {
             <template #description>
               Rename <code>price</code> in the API and <code>nuxt typecheck</code> flags the old name in Vue. The faster that check runs, the sooner your agent can fix the page.
             </template>
-            <LazyAgentsSceneTypecheck hydrate-on-visible />
-          </AgentsFrame>
+            <LazyLandingAgentsSceneTypecheck hydrate-on-visible />
+          </LandingAgentsFrame>
 
-          <AgentsFrame
+          <LandingAgentsFrame
             title="Trace a failed request to the source"
             to="/docs/errors/e1001"
             link="Error docs"
@@ -93,54 +92,47 @@ function revealBenchmark(event: Event) {
             <template #description>
               If a product fails to load, <code>nuxt curl /api/products/42</code> finds the running server. Nuxt points to the exact line in your code and lets you copy the error as a prompt.
             </template>
-            <LazyAgentsSceneErrors hydrate-on-visible />
-          </AgentsFrame>
+            <LazyLandingAgentsSceneErrors hydrate-on-visible />
+          </LandingAgentsFrame>
         </div>
       </div>
 
-      <AgentsHeading
-        id="first-try"
-        index="02"
-        title="Where do agents get stuck?"
-      >
-        Can an agent move a fetch to the server and still handle loading and errors? That’s one of {{ tasks.length }} Nuxt tasks we gave {{ models.length }} models. We checked each first attempt against hidden tests.
-      </AgentsHeading>
-      <LazyAgentsSceneEvals hydrate-on-visible />
+      <LazyLandingAgentsSceneEvals hydrate-on-visible />
 
-      <LazyAgentsCostBudget hydrate-on-visible />
+      <LazyLandingAgentsCostBudget hydrate-on-visible />
 
-      <AgentsFrame
+      <LandingAgentsFrame
         id="shop-benchmark"
         title="What about a whole app?"
         description="In a separate test, Claude built the same storefront in seven frameworks, from catalog to checkout. Nuxt had the second-lowest API cost with Sonnet and the third-lowest with Opus."
         copy="side"
-        class="mt-16 scroll-mt-24 lg:mt-24"
+        class="mt-12 scroll-mt-24 sm:mt-16 lg:mt-24"
       >
-        <AgentsCostShop />
-      </AgentsFrame>
+        <LandingAgentsCostShop />
+      </LandingAgentsFrame>
     </UContainer>
 
-    <div class="mt-20 lg:mt-28">
-      <LazyAgentsInterlude hydrate-on-visible />
+    <div class="mt-12 sm:mt-20 lg:mt-28">
+      <LazyLandingAgentsInterlude :hydrate-on-visible="{ rootMargin: '1000px 0px' }" />
     </div>
 
     <UContainer>
-      <AgentsHeading
+      <LandingAgentsHeading
         id="production"
         index="04"
         title="One page."
         sub="Two ways to read it."
       >
         Here on nuxt.com, <NuxtLink to="/modules/agent-discovery" class="underline decoration-accented underline-offset-4 hover:text-primary">Nuxt Agent Discovery</NuxtLink> serves the docs as Markdown when an agent asks. Drag the slider to see how that works for a product page, then try the tools an agent can use.
-      </AgentsHeading>
+      </LandingAgentsHeading>
 
-      <div class="flex flex-col gap-16 lg:gap-20">
-        <LazyAgentsStrip :hydrate-on-visible="{ rootMargin: '400px' }" />
+      <div class="flex flex-col gap-12 sm:gap-16 lg:gap-20">
+        <LazyLandingAgentsStrip :hydrate-on-visible="{ rootMargin: '400px' }" />
 
-        <LazyAgentsSceneMcp :hydrate-on-visible="{ rootMargin: '400px' }" />
+        <LazyLandingAgentsSceneMcp :hydrate-on-visible="{ rootMargin: '400px' }" />
 
         <div id="webmcp" class="scroll-mt-24">
-          <AgentsFrame
+          <LandingAgentsFrame
             title="Share a button’s action with WebMCP"
             to="/docs/guide/ai/webmcp"
             link="WebMCP docs"
@@ -149,8 +141,8 @@ function revealBenchmark(event: Event) {
             <template #description>
               With experimental WebMCP enabled in Nuxt 4.7, mark a Vue click handler with <code>@tool</code>. A browser agent can call it only when the button is enabled. Pick a size, then run the simulated agent.
             </template>
-            <LazyAgentsSceneWebmcp hydrate-on-visible />
-          </AgentsFrame>
+            <LazyLandingAgentsSceneWebmcp hydrate-on-visible />
+          </LandingAgentsFrame>
 
           <details class="group mt-8 scroll-mt-20 scroll-mb-6 border-y border-(--hair) text-sm text-muted" @toggle="revealBenchmark">
             <summary class="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-sm py-3 font-medium text-highlighted hover:text-green-700 focus-visible:outline-primary dark:hover:text-primary [&::-webkit-details-marker]:hidden">
@@ -162,20 +154,20 @@ function revealBenchmark(event: Event) {
               <p class="max-w-prose text-pretty leading-6">
                 In <a href="https://frameworks.e18e.dev/run-time/" class="text-default underline decoration-accented underline-offset-4 hover:text-primary">e18e’s interaction benchmark</a>, Nuxt 4.7 ranked second out of ten frameworks for both server-rendered and client-rendered pages.
               </p>
-              <AgentsSceneSpeed />
+              <LandingAgentsSceneSpeed />
             </div>
           </details>
         </div>
       </div>
 
-      <AgentsHeading
+      <LandingAgentsHeading
         id="build-ai"
         index="05"
         title="Building AI features with Nuxt"
       >
         We built Nuxi, the assistant on this site, with Nuxt and Nuxt UI. If you’re looking to add something similar to your app, here’s a good place to start.
-      </AgentsHeading>
-      <AgentsBuildAi class="pb-20 lg:pb-28" />
+      </LandingAgentsHeading>
+      <LandingAgentsBuildAi class="pb-12 sm:pb-20 lg:pb-28" />
     </UContainer>
   </div>
 </template>

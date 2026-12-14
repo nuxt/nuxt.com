@@ -289,7 +289,7 @@ function key(e: KeyboardEvent) {
         aria-valuemin="4"
         aria-valuemax="96"
         :aria-valuenow="Math.round(pos)"
-        class="knob absolute top-1/2 grid size-9 -translate-1/2 place-items-center rounded-full border border-primary/40 bg-default text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+        class="knob absolute top-1/2 grid size-11 -translate-1/2 place-items-center rounded-full border border-primary/40 bg-default text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:size-9"
         @keydown="key"
       >
         <UIcon name="i-lucide-chevrons-left-right" class="size-4" />
@@ -335,7 +335,7 @@ function key(e: KeyboardEvent) {
 }
 
 .knob {
-  left: var(--x);
+  left: clamp(26px, var(--x), 100% - 26px);
   box-shadow: 0 0 0 4px var(--ui-bg), 0 6px 16px -6px rgb(0 0 0 / 0.35);
 }
 

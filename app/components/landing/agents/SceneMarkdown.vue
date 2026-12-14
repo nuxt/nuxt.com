@@ -31,12 +31,12 @@ const markdownLines: [string, string][] = [
 
 <template>
   <div class="overflow-hidden rounded-xl border border-(--hair)">
-    <AgentsSceneTabs v-slot="{ index }" v-model="active" :items="formats" role="group" aria-label="Response format">
-      <div class="h-40 overflow-hidden px-4 py-3 font-mono text-[clamp(10px,3.1vw,11.5px)]/[17px] mask-b-from-70%">
-        <pre v-if="formats[index] === html" class="text-muted mask-r-from-75%"><span v-for="(l, i) in htmlLines" :key="i" class="block whitespace-pre">{{ l }}</span></pre>
+    <LandingAgentsSceneTabs v-slot="{ index }" v-model="active" :items="formats" role="group" aria-label="Response format">
+      <div class="h-40 overflow-x-auto px-3 py-3 font-mono text-[clamp(11px,3.1vw,11.5px)]/[17px] max-[340px]:px-2 sm:overflow-hidden sm:mask-b-from-70% sm:px-4">
+        <pre v-if="formats[index] === html" class="text-muted sm:mask-r-from-75%"><span v-for="(l, i) in htmlLines" :key="i" class="block whitespace-pre">{{ l }}</span></pre>
         <pre v-else><span v-for="(l, i) in markdownLines" :key="i" class="block min-h-[17px] whitespace-pre"><span class="text-primary">{{ l[0] }}</span><span :class="l[0] === '# ' ? 'text-highlighted' : 'text-muted'">{{ l[1] }}</span></span></pre>
       </div>
-    </AgentsSceneTabs>
+    </LandingAgentsSceneTabs>
 
     <div class="flex h-11 items-center gap-4 border-t border-(--hair) px-3.5 font-mono text-[11px]/none" aria-live="polite">
       <span class="text-dimmed">Response</span>

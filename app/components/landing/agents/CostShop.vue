@@ -72,7 +72,7 @@ const visible = useElementVisibility(root, { threshold: 0.25 })
       :content="{ align: 'start', collisionPadding: 16 }"
       :ui="{ content: 'w-md max-w-[calc(100vw-2rem)] max-h-(--reka-popover-content-available-height) overflow-y-auto rounded-xl p-4 sm:p-5 text-sm/6 text-pretty text-muted space-y-3' }"
     >
-      <button type="button" class="mt-3 flex cursor-pointer items-center gap-2 rounded-sm py-1.5 text-sm/6 font-medium text-default transition-colors hover:text-primary focus-visible:outline-primary aria-expanded:text-primary">
+      <button type="button" class="mt-3 flex cursor-pointer items-center gap-2 rounded-sm py-1.5 text-sm/6 font-medium text-default transition-colors hover:text-primary focus-visible:outline-primary aria-expanded:text-primary max-sm:min-h-11">
         <UIcon name="i-lucide-info" class="size-4" />
         How we compared the builds
       </button>
@@ -87,7 +87,7 @@ const visible = useElementVisibility(root, { threshold: 0.25 })
             color="neutral"
             variant="ghost"
             size="sm"
-            class="-me-1.5"
+            class="-me-1.5 max-sm:size-11 max-sm:shrink-0 max-sm:justify-center"
             @click="close"
           />
         </div>

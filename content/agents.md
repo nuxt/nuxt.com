@@ -101,7 +101,7 @@ Medians of five runs with Nuxt 4.6.2, cost at API list prices. The Nuxt MCP serv
 Measured on Nuxt tasks
 
 #description
-We run coding agents against Nuxt, Nuxt UI and Nuxt Content tasks and publish each model's success rate, time and cost.
+We run coding agents on Nuxt and Nuxt UI tasks and publish each model's success rate, time, and cost.
 
 #default
 :agents-eval-suites

@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // One block of structure in the glyph field. Markup: ^primary^, ~dim~; box drawing is always dim.
 // Pass A is the SSR poster; the field reads both passes from the DOM.
-const props = defineProps<{ a: string[], b: string[] }>()
+const props = defineProps<{ a: readonly string[], b: readonly string[] }>()
 
-function parse(lines: string[]) {
+function parse(lines: readonly string[]) {
   const out: { t: string, s: number }[] = []
   let mode = 2
   for (const ch of lines.join('\n')) {
@@ -12,7 +12,7 @@ function parse(lines: string[]) {
       mode = mode === m ? 2 : m
       continue
     }
-    const s = ch === ' ' || ch === '\n' ? 0 : '─│└├┌┐→'.includes(ch) ? 1 : mode
+    const s = ch === '\n' ? 0 : '─│└├┌┐'.includes(ch) ? 1 : mode
     const last = out[out.length - 1]
     if (last && last.s === s) last.t += ch
     else out.push({ t: ch, s })
@@ -62,11 +62,19 @@ const pb = computed(() => parse(props.b))
   }
 }
 
+@media (360px <= width < 640px) {
+  .hero .island { font-size: 12px; }
+}
+
 .s1 {
   color: var(--f-dim);
 }
 
 .s3 {
   color: var(--f-pri);
+}
+
+.hero .s3 {
+  background: color-mix(in srgb, var(--f-pri) 12%, transparent);
 }
 </style>

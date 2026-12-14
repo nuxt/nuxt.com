@@ -38,9 +38,9 @@ const cards = [
 
 <template>
   <section class="relative">
-    <div class="grid gap-12 lg:grid-cols-3">
-      <article v-for="card in cards" :key="card.id" class="group relative flex min-w-0 flex-col">
-        <div class="w-full max-w-[420px] mask-b-from-65%" aria-hidden="true">
+    <div class="grid max-lg:divide-y max-lg:divide-(--hair) lg:grid-cols-3 lg:gap-12">
+      <article v-for="card in cards" :key="card.id" class="group relative flex min-w-0 flex-col max-lg:py-5 max-lg:first:pt-0 max-lg:last:pb-0">
+        <div class="hidden w-full max-w-[420px] mask-b-from-65% lg:block" aria-hidden="true">
           <div class="flex h-48 flex-col gap-3 rounded-xl border border-(--hair) p-4 transition-colors group-hover:border-accented">
             <div v-if="card.id !== 'components'" class="ms-auto inline-flex h-8 items-center rounded-xl rounded-br-sm bg-inverted/5 px-3 text-xs text-highlighted">
               {{ card.id === 'nuxi' ? 'How does useFetch cache data?' : 'Summarize my notes from today' }}
@@ -81,7 +81,7 @@ const cards = [
           </div>
         </div>
 
-        <div class="mt-5 flex flex-1 flex-col">
+        <div class="flex flex-1 flex-col lg:mt-5">
           <div class="flex items-center gap-2">
             <UIcon
               :name="card.icon"

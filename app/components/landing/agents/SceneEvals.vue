@@ -3,9 +3,13 @@ import { models, tasks } from '#build/agent-evals'
 
 const total = models.length * tasks.length
 const passed = models.reduce((sum, row) => sum + row.solved, 0)
+const leader = models[0]!
+const overNinety = models.filter(row => row.solved / tasks.length > 0.9).length
+const migrationTask = 'nuxt-018-nuxt5-migration'
+const dashboardTask = 'nuxt-019-nuxt5-runtime-semantics'
 const examples: Record<string, string> = {
-  'nuxt-000-fix-data-fetching': 'Fetch data on the server',
-  'nuxt-016-hydration-mismatch': 'Show when a page loaded',
+  [migrationTask]: 'Prepare an app for Nuxt 5',
+  [dashboardTask]: 'Adapt a dashboard for Nuxt 5',
   'nuxt-020-fix-nuxt-module': 'Fix a broken Nuxt module'
 }
 const columns = tasks.map((task, i) => {
@@ -15,13 +19,15 @@ const columns = tasks.map((task, i) => {
     .replace(/\b(seo|api|html)\b/g, s => s.toUpperCase())
   return {
     index: i,
+    tick: i === 0 || i === tasks.length - 1 || ((i + 1) % 8 === 0 && i < tasks.length - 3),
     featured: task in examples,
     name: examples[task] ?? name[0]!.toUpperCase() + name.slice(1),
     passes: models.filter(row => row.runs[i] === '1').length
   }
 })
 const featured = columns.filter(column => column.featured)
-const unanimous = columns.filter(column => column.passes === models.length).length
+const migration = columns[tasks.indexOf(migrationTask)]
+const dashboard = columns[tasks.indexOf(dashboardTask)]
 
 const root = ref<HTMLElement>()
 const seen = useElementVisibility(root, { threshold: 0.3 })
@@ -36,19 +42,26 @@ function inspect(event: PointerEvent) {
 </script>
 
 <template>
-  <div ref="root" class="@container" :class="{ seen }">
-    <div class="grid gap-8 @4xl:grid-cols-[300px_minmax(0,1fr)] @4xl:gap-12">
+  <section class="@container" aria-label="First-try results on Nuxt tasks">
+    <LandingAgentsHeading v-if="migration && dashboard" id="first-try" index="02" title="Ready for Nuxt 5." sub="In one prompt.">
+      <strong class="font-medium text-highlighted">{{ migration.passes }} of {{ models.length }} models</strong> put our <a :href="`https://github.com/nuxt/nuxt-evals/tree/main/evals/${migrationTask}`" class="underline decoration-accented underline-offset-4 hover:text-primary">Nuxt 4 app</a> in Nuxt 5 compatibility mode and updated its data fetching and server imports on the first try.
+      In a separate <a :href="`https://github.com/nuxt/nuxt-evals/tree/main/evals/${dashboardTask}`" class="underline decoration-accented underline-offset-4 hover:text-primary">dashboard test</a>, <strong class="font-medium text-highlighted">{{ dashboard.passes === models.length ? `all ${models.length}` : `${dashboard.passes} of ${models.length}` }}</strong> fixed a layout shift and migrated a Vite plugin.
+    </LandingAgentsHeading>
+    <LandingAgentsHeading v-else id="first-try" index="02" title="What can agents do on the first try?">
+      We gave {{ models.length }} models the same {{ tasks.length }} Nuxt tasks and checked their first attempts against hidden tests.
+    </LandingAgentsHeading>
+    <div ref="root" class="grid gap-5 sm:gap-8 @4xl:grid-cols-[300px_minmax(0,1fr)] @4xl:gap-12" :class="{ seen }">
       <div>
         <div class="flex items-end gap-4">
           <p class="font-heading text-[64px]/none font-medium tracking-[-0.045em] text-highlighted tabular-nums sm:text-[80px]/none">
-            {{ Math.round(passed / total * 100) }}<span class="ms-1 text-[32px] tracking-[-0.02em] text-dimmed sm:text-[38px]">%</span>
+            {{ leader.solved }}<span class="ms-1 text-[32px] tracking-[-0.02em] text-dimmed sm:text-[38px]">/{{ tasks.length }}</span>
           </p>
-          <p class="pb-1 font-mono text-[11px]/[1.65] text-muted">
-            <span class="text-highlighted">{{ passed }} of {{ total }} runs</span><br>passed on the first try
+          <p class="pb-1 font-mono text-[11px]/[1.65] text-pretty text-muted">
+            <span class="text-highlighted">{{ leader.model }}</span><br>first-try passes
           </p>
         </div>
-        <p class="mt-3 text-sm/6 text-muted">
-          On {{ unanimous }} of {{ tasks.length }} tasks, every model passed.
+        <p v-if="overNinety" class="mt-3 text-sm/6 text-muted">
+          {{ overNinety }} {{ overNinety === 1 ? 'model' : 'models' }} solved over 90% of the tasks.
         </p>
         <div v-if="featured.length" class="mt-5" role="group" aria-label="Explore example tasks">
           <button
@@ -66,17 +79,19 @@ function inspect(event: PointerEvent) {
             </span>
           </button>
         </div>
-        <NuxtLink to="/evals" class="mt-5 inline-flex items-center gap-1.5 text-sm font-medium text-highlighted transition-colors hover:text-primary">
+        <NuxtLink to="/evals" class="mt-1 inline-flex items-center gap-1.5 text-sm font-medium text-highlighted transition-colors hover:text-primary max-sm:min-h-11 sm:mt-5">
           See all {{ tasks.length }} tasks
           <UIcon name="i-lucide-arrow-right" class="size-3.5" />
         </NuxtLink>
       </div>
 
       <div class="min-w-0">
-        <div class="mb-4 flex items-center gap-2 font-mono text-[11px] text-muted">
-          <span class="me-auto">Select a task</span>
-          <span class="pass size-1.5 rounded-full" /> Passed
-          <span class="fail ms-2 size-1.5 rounded-full" /> Missed
+        <div class="mb-4 flex flex-wrap items-center gap-2 font-mono text-[11px] text-muted">
+          <span class="me-auto">{{ passed }} of {{ total }} first attempts passed ({{ Math.round(passed / total * 100) }}%)</span>
+          <span class="flex items-center gap-2">
+            <span class="pass size-1.5 rounded-full" /> Passed
+            <span class="fail ms-2 size-1.5 rounded-full" /> Missed
+          </span>
         </div>
         <div class="flex items-stretch gap-2 font-mono text-xs sm:gap-4">
           <ul class="shrink-0 font-sans text-muted" aria-label="First-try passes by model">
@@ -96,8 +111,8 @@ function inspect(event: PointerEvent) {
               :class="{ active: x === index }"
             >
               <span class="relative flex h-8 justify-center text-[10px] text-dimmed tabular-nums">
-                <span v-if="x === 0 || (x + 1) % 8 === 0">{{ String(x + 1).padStart(2, '0') }}</span>
-                <span class="tick absolute bottom-1.5 w-px bg-accented" :class="x === 0 || (x + 1) % 8 === 0 ? 'h-2' : 'h-1'" />
+                <span v-if="column.tick">{{ String(x + 1).padStart(2, '0') }}</span>
+                <span class="tick absolute bottom-1.5 w-px bg-accented" :class="column.tick ? 'h-2' : 'h-1'" />
               </span>
               <span v-for="(m, y) in models" :key="m.model" class="grid h-5 place-items-center">
                 <span
@@ -130,17 +145,17 @@ function inspect(event: PointerEvent) {
 
         <div class="mt-4 flex items-center gap-2 border-t border-(--hair) pt-2.5 font-mono text-[11px] tabular-nums sm:gap-3">
           <span class="text-dimmed max-sm:hidden">{{ String(index + 1).padStart(2, '0') }} / {{ tasks.length }}</span>
-          <span class="flex min-w-0 flex-1 items-center justify-between gap-2" aria-live="polite" aria-atomic="true">
+          <span class="flex min-w-0 flex-1 items-center justify-between gap-2 max-sm:min-h-12 max-sm:text-xs" aria-live="polite" aria-atomic="true">
             <span class="text-highlighted">{{ selected.name }}</span>
             <span class="shrink-0 text-muted">{{ selected.passes }}/{{ models.length }}<span class="max-sm:hidden"> models</span></span>
           </span>
-          <div class="flex">
+          <div class="flex max-sm:gap-1">
             <button
               v-for="step in [-1, 1]"
               :key="step"
               type="button"
               :aria-label="step < 0 ? 'Previous task' : 'Next task'"
-              class="grid size-8 place-items-center rounded-md text-muted transition-colors hover:bg-elevated hover:text-highlighted focus-visible:outline-primary"
+              class="grid size-11 place-items-center rounded-md text-muted transition-colors hover:bg-elevated hover:text-highlighted focus-visible:outline-primary max-sm:border max-sm:border-default sm:size-8"
               @click="index = (index + step + tasks.length) % tasks.length"
             >
               <UIcon :name="step < 0 ? 'i-lucide-chevron-left' : 'i-lucide-chevron-right'" class="size-4" />
@@ -149,7 +164,7 @@ function inspect(event: PointerEvent) {
         </div>
       </div>
     </div>
-  </div>
+  </section>
 </template>
 
 <style scoped>

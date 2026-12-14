@@ -80,7 +80,7 @@ const rows = [
       <span>3,000 typed routes</span>
       <button
         type="button"
-        class="inline-flex h-8 items-center gap-2 rounded-sm text-default transition-colors hover:text-primary focus-visible:outline-primary"
+        class="inline-flex h-11 items-center gap-2 rounded-sm text-default transition-colors hover:text-primary focus-visible:outline-primary sm:h-8"
         @click="t < before ? finish() : play()"
       >
         {{ t < before ? 'Skip to result' : 'Replay in real time' }}

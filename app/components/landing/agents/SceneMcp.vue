@@ -102,6 +102,7 @@ const features = [
 
 const views = [{ label: 'Preview' }, { label: 'Code' }]
 const view = ref(0)
+const expanded = ref(examples.map((_, i) => i === 0))
 </script>
 
 <template>
@@ -119,99 +120,115 @@ const view = ref(0)
       </header>
 
       <div class="z-10 flex items-center justify-between gap-5 bg-default py-3 @max-[1000px]:sticky @max-[1000px]:top-(--ui-header-height) @min-[1000px]:pt-0 @min-[1000px]:pb-6">
-        <AgentsSceneSwitch v-model="view" label="MCP Toolkit examples" :items="views" />
-        <NuxtLink :to="docs + 'getting-started/installation'" class="inline-flex min-h-10 items-center gap-1.5 text-sm font-medium text-highlighted hover:text-green-700 dark:hover:text-primary">
+        <LandingAgentsSceneSwitch v-model="view" label="MCP Toolkit examples" :items="views" />
+        <NuxtLink :to="docs + 'getting-started/installation'" class="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-highlighted hover:text-green-700 @min-[650px]:min-h-10 dark:hover:text-primary">
           Get started <UIcon name="i-lucide-arrow-up-right" class="size-4" />
         </NuxtLink>
       </div>
 
       <div class="col-span-full grid grid-cols-1 gap-px bg-(--hair) py-px @min-[650px]:grid-cols-2 @min-[1000px]:grid-cols-3">
-        <article v-for="item in examples" :key="item.id" :aria-labelledby="`toolkit-${item.id}`" class="flex min-w-0 flex-col bg-default pt-5 pb-2 @min-[650px]:px-5 @min-[1160px]:px-7">
+        <article v-for="(item, i) in examples" :key="item.id" :aria-labelledby="`toolkit-${item.id}`" class="flex min-w-0 flex-col bg-default @min-[650px]:px-5 @min-[650px]:pt-5 @min-[650px]:pb-2 @min-[1160px]:px-7">
           <h4 :id="`toolkit-${item.id}`" class="font-heading text-lg/6 font-medium tracking-tight text-highlighted">
-            <NuxtLink :to="docs + item.path" class="group inline-flex items-center gap-1.5 rounded-sm hover:text-green-700 focus-visible:outline-primary dark:hover:text-primary">
+            <button
+              type="button"
+              :aria-expanded="expanded[i]"
+              :aria-controls="`example-${item.id}`"
+              class="group flex min-h-14 w-full items-center justify-between gap-2 text-start text-base focus-visible:outline-primary @min-[650px]:hidden"
+              @click="expanded[i] = !expanded[i]"
+            >
+              {{ item.label }}
+              <UIcon name="i-lucide-chevron-down" class="size-4 text-muted group-aria-expanded:rotate-180 motion-safe:transition-transform" />
+            </button>
+            <NuxtLink :to="docs + item.path" class="group hidden items-center gap-1.5 rounded-sm hover:text-green-700 focus-visible:outline-primary @min-[650px]:inline-flex dark:hover:text-primary">
               {{ item.label }}
               <UIcon name="i-lucide-arrow-up-right" class="size-3.5 text-dimmed group-hover:text-current" />
             </NuxtLink>
           </h4>
-          <p class="my-1.5 text-sm/5 text-balance text-muted">
-            {{ item.detail }}
-          </p>
+          <div :id="`example-${item.id}`" class="grow flex-col @min-[650px]:flex" :class="expanded[i] ? 'flex' : 'hidden'">
+            <p class="mb-1.5 text-sm/5 text-balance text-muted @min-[650px]:mt-1.5">
+              {{ item.detail }}
+            </p>
 
-          <div class="@container mt-auto grid min-h-40">
-            <AgentsCode
-              v-if="view === 1"
-              :code="item.code"
-              :lang="item.id === 'install' ? 'vue' : 'ts'"
-              :filename="item.filename"
-              class="editor self-start border-0"
-            />
-            <div v-else class="w-full max-w-72 pt-6 text-[13px]/5 text-highlighted">
-              <div v-if="item.id === 'tools'" class="font-mono text-xs">
-                <div class="mb-2 flex items-center gap-2">
-                  <UIcon name="i-lucide-wrench" class="size-4 text-muted" />
-                  list-releases
-                  <UIcon name="i-lucide-check" class="size-3.5 text-green-700 dark:text-primary" />
-                </div>
-                <div class="ms-2 grid gap-2 border-s border-default py-1 ps-4">
-                  <div v-for="release in releases" :key="release.repo" class="flex items-center gap-2">
-                    <UIcon name="i-lucide-tag" class="size-3.5 text-dimmed" />
-                    {{ release.repo }}
-                    <span class="ms-auto text-muted">{{ release.tag }}</span>
+            <div class="@container mt-auto grid @min-[650px]:min-h-40">
+              <LandingAgentsCode
+                v-if="view === 1"
+                :code="item.code"
+                :lang="item.id === 'install' ? 'vue' : 'ts'"
+                :filename="item.filename"
+                class="editor self-start border-0"
+              />
+              <div v-else class="w-full max-w-72 py-3 text-[13px]/5 text-highlighted md:pt-6 md:pb-0">
+                <div v-if="item.id === 'tools'" class="font-mono text-xs">
+                  <div class="mb-2 flex items-center gap-2">
+                    <UIcon name="i-lucide-wrench" class="size-4 text-muted" />
+                    list-releases
+                    <UIcon name="i-lucide-check" class="size-3.5 text-green-700 dark:text-primary" />
+                  </div>
+                  <div class="ms-2 grid gap-2 border-s border-default py-1 ps-4">
+                    <div v-for="release in releases" :key="release.repo" class="flex items-center gap-2">
+                      <UIcon name="i-lucide-tag" class="size-3.5 text-dimmed" />
+                      {{ release.repo }}
+                      <span class="ms-auto text-muted">{{ release.tag }}</span>
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div v-else-if="item.id === 'resources'" class="paper rounded-xl border border-default bg-default p-4">
-                <div class="mb-3 flex items-center gap-2 border-b border-dashed border-default pb-3 font-mono text-xs text-muted">
-                  <UIcon name="i-lucide-file-text" class="size-4 text-green-700 dark:text-primary" />
-                  docs://migration
+                <div v-else-if="item.id === 'resources'" class="paper rounded-xl border border-default bg-default p-4">
+                  <div class="mb-3 flex items-center gap-2 border-b border-dashed border-default pb-3 font-mono text-xs text-muted">
+                    <UIcon name="i-lucide-file-text" class="size-4 text-green-700 dark:text-primary" />
+                    docs://migration
+                  </div>
+                  {{ migration }}
                 </div>
-                {{ migration }}
-              </div>
 
-              <div v-else-if="item.id === 'prompts'" class="paper overflow-hidden rounded-xl border border-default bg-default">
-                <div class="flex items-center justify-between border-b border-default bg-muted px-3 py-2">
-                  <code class="font-medium text-green-700 dark:text-primary">/upgrade</code>
-                  <UIcon name="i-lucide-corner-down-left" class="size-3.5 text-muted" />
+                <div v-else-if="item.id === 'prompts'" class="paper overflow-hidden rounded-xl border border-default bg-default">
+                  <div class="flex items-center justify-between border-b border-default bg-muted px-3 py-2">
+                    <code class="font-medium text-green-700 dark:text-primary">/upgrade</code>
+                    <UIcon name="i-lucide-corner-down-left" class="size-3.5 text-muted" />
+                  </div>
+                  <div class="px-3 py-2.5 text-balance">
+                    {{ upgrade }}
+                  </div>
                 </div>
-                <div class="px-3 py-2.5 text-balance">
-                  {{ upgrade }}
-                </div>
-              </div>
 
-              <div v-else-if="item.id === 'oauth'" class="flex justify-between text-[11px] text-muted">
-                <div v-for="provider in providers" :key="provider.name" class="grid justify-items-center gap-2">
-                  <span class="paper grid size-15 place-items-center rounded-2xl border border-default bg-default text-highlighted">
-                    <UIcon :name="provider.icon" class="size-6" />
-                  </span>
-                  {{ provider.name }}
+                <div v-else-if="item.id === 'oauth'" class="flex justify-between text-[11px] text-muted">
+                  <div v-for="provider in providers" :key="provider.name" class="grid justify-items-center gap-2">
+                    <span class="paper grid size-15 place-items-center rounded-2xl border border-default bg-default text-highlighted">
+                      <UIcon :name="provider.icon" class="size-6" />
+                    </span>
+                    {{ provider.name }}
+                  </div>
                 </div>
-              </div>
 
-              <div v-else-if="item.id === 'install'" class="grid gap-2.5">
-                <InstallButton :url="server.url" :href="cursor" class="min-h-10 justify-center rounded-lg" />
-                <InstallButton :url="server.url" :href="vscode" ide="vscode" class="min-h-10 justify-center rounded-lg" />
-              </div>
-
-              <div v-else>
-                <div class="mb-2 flex items-center gap-2 font-mono text-xs text-muted">
-                  <UIcon name="i-custom-nuxt" class="size-4 text-green-700 dark:text-primary" />
-                  send-feedback
-                  <UIcon name="i-lucide-check" class="size-3.5 text-green-700 dark:text-primary" />
+                <div v-else-if="item.id === 'install'" class="grid gap-2.5">
+                  <InstallButton :url="server.url" :href="cursor" class="min-h-11 justify-center rounded-lg md:min-h-10" />
+                  <InstallButton :url="server.url" :href="vscode" ide="vscode" class="min-h-11 justify-center rounded-lg md:min-h-10" />
                 </div>
-                <p class="rounded-2xl rounded-tl-sm bg-muted px-4 py-3 text-pretty">
-                  Could you add a migration example for Nuxt layers?
-                </p>
+
+                <div v-else>
+                  <div class="mb-2 flex items-center gap-2 font-mono text-xs text-muted">
+                    <UIcon name="i-custom-nuxt" class="size-4 text-green-700 dark:text-primary" />
+                    send-feedback
+                    <UIcon name="i-lucide-check" class="size-3.5 text-green-700 dark:text-primary" />
+                  </div>
+                  <p class="rounded-2xl rounded-tl-sm bg-muted px-4 py-3 text-pretty">
+                    Could you add a migration example for Nuxt layers?
+                  </p>
+                </div>
               </div>
             </div>
+            <NuxtLink :to="docs + item.path" class="mb-2 inline-flex min-h-11 items-center gap-1.5 self-start text-sm font-medium text-highlighted focus-visible:outline-primary @min-[650px]:hidden">
+              Read the docs<span class="sr-only">: {{ item.label }}</span>
+              <UIcon name="i-lucide-arrow-up-right" class="size-3.5" />
+            </NuxtLink>
           </div>
         </article>
       </div>
     </div>
 
-    <div class="mt-6 grid grid-cols-2 gap-x-3 gap-y-2 text-xs @min-[350px]:text-[13px] @min-[520px]:grid-cols-3 @min-[900px]:flex @min-[900px]:justify-between @min-[1000px]:text-sm">
+    <div class="mt-6 grid grid-cols-2 items-center gap-x-3 text-xs @min-[350px]:text-[13px] @min-[520px]:grid-cols-3 @min-[650px]:gap-y-2 @min-[900px]:flex @min-[900px]:justify-between @min-[1000px]:text-sm">
       <span class="col-span-full text-muted @min-[520px]:col-span-1">Also included</span>
-      <NuxtLink v-for="feature in features" :key="feature.path" :to="docs + feature.path" class="group inline-flex w-fit items-center gap-2 text-muted hover:text-highlighted">
+      <NuxtLink v-for="feature in features" :key="feature.path" :to="docs + feature.path" class="group inline-flex w-fit items-center gap-2 text-muted hover:text-highlighted @max-[650px]:min-h-11">
         <UIcon :name="feature.icon" class="size-4 group-hover:text-green-700 dark:group-hover:text-primary" />
         {{ feature.label }}
       </NuxtLink>

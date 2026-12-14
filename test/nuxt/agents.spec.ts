@@ -2,12 +2,27 @@ import { mountSuspended } from '@nuxt/test-utils/runtime'
 import { describe, expect, it } from 'vitest'
 import { tasks } from '#build/agent-evals'
 import { metadata, results } from '../../public/agent-results.json'
-import SceneEvals from '../../app/components/agents/SceneEvals.vue'
-import CostBudget from '../../app/components/agents/CostBudget.vue'
+import SceneEvals from '../../app/components/landing/agents/SceneEvals.vue'
+import CostBudget from '../../app/components/landing/agents/CostBudget.vue'
 
 const current = metadata.experiments.filter(e => e.tier === 1)
 
 describe('/agents benchmarks', () => {
+  it('distinguishes the migration result and top score from the full suite', async () => {
+    const wrapper = await mountSuspended(SceneEvals)
+    const runs = current.map(e => results[e.name as keyof typeof results])
+    const successes = runs.map(row => row.filter(run => run.result.firstRunSuccess))
+    const migrated = successes.filter(row => row.some(run => run.evalPath === 'nuxt-018-nuxt5-migration')).length
+    const dashboard = successes.filter(row => row.some(run => run.evalPath === 'nuxt-019-nuxt5-runtime-semantics')).length
+    const best = Math.max(...successes.map(row => row.length))
+
+    expect(wrapper.get('input[type="range"]').attributes('aria-valuetext')).toBe(`Prepare an app for Nuxt 5: ${migrated} of ${current.length} models passed`)
+    expect(wrapper.get('header').text()).toContain(`${migrated} of ${current.length} models`)
+    expect(wrapper.get('header').text()).toContain(dashboard === current.length ? `all ${dashboard}` : `${dashboard} of ${current.length}`)
+    expect(wrapper.text()).toContain(`${best}/${tasks.length}`)
+    expect(wrapper.text()).toContain(`${successes.flat().length} of ${runs.flat().length} first attempts passed`)
+  })
+
   it('shows first attempts for the selected task across current models', async () => {
     const wrapper = await mountSuspended(SceneEvals)
     const slider = wrapper.get('input[type="range"]')
@@ -15,7 +30,9 @@ describe('/agents benchmarks', () => {
     const passed = current.filter(e => results[e.name as keyof typeof results]
       .find(run => run.evalPath === task)?.result.firstRunSuccess)
 
-    const example = wrapper.findAll('button').find(button => button.text().includes('Fix a broken Nuxt module'))!
+    const examples = wrapper.get('[aria-label="Explore example tasks"]').findAll('button')
+    expect(examples).toHaveLength(3)
+    const example = examples.find(button => button.text().includes('Fix a broken Nuxt module'))!
     await example.trigger('click')
     expect((slider.element as HTMLInputElement).value).toBe(String(tasks.indexOf(task)))
     expect(slider.attributes('aria-valuetext')).toBe(`Fix a broken Nuxt module: ${passed.length} of ${current.length} models passed`)
@@ -25,10 +42,10 @@ describe('/agents benchmarks', () => {
       expect(list.text()).toContain(`${name}: ${passed.includes(model) ? 'Passed' : 'Missed'} “Fix a broken Nuxt module”`)
     }
 
-    await slider.setValue(String(tasks.indexOf('nuxt-016-hydration-mismatch')))
+    await slider.setValue(String(tasks.indexOf('nuxt-019-nuxt5-runtime-semantics')))
     expect(example.attributes('aria-pressed')).toBe('false')
-    expect(wrapper.get('button[aria-pressed="true"]').text()).toContain('Show when a page loaded')
-    expect(list.text()).toContain('Show when a page loaded')
+    expect(wrapper.get('button[aria-pressed="true"]').text()).toContain('Adapt a dashboard for Nuxt 5')
+    expect(list.text()).toContain('Adapt a dashboard for Nuxt 5')
     expect(list.text()).not.toContain('Fix a broken Nuxt module')
   })
 
@@ -39,6 +56,7 @@ describe('/agents benchmarks', () => {
     const row = wrapper.findAll('label').find(label => label.text().includes(name))!
 
     await row.get('input').setValue()
+    expect(wrapper.get('header').text()).toContain(`${name} averaged $${(model.avgCostUsd! / model.passAt1!).toFixed(3)} per solved task`)
     expect(wrapper.get('input[name="budget"]:checked').attributes('value')).toBe('200')
     for (const budget of [200, 50]) {
       if (budget !== 200) await wrapper.get(`input[name="budget"][value="${budget}"]`).setValue()

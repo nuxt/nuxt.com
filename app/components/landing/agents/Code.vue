@@ -182,12 +182,12 @@ onBeforeUnmount(() => clearTimeout(timer))
 
 <template>
   <div class="h4-card min-w-0 overflow-hidden rounded-xl border border-default bg-default">
-    <div v-if="hasHeader" class="flex h-10 items-center gap-2 border-b border-default bg-muted ps-4 pe-1.5">
+    <div v-if="hasHeader" class="flex h-12 items-center gap-1 border-b border-default bg-muted ps-4 pe-1.5 sm:h-10 sm:gap-2">
       <UIcon :name="icon" class="size-3.5 shrink-0 text-dimmed" />
       <span class="truncate font-mono text-xs text-muted">{{ filename || lang }}</span>
       <UButton
         v-if="copy"
-        class="ms-auto"
+        class="ms-auto max-sm:size-11 max-sm:shrink-0 max-sm:justify-center"
         :icon="copied ? 'i-lucide-check' : 'i-lucide-copy'"
         color="neutral"
         variant="ghost"
