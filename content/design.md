@@ -85,7 +85,7 @@ Official Nuxt logo, with transparent backgrounds:
 - Icon only: [Green SVG](https://nuxt.com/assets/design-kit/icon-green.svg) · [PNG](https://nuxt.com/assets/design-kit/icon-green.png)
 - Everything, including monochrome variants: [nuxt-brand-assets.zip](https://nuxt.com/nuxt-brand-assets.zip)
 
-Prefer SVG for websites. In a header, link the logo home with `aria-label="Nuxt home"` and size it by height (`h-6`, `w-auto`). Follow the color mode by inlining the green & white SVG with its white paths set to `fill="currentColor"` and the SVG given `class="text-highlighted"`: the mountain stays green, and the wordmark turns black or white with the theme. Without inlining, render both files and swap them with `dark:hidden` / `hidden dark:block`.
+Prefer SVG for websites. In a header, link the logo home with an `aria-label` naming the site (`Nuxt home`, or `Nuxt Studio home` on a product site) and size it by height (`h-6`, `w-auto`). Follow the color mode by inlining the green & white SVG with its white paths set to `fill="currentColor"` and the SVG given `class="text-highlighted"`: the mountain stays green, and the wordmark turns black or white with the theme. Without inlining, render both files and swap them with `dark:hidden` / `hidden dark:block`.
 
 To name a product such as Nuxt Studio, put the product name in the page title or as plain `font-heading` text beside the logo, separated by spacing. Never edit the SVG to add it.
 
@@ -357,7 +357,7 @@ Every page uses one of the shells below; pick by what the page is for, not how i
 
 Use a second `UPage` only when content must sit above one column but beside another: deploy pages keep their navigation on the left and their header above the table of contents. A hero page that needs a sidebar places it after the hero: `UPage` > `UPageHero` + `UContainer` > `UPage` with `#left`.
 
-**App** (dashboards, settings, consoles): `UDashboardGroup` > `UDashboardSidebar` + `UDashboardPanel`, with a `UDashboardNavbar` in each panel's `#header` holding the view title. These components size themselves, so use no `UContainer`, `UPage`, or `UPageHeader`, and no hero. The sidebar holds the logo, a vertical `UNavigationMenu`, and account controls; on mobile it opens from the navbar's menu button (the component default). Settings with a few sub-pages can use the docs shell instead, with the navigation in `#left`.
+**App** (dashboards, settings, consoles): `UDashboardGroup` > `UDashboardSidebar` + `UDashboardPanel`, with a `UDashboardNavbar` in each panel's `#header` holding the view title. These components size themselves, so use no `UContainer`, `UPage`, or `UPageHeader`, and no hero. The sidebar holds the logo, a vertical `UNavigationMenu`, and account controls; on mobile it opens from the navbar's menu button (the component default). Settings with a few sub-pages can use the docs shell instead, with the navigation in `#left`; without `@nuxt/content`, set `ui.content: true` so `UContentNavigation` and `UContentToc` are registered.
 
 **Focused** (sign in, sign up, password reset, email verification): no site navigation. A full-height page with the logo at the top and one centered `max-w-sm` column holding a `UAuthForm`, or, for status screens without fields, the same title, description, and action.
 
@@ -387,7 +387,7 @@ Use Nuxt UI primitives. Do not rebuild what exists:
 | Content | `ContentRenderer` from `@nuxt/content`, for every docs, blog, or changelog page; a lone code snippet on a marketing page may use `ProsePre` directly |
 | Navigation | `UHeader`, `UNavigationMenu`, `UContentNavigation`, `UBreadcrumb` |
 | Filters and view switches | `UTabs` with `:content="false"` and `color="neutral"`, `USelect`, `UInput` with a search icon |
-| Data | `UTable`, `UBadge` for status |
+| Data | `UTable`, `UBadge` for status; right-align numeric columns and their headers with the column's `meta: { class: { th: 'text-right', td: 'text-right tabular-nums' } }` |
 | Auth and errors | `UAuthForm`, `UError` |
 | Empty states | `UEmpty` |
 | Pricing | `UPricingPlans`, `UPricingTable` |
@@ -420,6 +420,27 @@ body {
   }
 }
 ```
+
+## Social images
+
+Build link previews with [Nuxt OG Image](https://nuxtseo.com/docs/og-image) and the Takumi renderer, so the title renders in Outfit like the site. Takumi only gets fonts that `@nuxt/fonts` registers globally, so register the module explicitly and list both families:
+
+```ts [nuxt.config.ts]
+export default defineNuxtConfig({
+  modules: ['@nuxt/fonts', '@nuxt/ui', 'nuxt-og-image'], // plus @takumi-rs/core as a dependency
+  site: { url: 'https://example.com' },
+  fonts: {
+    families: [
+      { name: 'Inter', weights: [400, 500, 600, 700], global: true },
+      { name: 'Outfit', weights: [400, 500, 600, 700], global: true }
+    ]
+  },
+  // Prerender each page that has an OG image. Otherwise its /_og URL fails in production unless the app secret env var is set.
+  routeRules: { '/': { prerender: true } }
+})
+```
+
+Name the component `OgImage/*.takumi.vue` and call `defineOgImage('Name.takumi', { width: 1200, height: 600 })`. Keep the card to one message on `#0A0A0A`: the title in Outfit, an optional description, and the green mountain.
 
 ## Voice and content
 
