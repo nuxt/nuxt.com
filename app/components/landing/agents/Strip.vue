@@ -125,7 +125,7 @@ function key(e: KeyboardEvent) {
 </script>
 
 <template>
-  <div ref="root" class="seam-tokens relative" :style="{ '--x': `${pos}%` }">
+  <div ref="root" class="strip relative" :style="{ '--x': `${pos}%` }">
     <p :id="descriptionId" class="sr-only">
       A shopper sees “{{ example.name }}” for {{ example.price }}, marked “In stock”, with an “Add to cart” button.
       An agent reads the same name and price in Markdown, sees inStock: true and can call addToCart with SKU {{ example.sku }}.
@@ -135,7 +135,7 @@ function key(e: KeyboardEvent) {
       :key="l.key"
       role="group"
       aria-label="Product cards for people on the left and agents on the right. Drag the handle or use the arrow keys to compare."
-      class="relative w-full touch-pan-y overflow-hidden select-none"
+      class="relative w-full touch-pan-y select-none"
       :class="[l.show, dragging ? 'cursor-grabbing' : 'cursor-ew-resize']"
       :style="{ aspectRatio: `${l.w} / ${l.h}` }"
       @pointerdown="down"
@@ -299,29 +299,11 @@ function key(e: KeyboardEvent) {
 </template>
 
 <style scoped>
-.seam-tokens {
-  --seam-surface: #ffffff;
-  --seam-line: #e4e4e7;
-  --seam-ink-1: #18181b;
-  --seam-ink-2: #52525b;
-  --seam-ink-3: #d4d4d8;
-  --seam-on-primary: #0a0a0a;
-  --seam-accent: #16a34a;
-  --seam-img-1: #f4f4f5;
-  --seam-img-2: #e4e4e7;
+.strip {
   --seam-art: #a1a1aa;
 }
 
-.dark .seam-tokens {
-  --seam-surface: #121214;
-  --seam-line: #26262b;
-  --seam-ink-1: #fafafa;
-  --seam-ink-2: #a1a1aa;
-  --seam-ink-3: #3f3f46;
-  --seam-on-primary: #0a0a0a;
-  --seam-accent: var(--ui-primary);
-  --seam-img-1: #1c1c20;
-  --seam-img-2: #27272a;
+.dark .strip {
   --seam-art: #52525b;
 }
 
@@ -335,7 +317,7 @@ function key(e: KeyboardEvent) {
 }
 
 .knob {
-  left: clamp(26px, var(--x), 100% - 26px);
+  left: var(--x);
   box-shadow: 0 0 0 4px var(--ui-bg), 0 6px 16px -6px rgb(0 0 0 / 0.35);
 }
 

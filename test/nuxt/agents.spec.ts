@@ -3,11 +3,22 @@ import { describe, expect, it } from 'vitest'
 import { tasks } from '#build/agent-evals'
 import { metadata, results } from '../../public/agent-results.json'
 import SceneEvals from '../../app/components/landing/agents/SceneEvals.vue'
+import SceneTypecheck from '../../app/components/landing/agents/SceneTypecheck.vue'
 import CostBudget from '../../app/components/landing/agents/CostBudget.vue'
 
 const current = metadata.experiments.filter(e => e.tier === 1)
 
 describe('/agents benchmarks', () => {
+  it('distinguishes a successful typecheck from the previous time to failure', async () => {
+    const wrapper = await mountSuspended(SceneTypecheck)
+    const replay = wrapper.get('button')
+    await replay.trigger('click')
+    expect(replay.text()).toContain('Skip to result')
+    await replay.trigger('click')
+    expect(wrapper.text()).toContain('Passed in 0.62 s')
+    expect(wrapper.text()).toContain('Failed (TS2589) in 53.63 s')
+  })
+
   it('distinguishes the migration result and top score from the full suite', async () => {
     const wrapper = await mountSuspended(SceneEvals)
     const runs = current.map(e => results[e.name as keyof typeof results])

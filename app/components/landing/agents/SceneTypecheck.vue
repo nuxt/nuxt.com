@@ -1,14 +1,15 @@
 <script setup lang="ts">
 const root = ref<HTMLElement>()
 const visible = useElementVisibility(root, { threshold: 0.5 })
-const before = 53
-const after = 0.6
+const motion = useAgentsMotion()
+const before = 53.63
+const after = 0.62
 const t = ref(before)
 let raf = 0
 let t0 = 0
 
 function frame(now: number) {
-  t.value = Math.min((now - t0) / 1000, before)
+  t.value = Math.min(Math.max(0, now - t0) / 1000, before)
   if (t.value < before) raf = requestAnimationFrame(frame)
 }
 
@@ -23,15 +24,15 @@ function play() {
   raf = requestAnimationFrame(frame)
 }
 
-watch(visible, (v) => {
-  if (v && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) play()
-  else finish()
+watch([visible, motion], ([inView, animate], [wasInView]) => {
+  if (!inView || !animate) finish()
+  else if (!wasInView) play()
 })
 onBeforeUnmount(() => cancelAnimationFrame(raf))
 
 const rows = [
-  { label: 'Nuxt 4.6 · Opt-in typed $fetch', time: after, primary: true },
-  { label: 'Previous implementation', time: before, primary: false }
+  { label: 'Nuxt 4.6 (opt-in)', time: after, primary: true },
+  { label: 'Previous $fetch', time: before, primary: false }
 ]
 </script>
 
@@ -42,18 +43,21 @@ const rows = [
         {{ after }}<span class="ms-1 text-[32px] tracking-[-0.02em] text-dimmed sm:text-[38px]">s</span>
       </p>
       <p class="pb-1 leading-[1.65]">
-        <span class="text-highlighted">Down from {{ before }} s</span><br>per typecheck
+        <span class="text-highlighted">Typed $fetch</span><br>200 call sites
       </p>
     </div>
 
     <div class="flex flex-1 flex-col justify-evenly">
       <div v-for="r in rows" :key="r.label" class="flex flex-col gap-2">
-        <div class="flex items-center justify-between">
+        <div class="flex flex-wrap items-center justify-between gap-x-2">
           <span>{{ r.label }}</span>
           <span class="flex items-center gap-1.5 tabular-nums" :class="r.primary ? 'text-green-700 dark:text-primary' : 'text-muted'">
-            <UIcon v-if="t >= r.time" name="i-lucide-check" class="size-3" />
-            <template v-else>{{ t.toFixed(1) }} /</template>
-            {{ r.time }} s
+            <template v-if="t < r.time">{{ t.toFixed(1) }} / {{ r.time }} s</template>
+            <template v-else-if="r.primary">
+              <UIcon name="i-lucide-check" class="size-3" />
+              Passed in {{ r.time }} s
+            </template>
+            <template v-else>Failed (TS2589) in {{ r.time }} s</template>
           </span>
         </div>
         <div class="flex h-5 items-center lg:h-7">
@@ -65,12 +69,18 @@ const rows = [
             />
           </span>
           <span v-if="r.primary" class="saved ml-2 flex flex-1 items-center gap-2 text-[10px] tabular-nums sm:gap-3 sm:text-[11px]">
-            {{ before - after }} s saved
+            {{ (before - after).toFixed(2) }} s earlier
           </span>
         </div>
       </div>
-      <div class="relative flex h-7 justify-between text-[10px] tabular-nums" aria-hidden="true">
-        <span v-for="i in before + 1" :key="i" class="relative w-px bg-accented" :class="(i - 1) % 5 ? 'h-1' : 'h-2'">
+      <div class="relative h-7 text-[10px] tabular-nums" aria-hidden="true">
+        <span
+          v-for="i in Math.floor(before) + 1"
+          :key="i"
+          class="absolute w-px bg-accented"
+          :class="(i - 1) % 5 ? 'h-1' : 'h-2'"
+          :style="{ left: `${(i - 1) / before * 100}%` }"
+        >
           <span v-if="(i - 1) % 10 === 0" class="absolute top-3 whitespace-nowrap" :class="i > 1 && '-translate-x-1/2'">{{ i - 1 }}s</span>
         </span>
         <span v-if="t < before" class="pointer absolute h-1.5 w-2 -translate-x-1/2 bg-inverted" :style="{ left: `${t / before * 100}%` }" />
