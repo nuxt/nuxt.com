@@ -1,10 +1,10 @@
 <script setup lang="ts">
-// The agent's loop, drawn as a diagram on a fixed 1120×480 canvas:
+// The agent's loop, drawn as a diagram on a fixed 1120px canvas:
 // prompts → files (whose names are the routes) → dev server → back to the agent.
 const prompts = [
   'add a products page',
   'load them from an API route',
-  'fix what the dev server reports'
+  'fix the reported type error'
 ]
 
 const files = [
@@ -44,12 +44,12 @@ const problems = computed(() => step.value === 1 ? 1 : 0)
 </script>
 
 <template>
-  <div ref="root" class="loop relative lg:absolute lg:inset-0" :class="{ live: visible }">
+  <div ref="root" class="relative min-w-0 lg:flex lg:justify-center" :class="{ live: visible }">
     <!-- below lg: the same loop as a vertical stack, the return path as a bracket on the right -->
     <div class="relative max-w-[520px] pe-7 lg:hidden">
       <div class="node p-1.5">
         <div class="flex h-7 items-center gap-2 px-2.5 font-mono text-[10px]/none tracking-[0.08em] text-dimmed uppercase">
-          <UIcon name="i-lucide-bot" class="size-3.5" />
+          <UIcon name="i-custom-agents" class="size-4" />
           Your agent
         </div>
         <ul class="flex flex-col gap-1">
@@ -71,15 +71,15 @@ const problems = computed(() => step.value === 1 ? 1 : 0)
         <div
           v-for="(f, i) in files"
           :key="f.name"
-          class="node flex h-11 items-center gap-2.5 ps-3 pe-1.5 font-mono text-[12px]"
+          class="node grid grid-cols-[14px_minmax(0,1fr)] items-center gap-x-2.5 gap-y-1 py-2 ps-3 pe-1.5 font-mono text-[12px] sm:h-11 sm:grid-cols-[14px_minmax(0,1fr)_auto] sm:py-0"
           :class="step === i || (step === 2 && i === 1) ? 'text-highlighted' : 'text-muted'"
         >
           <UIcon name="i-lucide-file-code" class="size-3.5 shrink-0 text-dimmed" />
           <span class="min-w-0 truncate">{{ f.name }}</span>
           <span
-            class="ms-auto inline-flex h-7 shrink-0 items-center rounded-[6px] px-2 text-[11px] transition-colors duration-500"
+            class="inline-flex h-7 items-center justify-self-start rounded-[6px] px-2 text-[11px] transition-colors duration-500 max-sm:col-start-2 max-sm:-ms-2"
             :class="step === i ? 'bg-primary/10 text-primary' : 'bg-muted text-dimmed'"
-          >{{ f.route.replace('GET ', '') }}</span>
+          >{{ f.route }}</span>
         </div>
       </div>
 
@@ -107,8 +107,8 @@ const problems = computed(() => step.value === 1 ? 1 : 0)
       </div>
     </div>
 
-    <div class="canvas absolute top-0 -left-12 h-[480px] w-[1120px] origin-top-left mask-r-from-97% mask-b-from-70% max-lg:hidden">
-      <svg width="1120" height="480" class="absolute inset-0" aria-hidden="true">
+    <div class="relative -mt-10 h-[352px] w-[1120px] shrink-0 origin-top mask-r-from-97% max-[1120px]:scale-90 max-lg:hidden">
+      <svg width="1120" height="352" class="absolute inset-0 mask-b-from-70%" aria-hidden="true">
         <path v-for="p in paths" :key="p.id" :d="p.d" class="wire" :class="{ dashed: p.id === 'back' }" />
         <!-- a short highlight runs along each wire, on the exact same path -->
         <path
@@ -126,7 +126,7 @@ const problems = computed(() => step.value === 1 ? 1 : 0)
       <!-- prompts -->
       <div class="node absolute top-12 left-12 w-[284px] p-1.5">
         <div class="flex h-7 items-center gap-2 px-2.5 font-mono text-[10px]/none tracking-[0.08em] text-dimmed uppercase">
-          <UIcon name="i-lucide-bot" class="size-3.5" />
+          <UIcon name="i-custom-agents" class="size-4" />
           Your agent
         </div>
         <ul class="flex flex-col gap-1">
@@ -200,7 +200,7 @@ const problems = computed(() => step.value === 1 ? 1 : 0)
         </div>
       </div>
 
-      <svg width="1120" height="480" class="pointer-events-none absolute inset-0" aria-hidden="true">
+      <svg width="1120" height="352" class="pointer-events-none absolute inset-0" aria-hidden="true">
         <circle
           v-for="([x, y], i) in ports"
           :key="i"
@@ -220,18 +220,11 @@ const problems = computed(() => step.value === 1 ? 1 : 0)
 .node {
   border: 1px solid var(--hair);
   border-radius: 12px;
-  background: var(--ui-bg);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 12px 28px -18px rgb(0 0 0 / 0.3);
   transition: color 0.5s ease;
 }
 
-:global(.dark) .node {
-  background: var(--ui-bg-muted);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 20px 40px -24px rgb(0 0 0 / 0.9);
-}
-
 .row { transition: background-color 0.4s ease, color 0.4s ease; }
-.row.on { background: var(--ui-bg-elevated); }
+.row.on { background: color-mix(in oklab, var(--ui-primary) 6%, transparent); }
 
 .label { background: var(--ui-bg); }
 

@@ -3,8 +3,8 @@
 const islands = [
   {
     class: 'j1',
-    a: ['~you write~', '├─ app/pages/products.vue', '├─ server/api/products.get.ts', '└─ server/mcp/tools/search.ts'],
-    b: ['~their agent reads~', '├─ ^GET /products.md^', '├─ ^tools/call^ search_products', '└─ ^addToCart(sku)^   ~@tool~']
+    a: ['~you write~', '├─ app/pages/products.vue', '├─ server/api/products.get.ts', '└─ server/mcp/tools/search-products.ts'],
+    b: ['~their agent reads~', '├─ ^GET /products.md^', '├─ ^tools/call^ search-products', '└─ ^addToCart("M")^   ~@tool~']
   }
 ]
 const lattice = ['pages/', 'server/', 'api/', 'mcp/', 'useFetch()', 'nuxt.config.ts', 'components/', 'routes/']
@@ -27,16 +27,16 @@ onMounted(() => {
 </script>
 
 <template>
-  <section ref="root" aria-labelledby="interlude-title" class="interlude relative isolate overflow-hidden border-y border-default bg-default">
+  <section ref="root" aria-labelledby="interlude-title" class="interlude relative isolate overflow-hidden bg-default">
     <div aria-hidden="true" class="dots absolute inset-0 transition-opacity duration-500" :class="live && 'opacity-0'" />
-    <AgentsLabH4Island
+    <AgentsIsland
       v-for="(island, i) in islands"
       :key="i"
       :a="island.a"
       :b="island.b"
       :class="[island.class, 'transition-opacity duration-500', live && 'opacity-0']"
     />
-    <LazyAgentsLabH4Field
+    <LazyAgentsField
       v-if="boot"
       :lattice-a="lattice"
       :lattice-b="latticeB"
@@ -46,14 +46,11 @@ onMounted(() => {
     />
     <UContainer class="pointer-events-none relative flex h-full items-start pt-14 lg:items-center lg:pt-0">
       <div data-calm class="max-w-[420px]">
-        <p class="font-mono text-[11px] tracking-[0.08em] text-dimmed uppercase">
-          <span class="text-primary">↺</span> Then the other way
-        </p>
-        <h2 id="interlude-title" class="mt-4 font-heading text-[32px]/[1.1] font-medium tracking-[-0.02em] text-balance text-highlighted sm:text-[40px]/[1.1]">
-          The same structure, read from the other side.
+        <h2 id="interlude-title" class="font-heading text-[32px]/[1.1] font-medium tracking-[-0.02em] text-balance text-highlighted sm:text-[40px]/[1.1]">
+          What happens when an agent visits your app?
         </h2>
         <p class="mt-4 text-[16px]/[1.6] text-pretty text-muted">
-          The conventions your agent built with are what your users' agents read: tools, routes and Markdown.
+          Your coding agent had the whole repo. A visitor’s agent starts with a URL. You can give it a page to read and a set of actions it can take.
         </p>
       </div>
     </UContainer>

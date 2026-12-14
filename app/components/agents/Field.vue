@@ -1,32 +1,38 @@
 <script setup lang="ts">
 // Real-time glyph field: noise that resolves into the structure written in the
 // sibling [data-island] elements (pass A, then pass B), then dissolves and loops.
-const props = withDefaults(defineProps<{ promptA?: string, promptB?: string, latticeA?: string[], latticeB?: string[] }>(), { promptA: '', promptB: '', latticeA: () => [], latticeB: () => [] })
+const props = withDefaults(defineProps<{
+  promptA?: string
+  promptB?: string
+  latticeA?: string[]
+  latticeB?: string[]
+  still?: number
+}>(), { promptA: '', promptB: '', latticeA: () => [], latticeB: () => [], still: undefined })
 const emit = defineEmits<{ ready: [], typed: [text: string], pass: [pass: number] }>()
 const canvas = ref<HTMLCanvasElement>()
+const reduced = usePreferredReducedMotion()
 
 const NOISE = '.·:-\'`,;+/\\<>{}[]()=_*~^"|iltrvx'
 const LOOP = 19.5
 
+// Draw one quad per glyph. Evaluate the waves, noise and pointer trail at the
+// cell center instead of repeating them for every pixel on a high-DPI screen.
 const VS = `#version 300 es
-void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}`
-
-const FS = `#version 300 es
 precision highp float;
-uniform sampler2D uAtlas, uLayA, uLayB;
-uniform vec2 uRes, uCell, uOrgA, uOrgB, uSlot, uAtlasSize, uGrid;
+uniform sampler2D uLayA, uLayB;
+uniform vec2 uRes, uCell, uOrgA, uOrgB, uSlot, uAtlasSize;
 uniform float uIn, uTime, uA, uB, uChaos, uReach, uAmb, uNoiseK, uFadeY;
-uniform int uTrailN;
+uniform int uTrailN, uCols;
 uniform vec4 uCalm;
 uniform vec3 uTrail[12];
 uniform vec3 cBg, cNoise, cDot, cDim, cInk, cPri;
-out vec4 o;
+out vec2 vCoord;
+flat out float vDot;
+flat out vec3 vBase, vInk;
+const vec2 corners[6]=vec2[6](vec2(0,0),vec2(1,0),vec2(0,1),vec2(0,1),vec2(1,0),vec2(1,1));
 float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
 float vn(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.-2.*f);
   return mix(mix(h21(i),h21(i+vec2(1,0)),f.x), mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x), f.y); }
-float glyph(float idx, vec2 f){
-  vec2 g=vec2(mod(idx,16.),floor(idx/16.));
-  return texture(uAtlas,(g*uSlot+1.+f*uCell)/uAtlasSize).r; }
 // x: settle 0..1 behind the front, y: light on the front
 vec2 front(vec2 pc, vec2 org, float prog, float wob){
   float s=prog*uReach-(length((pc-org)*vec2(1.,1.35))+wob);
@@ -34,8 +40,9 @@ vec2 front(vec2 pc, vec2 org, float prog, float wob){
   float edge=exp(-abs(s)/(uCell.x*1.4))+.22*exp(-max(s,0.)/(uCell.x*9.))*step(0.,s);
   return vec2(clamp(s/(uCell.x*14.),0.,1.), min(edge,1.)*live); }
 void main(){
-  vec2 p=vec2(gl_FragCoord.x,uRes.y-gl_FragCoord.y);
-  vec2 uv=p/uRes, cell=floor(p/uCell), f=fract(p/uCell), pc=(cell+.5)*uCell;
+  int index=gl_VertexID/6;
+  ivec2 ci=ivec2(index%uCols,index/uCols);
+  vec2 cell=vec2(ci), pc=(cell+.5)*uCell, uv=pc/uRes;
   float h=h21(cell), h2=h21(cell+71.7);
   float wob=(vn(cell*vec2(.05,.16)+3.)-.5)*uCell.x*10.;
   vec2 fa=front(pc,uOrgA,uA,wob), fb=front(pc,uOrgB,uB,-wob);
@@ -43,9 +50,8 @@ void main(){
   float ord=smoothstep(h*.55,h*.55+.45,useB?fb.x:fa.x);
   float dist=0.;
   for(int i=0;i<12;i++){ if(i>=uTrailN) break;
-    vec2 d=(p-uTrail[i].xy)/(uCell.x*9.); dist+=exp(-dot(d,d))*exp(-uTrail[i].z*1.6); }
+    vec2 d=(pc-uTrail[i].xy)/(uCell.x*9.); dist+=exp(-dot(d,d))*exp(-uTrail[i].z*1.6); }
   dist=min(dist,1.);
-  ivec2 ci=ivec2(min(cell,uGrid-1.));
   vec4 L=useB?texelFetch(uLayB,ci,0):texelFetch(uLayA,ci,0);
   float tIdx=floor(L.r*255.+.5); int st=int(L.g*255.+.5);
   float flick=(st>0&&st<4)?0.:step(.9992,h21(cell+floor(uTime*2.+h*7.)*.37));
@@ -53,35 +59,60 @@ void main(){
   ord*=1.-chaos;
   float trans=ord*(1.-ord)*4.;
   float burst=max(fa.y,fb.y);
+  // Sweep light across the poster without dissolving the code on first paint.
+  if(uIn<1.) burst=max(burst,front(pc,uOrgA,uIn,wob).y);
   bool res=ord>.5;
   vec3 tc=st>=4?cNoise:st==3?cPri:st==2?cInk:cDim;
   bool drawT=res&&st>0;
   float calm=smoothstep(.62,1.08,length((uv-uCalm.xy)/uCalm.zw));
   float lat=st==4?.9:st==5?.5:1.;
-  float aT=drawT?glyph(tIdx,f)*lat*(st>=4?calm*uIn:1.):0.;
+  float aT=lat*(st>=4?calm*uIn:1.);
   float n=vn(cell*vec2(.035,.09)+vec2(uTime*.03,-uTime*.02))*.7+vn(cell*vec2(.11,.28)-uTime*.05)*.3;
   float dens=smoothstep(.38,.8,n);
   float hot=max(trans,burst);
   float tick=floor(uTime*(hot>.1?14.:mix(.7,3.5,h2))+h*9.);
   float amb=res?(st==0?uAmb:0.):1.;
-  float occ=drawT?0.:step(h21(cell+floor(tick*.5)*1.7+9.),dens*.6*calm*amb+hot*.9);
-  float aN=glyph(224.+floor(h21(cell+tick*.613)*32.),f)*occ*uIn;
+  bool noise=h21(cell+floor(tick*.5)*1.7+9.)<=dens*.6*calm*amb+hot*.9;
   float nI=mix(uNoiseK+.6*dens,1.,hot);
-  float r=uCell.y*.045;
-  float aD=(1.-smoothstep(r,r+1.,length((f-.5)*uCell)))*step(mod(cell.x,2.),.5);
-  aD*=drawT?0.:1.-occ;
   // slow drifting key light, a far plane for half the texture
   vec2 kd=(uv-vec2(.66+.16*sin(uTime*.05),.42+.12*cos(uTime*.07)))*vec2(1.,1.5);
   float key=.45+.6*exp(-dot(kd,kd)*3.);
   float far=(st==0||st>=4)?mix(1.,.55,step(.5,h2)):1.;
   float hair=pow(burst,6.);
-  vec3 col=mix(cBg,cPri,burst*.08*calm);
-  col=mix(col,cDot,aD*mix(.35,1.,calm)*min(1.,.55+.45*key));
-  if(drawT) col=mix(col,mix(mix(tc,cPri,trans*.8),cInk,hair*.5*(st<4?1.:0.)),aT*(st>=4?key*far:.8+.2*key));
-  else col=mix(col,mix(cNoise,cPri,min(1.,hair*.8+trans*.5+dist*.35)),aN*nI*key*far*calm*(res?.5:1.));
-  col=mix(col,cPri,hair*.1*calm);
   float vig=smoothstep(0.,.1,uv.y)*(1.-smoothstep(uFadeY,uFadeY+.06,uv.y))*smoothstep(0.,.05,uv.x)*(1.-smoothstep(.95,1.,uv.x));
-  o=vec4(mix(cBg,col,vig)+(h21(gl_FragCoord.xy)-.5)*.004,1.);
+  vec2 offset=(corners[gl_VertexID%6]-.5)*uCell;
+  vec3 base=mix(cBg,cPri,burst*.08*calm);
+  vec3 ink;
+  if(drawT || noise){
+    float idx=drawT?tIdx:224.+floor(h21(cell+tick*.613)*32.);
+    vec2 g=vec2(mod(idx,16.),floor(idx/16.));
+    vCoord=(g*uSlot+1.+offset+.5*uCell)/uAtlasSize;
+    vDot=0.;
+    if(drawT) ink=mix(base,mix(mix(tc,cPri,trans*.8),cInk,hair*.5*(st<4?1.:0.)),aT*(st>=4?key*far:.8+.2*key));
+    else ink=mix(base,mix(cNoise,cPri,min(1.,hair*.8+trans*.5+dist*.35)),uIn*nI*key*far*calm*(res?.5:1.));
+  } else {
+    float dotAlpha=step(mod(cell.x,2.),.5)*mix(.35,1.,calm)*min(1.,.55+.45*key);
+    vDot=uCell.y*.045;
+    // Outside the wave only the small dot needs to be rasterized.
+    if(burst<.01) offset=sign(offset)*(dotAlpha>0.?vDot+1.:0.);
+    vCoord=offset;
+    ink=mix(base,cDot,dotAlpha);
+  }
+  vBase=mix(cBg,mix(base,cPri,hair*.1*calm),vig);
+  vInk=mix(cBg,mix(ink,cPri,hair*.1*calm),vig);
+  gl_Position=vec4(((pc+offset)/uRes-.5)*vec2(2.,-2.),0.,1.);
+}`
+
+const FS = `#version 300 es
+precision highp float;
+uniform sampler2D uAtlas;
+in vec2 vCoord;
+flat in float vDot;
+flat in vec3 vBase, vInk;
+out vec4 o;
+void main(){
+  float alpha=vDot>0.?1.-smoothstep(vDot,vDot+1.,length(vCoord)):texture(uAtlas,vCoord).r;
+  o=vec4(mix(vBase,vInk,alpha),1.);
 }`
 
 const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
@@ -90,11 +121,6 @@ const ease = (v: number) => v < 0.5 ? 4 * v * v * v : 1 - (-2 * v + 2) ** 3 / 2
 function timeline(t: number) {
   const A = props.promptA
   const B = props.promptB
-  if (t < 0) {
-    // entry: the SSR poster's resolved state A, dissolving
-    const k = clamp01((t + 1.8) / 1.6)
-    return { a: 1, b: 0, c: k * k, typed: A.slice(0, Math.ceil(A.length * (1 - clamp01((t + 0.4) / 0.3)))), pass: -1 }
-  }
   // type, a beat, resolve (2.4s), read (4s); then the same for B; then dissolve
   let typed = A.slice(0, typedAt(A, t - 0.15))
   let pass = 0
@@ -130,30 +156,28 @@ let stop: (() => void) | undefined
 onBeforeUnmount(() => stop?.())
 
 onMounted(async () => {
+  await nextTick()
   const cv = canvas.value
   const root = cv?.parentElement
   const gl = cv?.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'low-power' })
   if (!cv || !root || !gl) return
-  await document.fonts?.ready
-  if (!canvas.value) return
 
+  const pg = gl.createProgram()!
   const compile = (type: number, src: string) => {
     const s = gl.createShader(type)!
     gl.shaderSource(s, src)
     gl.compileShader(s)
-    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) || 'shader')
-    return s
+    gl.attachShader(pg, s)
+    gl.deleteShader(s)
   }
-  const pg = gl.createProgram()!
-  try {
-    gl.attachShader(pg, compile(gl.VERTEX_SHADER, VS))
-    gl.attachShader(pg, compile(gl.FRAGMENT_SHADER, FS))
-  } catch (e) {
-    console.warn(e)
+  compile(gl.VERTEX_SHADER, VS)
+  compile(gl.FRAGMENT_SHADER, FS)
+  gl.linkProgram(pg)
+  if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) {
+    console.warn(gl.getProgramInfoLog(pg))
+    gl.deleteProgram(pg)
     return
   }
-  gl.linkProgram(pg)
-  if (!gl.getProgramParameter(pg, gl.LINK_STATUS)) return
   gl.useProgram(pg)
   gl.bindVertexArray(gl.createVertexArray())
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1)
@@ -190,7 +214,9 @@ onMounted(async () => {
 
   function colors() {
     const cs = getComputedStyle(root!)
-    gl!.uniform3fv(U('cBg'), rgb(cs.backgroundColor))
+    const bg = rgb(cs.backgroundColor)
+    gl!.uniform3fv(U('cBg'), bg)
+    gl!.clearColor(bg[0]!, bg[1]!, bg[2]!, 1)
     for (const [u, v] of [['cNoise', '--f-noise'], ['cDot', '--f-dot'], ['cDim', '--f-dim'], ['cInk', '--f-ink'], ['cPri', '--f-pri']] as const) {
       gl!.uniform3fv(U(u), rgb(cs.getPropertyValue(v).trim()))
     }
@@ -200,6 +226,7 @@ onMounted(async () => {
   let W = 0
   let H = 0
   let dpr = 1
+  let cells = 0
   function layout() {
     dpr = Math.min(window.devicePixelRatio || 1, 2)
     W = root!.clientWidth
@@ -323,7 +350,8 @@ onMounted(async () => {
     gl!.uniform2f(U('uCell'), cw * dpr, lh * dpr)
     gl!.uniform2f(U('uSlot'), sw, sh)
     gl!.uniform2f(U('uAtlasSize'), ac.width, ac.height)
-    gl!.uniform2f(U('uGrid'), cols, rows)
+    gl!.uniform1i(U('uCols'), cols)
+    cells = cols * rows
 
     const o = root!.querySelector('[data-prompt-origin]')?.getBoundingClientRect()
     const oa = o ? [(o.left + o.width / 2 - rb.left) * dpr, (o.top + o.height / 2 - rb.top) * dpr] : [0, H * 0.5 * dpr]
@@ -341,48 +369,59 @@ onMounted(async () => {
     colors()
   }
 
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   const trail: number[][] = []
   const trailBuf = new Float32Array(36)
-  // Start with the structure already formed so the first frame matches the SSR poster
-  // and the crossfade is invisible; the noise → structure pass plays on later loops.
-  let t = 5.9
+  // Match the server-rendered code and prompt on the first frame.
+  let t = 6.9
+  let scene = timeline(t)
+  let change: { from: typeof scene, start: number } | undefined
   let total = 0
   let last = 0
   let raf = 0
   let visible = true
   let typed: string | undefined
   let pass: number | undefined
-  let ready = false
 
   function render() {
-    const s = reduced ? { a: 1, b: 0, c: 0, typed: props.promptA, pass: 0 } : timeline(t)
-    // the first frame matches the SSR poster; what the poster lacks fades in
-    gl!.uniform1f(U('uIn'), reduced ? 1 : ease(clamp01(total / 1.4)))
-    gl!.uniform1f(U('uTime'), reduced ? 7 : total)
-    gl!.uniform1f(U('uA'), s.a)
-    gl!.uniform1f(U('uB'), s.b)
-    gl!.uniform1f(U('uChaos'), s.c)
+    gl!.uniform1f(U('uIn'), clamp01(total / 0.95))
+    gl!.uniform1f(U('uTime'), total)
+    gl!.uniform1f(U('uA'), scene.a)
+    gl!.uniform1f(U('uB'), scene.b)
+    gl!.uniform1f(U('uChaos'), scene.c)
     while (trail.length && total - trail[0]![2]! > 2.5) trail.shift()
     trail.forEach((p, i) => trailBuf.set([p[0]!, p[1]!, total - p[2]!], i * 3))
     gl!.uniform3fv(U('uTrail'), trailBuf)
     gl!.uniform1i(U('uTrailN'), trail.length)
-    gl!.drawArrays(gl!.TRIANGLES, 0, 3)
-    if (s.typed !== typed) emit('typed', typed = s.typed)
-    if (s.pass !== pass) emit('pass', pass = s.pass)
-    if (!ready) {
-      ready = true
-      requestAnimationFrame(() => emit('ready'))
-    }
+    gl!.clear(gl!.COLOR_BUFFER_BIT)
+    gl!.drawArrays(gl!.TRIANGLES, 0, cells * 6)
+    if (scene.typed !== typed) emit('typed', typed = scene.typed)
+    if (scene.pass !== pass) emit('pass', pass = scene.pass)
   }
 
-  const running = () => visible && document.visibilityState === 'visible' && !reduced
+  const running = () => visible && document.visibilityState === 'visible' && reduced.value !== 'reduce' && (props.still == null || !!change)
   function frame(now: number) {
     const dt = last ? Math.min((now - last) / 1000, 0.25) : 0
     last = now
     total += dt
-    t += dt
-    if (t >= LOOP) t -= LOOP
+    if (!change) t = (t + dt) % LOOP
+    scene = timeline(t)
+    if (change) {
+      // Start from the last frame actually drawn, even when a switch is interrupted.
+      const { from, start } = change
+      const p = clamp01((total - start) / 0.9)
+      const wave = p * p * (3 - 2 * p)
+      scene.a = from.a + (scene.a - from.a) * wave
+      scene.b = from.b + (scene.b - from.b) * wave
+      scene.c = from.c * (1 - wave)
+      if (scene.typed.startsWith(from.typed)) {
+        scene.typed = scene.typed.slice(0, from.typed.length + (scene.typed.length - from.typed.length) * p)
+      } else {
+        scene.typed = p < 0.2
+          ? from.typed.slice(0, Math.ceil(from.typed.length * (1 - p / 0.2)))
+          : scene.typed.slice(0, Math.round(scene.typed.length * (p - 0.2) / 0.8))
+      }
+      if (p === 1) change = undefined
+    }
     render()
     raf = running() ? requestAnimationFrame(frame) : 0
   }
@@ -393,7 +432,7 @@ onMounted(async () => {
   }
 
   function onMove(e: PointerEvent) {
-    if (reduced) return
+    if (props.still != null || !running()) return
     const rb = root!.getBoundingClientRect()
     const lastP = trail[trail.length - 1]
     if (lastP && total - lastP[2]! < 0.04) return
@@ -402,8 +441,26 @@ onMounted(async () => {
   }
 
   layout()
-  render()
-  start()
+  const unwatch = watch([() => props.still, reduced], ([still, motion]) => {
+    if (still != null || motion === 'reduce') {
+      trail.length = 0
+      t = (still ?? scene.pass) === 1 ? 15.5 : 5.9
+      const target = timeline(t)
+      const settled = scene.a === 1 && scene.b === target.b && !scene.c && scene.typed === target.typed
+      if (motion === 'reduce' || settled) {
+        total = Math.max(total, 1)
+        cancelAnimationFrame(raf)
+        raf = 0
+        change = undefined
+        scene = target
+      } else {
+        change = { from: scene, start: total }
+      }
+    }
+    render()
+    start()
+  }, { immediate: true })
+  emit('ready')
 
   const io = new IntersectionObserver(([e]) => {
     visible = !!e?.isIntersecting
@@ -425,6 +482,7 @@ onMounted(async () => {
   root.addEventListener('pointermove', onMove, { passive: true })
 
   stop = () => {
+    unwatch()
     cancelAnimationFrame(raf)
     io.disconnect()
     ro.disconnect()

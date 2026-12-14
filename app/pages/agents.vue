@@ -1,223 +1,192 @@
 <script setup lang="ts">
+import { models, tasks } from '#build/agent-evals'
+import mcp from '#build/mcp-tools.mjs'
+
 definePageMeta({ heroBackground: false })
 
-useSeoMeta({
-  title: 'Nuxt for AI Agents',
-  description: 'Coding agents build Nuxt apps with fewer tokens and clear errors to fix, and the apps they ship work for the agents your users bring.'
-})
+const title = 'Nuxt for agents'
+const description = 'See how file-based routing and typed APIs help coding agents build Nuxt apps. Compare model costs and give agents tools to use your app with MCP and WebMCP.'
 
-// The current eval run (public/agent-results.json, current-tier models): first-try passes
-// out of 32 tasks, and the list-price cost of all 32 runs divided by the tasks solved, so
-// failed runs are paid for too.
-const costModels = [
-  { model: 'Claude Sonnet 5.5', solved: 29, per: 0.037 },
-  { model: 'DeepSeek V4 Pro', solved: 24, per: 0.081, open: true },
-  { model: 'MiniMax M3', solved: 25, per: 0.090, open: true },
-  { model: 'Claude Opus 5.5', solved: 31, per: 0.140 },
-  { model: 'GLM 5.3', solved: 31, per: 0.163, open: true },
-  { model: 'Claude Fable 5.2', solved: 31, per: 0.213 },
-  { model: 'Kimi K3.1 Pro', solved: 31, per: 0.250, open: true },
-  { model: 'GPT 6.2 Sol', solved: 31, per: 0.330 },
-  { model: 'Gemini 4 Neon', solved: 30, per: 0.589 },
-  { model: 'Grok 4.7', solved: 30, per: 0.670 },
-  { model: 'GPT 6.2 Astra', solved: 27, per: 1.185 }
-]
+useSeoMeta({
+  titleTemplate: '%s',
+  title,
+  description,
+  ogDescription: description,
+  ogTitle: title
+})
+useCanonical()
+defineOgImage('Docs.takumi', { title, description })
+
+const reducedMotion = usePreferredReducedMotion()
+
+function revealBenchmark(event: Event) {
+  const details = event.currentTarget as HTMLDetailsElement
+  if (details.open) details.scrollIntoView({ block: 'nearest', behavior: reducedMotion.value === 'reduce' ? 'instant' : 'smooth' })
+}
 </script>
 
 <template>
   <div class="seam-tokens">
-    <AgentsLabH4Hero />
+    <AgentsHero />
 
     <UContainer>
-      <section class="pt-24 lg:pt-32">
-        <p class="max-w-[24ch] font-heading text-[28px]/[1.15] font-medium tracking-[-0.025em] text-balance text-highlighted sm:text-[36px]/[1.12]">
-          We didn't create Nuxt for agents.
-          <span class="text-dimmed">The conventions we made for people happen to suit them, in both directions.</span>
-        </p>
-      </section>
-
-      <AgentsLabH4Heading
+      <AgentsHeading
         id="development"
         index="01"
-        title="While your agent builds."
-        sub="Conventions tell it where things go, and the dev server tells it what broke."
-      />
+        title="One file for the page."
+        sub="One for the API."
+      >
+        Ask your agent to add <code>/products</code>. It writes the page in <code>app/pages/</code> and the endpoint in <code>server/api/</code>. Nuxt registers both routes from the file names and auto-imports your existing <code>ProductCard</code>.
+      </AgentsHeading>
 
       <div class="flex flex-col gap-16 lg:gap-20">
-        <AgentsLabH4Frame
-          title="A loop the agent can read"
-          class="!border-t-0"
-          description="It writes a file, the file name becomes the route, and the dev server reports types and problems in a form it can act on."
-          stage="lg:h-[330px]"
-        >
-          <LazyAgentsLabH4SceneLoop hydrate-on-visible />
-        </AgentsLabH4Frame>
-
-        <div class="grid gap-16 lg:grid-cols-2 lg:gap-x-16 lg:gap-y-16">
-          <AgentsLabH4Frame
-            title="Right on the first try"
-            description="320 of 352 runs across 11 models and 32 Nuxt tasks, each in a fresh sandbox with hidden checks."
-            to="/evals"
-            link="See the evals"
-            stage="h-[330px] sm:h-[300px]"
-          >
-            <LazyAgentsLabH4SceneEvals hydrate-on-visible />
-          </AgentsLabH4Frame>
-
-          <AgentsLabH4Frame
-            title="Typecheck in 0.6 s"
-            description="3,000 typed routes, down from 53 s. Maintainer benchmark for typed $fetch, opt-in since Nuxt 4.6."
-            stage="h-[270px] sm:h-[300px]"
-          >
-            <LazyAgentsLabH4SceneTypecheck hydrate-on-visible />
-          </AgentsLabH4Frame>
+        <div class="grid gap-8 lg:gap-10">
+          <LazyAgentsSceneLoop hydrate-on-visible />
+          <AgentsCostUnwritten />
         </div>
 
-        <div class="grid gap-16 lg:grid-cols-2 lg:gap-x-16 lg:gap-y-16">
-          <AgentsLabH4Frame
-            title="Errors an agent can fix"
-            description="Stable codes with a why and a fix, source-mapped server errors, and runtime config checked against your schema."
-            to="/docs/errors/e1001"
-            link="See NUXT_E1001"
-            stage="h-[290px]"
-          >
-            <LazyAgentsLabH4SceneErrors hydrate-on-visible />
-          </AgentsLabH4Frame>
-
-          <AgentsLabH4Frame
+        <div class="grid gap-16 lg:grid-cols-2 lg:gap-y-7">
+          <AgentsFrame
             id="connect-your-agent"
-            title="Connect your agent"
-            description="13 tools for docs, modules, deploy guides and release notes."
-            stage="h-[290px]"
+            title="Connect your agent to the docs"
+            :description="`No need to paste the data fetching guide into chat. Add this URL to your agent’s MCP settings for ${mcp.tools.length} tools to look up docs, modules and releases.`"
+            to="#mcp-server"
+            link="Nuxt MCP Toolkit"
             class="scroll-mt-24"
           >
-            <LazyAgentsLabH4SceneConnect hydrate-on-visible />
+            <LazyAgentsSceneConnect hydrate-on-visible />
             <template #footer>
-              <UInputCopy
-                value="https://nuxt.com/mcp"
-                label="https://nuxt.com/mcp"
-                class="mt-4 w-full max-w-[360px]"
-              />
+              <UInputCopy value="https://nuxt.com/mcp" class="mt-4 block max-w-[460px]" />
             </template>
-          </AgentsLabH4Frame>
+          </AgentsFrame>
+
+          <AgentsFrame
+            title="The same guide, 96% smaller"
+            to="https://nuxt.com/raw/docs/4.x/getting-started/data-fetching.md"
+            link="Read the Markdown"
+          >
+            <template #description>
+              The agent reads Markdown without the navigation or scripts. In a terminal, <code>nuxt docs useFetch --no-open</code> searches the docs for your installed version.
+            </template>
+            <LazyAgentsSceneMarkdown hydrate-on-visible />
+          </AgentsFrame>
+        </div>
+
+        <div class="grid gap-16 lg:grid-cols-2 lg:gap-y-7">
+          <AgentsFrame
+            title="Types from the API to the page"
+            to="https://github.com/nuxt/nuxt/pull/36238"
+            link="Benchmark"
+            stage="min-h-[280px]"
+          >
+            <template #description>
+              Rename <code>price</code> in the API and <code>nuxt typecheck</code> flags the old name in Vue. The faster that check runs, the sooner your agent can fix the page.
+            </template>
+            <LazyAgentsSceneTypecheck hydrate-on-visible />
+          </AgentsFrame>
+
+          <AgentsFrame
+            title="Trace a failed request to the source"
+            to="/docs/errors/e1001"
+            link="Error docs"
+          >
+            <template #description>
+              If a product fails to load, <code>nuxt curl /api/products/42</code> finds the running server. Nuxt points to the exact line in your code and lets you copy the error as a prompt.
+            </template>
+            <LazyAgentsSceneErrors hydrate-on-visible />
+          </AgentsFrame>
         </div>
       </div>
 
-      <AgentsLabH4Heading
-        id="cost"
+      <AgentsHeading
+        id="first-try"
         index="02"
-        title="A $100 budget goes further."
-        sub="Conventions carry the context, so an agent spends its tokens on your app, not on wiring it up."
-      />
+        title="Where do agents get stuck?"
+      >
+        Can an agent move a fetch to the server and still handle loading and errors? That’s one of {{ tasks.length }} Nuxt tasks we gave {{ models.length }} models. We checked each first attempt against hidden tests.
+      </AgentsHeading>
+      <LazyAgentsSceneEvals hydrate-on-visible />
 
-      <div class="flex flex-col gap-16 lg:gap-20">
-        <AgentsLabH4Frame
-          title="What a monthly budget buys"
-          description="Solved tasks from the same 32-task eval, at list API prices, failed runs included. Pick a budget, then a model."
-          to="/evals"
-          link="See the evals"
-          stage=""
-          class="!border-t-0"
-        >
-          <LazyAgentsLabH4CostBudget :models="costModels" hydrate-on-visible />
-        </AgentsLabH4Frame>
+      <LazyAgentsCostBudget hydrate-on-visible />
 
-        <AgentsLabH4Frame
-          title="Context the agent doesn't pay for"
-          description="Auto-imports, types inferred from your server routes, modules and error codes keep that knowledge in the framework instead of the prompt. What an agent doesn't write, it never reads back; what the error already names, it never retries."
-          stage=""
-          copy="side"
-        >
-          <LazyAgentsLabH4CostUnwritten hydrate-on-visible />
-        </AgentsLabH4Frame>
-      </div>
+      <AgentsFrame
+        id="shop-benchmark"
+        title="What about a whole app?"
+        description="In a separate test, Claude built the same storefront in seven frameworks, from catalog to checkout. Nuxt had the second-lowest API cost with Sonnet and the third-lowest with Opus."
+        copy="side"
+        class="mt-16 scroll-mt-24 lg:mt-24"
+      >
+        <AgentsCostShop />
+      </AgentsFrame>
     </UContainer>
 
     <div class="mt-20 lg:mt-28">
-      <LazyAgentsLabH4Interlude hydrate-on-visible />
+      <LazyAgentsInterlude hydrate-on-visible />
     </div>
 
     <UContainer>
-      <AgentsLabH4Heading
+      <AgentsHeading
         id="production"
-        index="03"
-        title="After you ship."
-        sub="The app works for the agents your users bring."
-      />
+        index="04"
+        title="One page."
+        sub="Two ways to read it."
+      >
+        Here on nuxt.com, <NuxtLink to="/modules/agent-discovery" class="underline decoration-accented underline-offset-4 hover:text-primary">Nuxt Agent Discovery</NuxtLink> serves the docs as Markdown when an agent asks. Drag the slider to see how that works for a product page, then try the tools an agent can use.
+      </AgentsHeading>
 
       <div class="flex flex-col gap-16 lg:gap-20">
-        <LazyAgentsLabH4Strip hydrate-on-visible />
+        <LazyAgentsStrip :hydrate-on-visible="{ rootMargin: '400px' }" />
 
-        <AgentsLabH4Frame
-          title="WebMCP built in"
-          stage=""
-          to="/docs/guide/ai/webmcp"
-          link="WebMCP docs"
-          copy="side"
-        >
-          <template #description>
-            Experimental, since Nuxt 4.7. Tag a function with <code class="font-mono text-[0.9em] text-highlighted">@tool</code> and an agent in the browser can call it wherever a user could click it.
-          </template>
-          <LazyAgentsLabH4SceneWebmcp hydrate-on-visible />
-        </AgentsLabH4Frame>
+        <LazyAgentsSceneMcp :hydrate-on-visible="{ rootMargin: '400px' }" />
 
-        <div class="grid gap-16 lg:grid-cols-2 lg:gap-x-16 lg:gap-y-16">
-          <AgentsLabH4Frame
-            title="Your own MCP server"
-            description="Each file in server/mcp/ is a tool. The tools at nuxt.com/mcp are built with @nuxtjs/mcp-toolkit."
-            to="/modules/mcp"
-            link="See the module"
-            stage="h-[440px] sm:h-[290px]"
+        <div id="webmcp" class="scroll-mt-24">
+          <AgentsFrame
+            title="Share a button’s action with WebMCP"
+            to="/docs/guide/ai/webmcp"
+            link="WebMCP docs"
+            copy="side"
           >
-            <LazyAgentsLabH4SceneMcp hydrate-on-visible />
-          </AgentsLabH4Frame>
+            <template #description>
+              With experimental WebMCP enabled in Nuxt 4.7, mark a Vue click handler with <code>@tool</code>. A browser agent can call it only when the button is enabled. Pick a size, then run the simulated agent.
+            </template>
+            <LazyAgentsSceneWebmcp hydrate-on-visible />
+          </AgentsFrame>
 
-          <AgentsLabH4Frame
-            title="Markdown for every page"
-            description="Agents that send Accept: text/markdown, or add .md to a docs URL, get Markdown instead of HTML. For the data fetching page, that's 34 KB instead of 824 KB."
-            stage="h-[290px]"
-          >
-            <LazyAgentsLabH4SceneMarkdown hydrate-on-visible />
-          </AgentsLabH4Frame>
+          <details class="group mt-8 scroll-mt-20 scroll-mb-6 border-y border-(--hair) text-sm text-muted" @toggle="revealBenchmark">
+            <summary class="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-sm py-3 font-medium text-highlighted hover:text-green-700 focus-visible:outline-primary dark:hover:text-primary [&::-webkit-details-marker]:hidden">
+              <span class="me-auto text-balance">How quickly does Nuxt respond to a click?</span>
+              <span class="shrink-0 font-mono text-xs text-muted">~10 ms</span>
+              <UIcon name="i-lucide-chevron-down" class="size-4 shrink-0 group-open:rotate-180 motion-safe:transition-transform" />
+            </summary>
+            <div class="grid gap-4 pb-6 md:grid-cols-[1fr_1.5fr] md:gap-12">
+              <p class="max-w-prose text-pretty leading-6">
+                In <a href="https://frameworks.e18e.dev/run-time/" class="text-default underline decoration-accented underline-offset-4 hover:text-primary">e18e’s interaction benchmark</a>, Nuxt 4.7 ranked second out of ten frameworks for both server-rendered and client-rendered pages.
+              </p>
+              <AgentsSceneSpeed />
+            </div>
+          </details>
         </div>
-
-        <AgentsLabH4Frame
-          title="Fast for the people using it"
-          description="Second of ten on interaction in the e18e framework benchmark, server-rendered and client-rendered."
-          to="https://frameworks.e18e.dev/run-time/"
-          link="See the full results"
-          stage="h-[370px] sm:h-[230px]"
-        >
-          <LazyAgentsLabH4SceneSpeed hydrate-on-visible />
-        </AgentsLabH4Frame>
       </div>
 
-      <AgentsLabH4Heading
+      <AgentsHeading
         id="build-ai"
-        index="04"
-        title="Build AI features."
-        sub="A template, chat components and an assistant to start from."
-      />
-      <LazyAgentsLabH4BuildAi bare hydrate-on-visible />
-
-      <aside class="mt-20 border-t border-(--hair) py-10 lg:mt-28">
-        <p class="max-w-[72ch] text-[13px]/[1.6] text-muted">
-          <span class="font-medium text-default">Also measured elsewhere.</span>
-          In
-          <a
-            href="https://nolanlawson.com/2026/10/28/the-ai-cost-of-javascript-frameworks/"
-            target="_blank"
-            rel="noopener"
-            class="font-medium text-highlighted transition-colors hover:text-primary"
-          >Nolan Lawson's benchmark ↗</a>,
-          Claude Code built the same small app five times in each of 12 frameworks, and Nuxt used the fewest tokens (a median of 3.85M). One app and one model, so read it as a signal, not a ranking.
-        </p>
-      </aside>
+        index="05"
+        title="Building AI features with Nuxt"
+      >
+        We built Nuxi, the assistant on this site, with Nuxt and Nuxt UI. If you’re looking to add something similar to your app, here’s a good place to start.
+      </AgentsHeading>
+      <AgentsBuildAi class="pb-20 lg:pb-28" />
     </UContainer>
   </div>
 </template>
 
 <style scoped>
+code {
+  color: var(--ui-text-highlighted);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+}
+
 .seam-tokens {
   --seam-surface: #ffffff;
   --seam-line: #e4e4e7;
@@ -229,7 +198,6 @@ const costModels = [
   --seam-img-1: #f4f4f5;
   --seam-img-2: #e4e4e7;
   --seam-shape: #ffffff;
-  --seam-read: rgb(244 244 245 / 0.72);
   --seam-dot: rgb(161 161 170 / 0.35);
   --f-noise: #9aa2ae;
   --f-dot: #d3d8de;
@@ -239,6 +207,11 @@ const costModels = [
   --f-noise-k: 0.38;
   --hair: color-mix(in oklab, var(--ui-border) 70%, transparent);
   overflow-x: clip;
+}
+
+.light .seam-tokens {
+  --ui-text-dimmed: var(--ui-color-neutral-500);
+  --ui-text-muted: var(--ui-color-neutral-600);
 }
 
 .dark .seam-tokens {
@@ -252,7 +225,6 @@ const costModels = [
   --seam-img-1: #1c1c20;
   --seam-img-2: #27272a;
   --seam-shape: #3f3f46;
-  --seam-read: rgb(9 9 11 / 0.5);
   --seam-dot: rgb(82 82 91 / 0.5);
   --f-noise: #6b7380;
   --f-dot: #2b3038;
@@ -261,18 +233,5 @@ const costModels = [
   --f-pri: #00dc82;
   --f-noise-k: 0.25;
   --hair: color-mix(in oklab, var(--ui-border) 75%, transparent);
-}
-</style>
-
-<style>
-/* Depth for every card on the page: a soft contact shadow in light mode,
-   a 1px top highlight and a deep falloff in dark mode. */
-.h4-card {
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.04), 0 12px 32px -18px rgb(0 0 0 / 0.22);
-}
-
-.dark .h4-card {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.045), 0 24px 48px -24px rgb(0 0 0 / 0.9);
-  background-image: linear-gradient(to bottom, rgb(255 255 255 / 0.018), transparent 160px);
 }
 </style>

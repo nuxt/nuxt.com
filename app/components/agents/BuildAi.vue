@@ -1,6 +1,4 @@
 <script setup lang="ts">
-defineProps<{ bare?: boolean }>()
-
 const NuxtLink = resolveComponent('NuxtLink')
 const { open: openNuxi } = useNuxtAgent()
 
@@ -8,7 +6,7 @@ const cards = [
   {
     id: 'template',
     title: 'AI Chatbot template',
-    description: 'A chat app with auth and history, built with the AI SDK and Nuxt UI.',
+    description: 'Start with sign-in, chat history and the AI SDK.',
     to: '/templates/nuxt-ui-chat',
     target: undefined,
     link: 'See the template',
@@ -18,7 +16,7 @@ const cards = [
   {
     id: 'components',
     title: 'Nuxt UI chat components',
-    description: 'Messages, prompts, reasoning and tool calls.',
+    description: 'Show which tools the assistant calls and what they return.',
     to: 'https://ui.nuxt.com/docs/components/chat-messages',
     target: '_blank',
     link: 'See the components',
@@ -28,7 +26,7 @@ const cards = [
   {
     id: 'nuxi',
     title: 'Nuxi',
-    description: 'The assistant on nuxt.com, built with Nuxt and the Nuxt UI chat components.',
+    description: 'Meet the assistant we built with Nuxt and Nuxt UI.',
     to: undefined,
     target: undefined,
     link: 'Ask Nuxi',
@@ -39,31 +37,13 @@ const cards = [
 </script>
 
 <template>
-  <AgentsLabH4Section
-    id="build-ai"
-    label="build-ai"
-    title="Build AI features with Nuxt"
-    lede="A template, the components and the assistant that runs on nuxt.com."
-    :pair="false"
-    :headless="bare"
-  >
-    <div class="grid gap-4 lg:grid-cols-3">
-      <component
-        :is="card.to ? NuxtLink : 'button'"
-        v-for="card in cards"
-        :key="card.id"
-        :to="card.to"
-        :target="card.target"
-        :rel="card.target ? 'noopener' : undefined"
-        :type="card.to ? undefined : 'button'"
-        class="group text-left cursor-pointer flex min-w-0 flex-col overflow-hidden rounded-xl border border-[var(--hair,var(--ui-border))] bg-default transition-colors hover:border-accented focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-        @click="card.to ? undefined : openNuxi()"
-      >
-        <!-- A chat preview: what each piece looks like in an app -->
-        <div class="relative h-[212px] border-b border-(--hair) bg-muted/40 px-5 pt-5" aria-hidden="true">
-          <div class="preview flex h-full flex-col gap-3 rounded-t-[10px] border border-b-0 border-(--hair) bg-default p-4">
-            <div v-if="card.id !== 'components'" class="ms-auto inline-flex h-7 max-w-[70%] items-center truncate rounded-[9px] bg-elevated px-2.5 text-[12px] text-highlighted">
-              {{ card.id === 'nuxi' ? 'How do I fetch data?' : card.id === 'template' ? 'Plan a weekend in Lyon' : 'Find a linen shirt' }}
+  <section class="relative">
+    <div class="grid gap-12 lg:grid-cols-3">
+      <article v-for="card in cards" :key="card.id" class="group relative flex min-w-0 flex-col">
+        <div class="w-full max-w-[420px] mask-b-from-65%" aria-hidden="true">
+          <div class="flex h-48 flex-col gap-3 rounded-xl border border-(--hair) p-4 transition-colors group-hover:border-accented">
+            <div v-if="card.id !== 'components'" class="ms-auto inline-flex h-8 items-center rounded-xl rounded-br-sm bg-inverted/5 px-3 text-xs text-highlighted">
+              {{ card.id === 'nuxi' ? 'How does useFetch cache data?' : 'Summarize my notes from today' }}
             </div>
 
             <div v-if="card.id === 'components'" class="flex flex-col gap-1.5">
@@ -74,7 +54,7 @@ const cards = [
               </div>
               <div class="flex h-7 items-center gap-2 rounded-[7px] border border-primary/30 bg-primary/5 px-2 font-mono text-[11px]/none text-primary">
                 <UIcon name="i-lucide-wrench" class="size-3" />
-                search_products
+                search-products
                 <UIcon name="i-lucide-loader-circle" class="ms-auto size-3 motion-safe:animate-spin" />
               </div>
             </div>
@@ -92,7 +72,7 @@ const cards = [
               </div>
             </div>
 
-            <div class="mt-auto flex h-9 items-center gap-3 rounded-[8px] border border-(--hair) bg-elevated/50 ps-3 pe-1">
+            <div class="mt-auto flex h-9 items-center gap-3 rounded-[8px] border border-(--hair) ps-3 pe-1">
               <span class="truncate text-[11px] text-dimmed">{{ card.id === 'nuxi' ? 'Ask Nuxi…' : 'Message' }}</span>
               <span class="ms-auto grid size-7 shrink-0 place-items-center rounded-[6px] bg-inverted text-inverted">
                 <UIcon name="i-lucide-arrow-up" class="size-3.5" />
@@ -101,8 +81,7 @@ const cards = [
           </div>
         </div>
 
-        <!-- Body: identical grid across cards -->
-        <div class="flex flex-1 flex-col p-5">
+        <div class="mt-5 flex flex-1 flex-col">
           <div class="flex items-center gap-2">
             <UIcon
               :name="card.icon"
@@ -115,15 +94,23 @@ const cards = [
           <p class="mt-2 flex-1 text-[14px]/[1.6] text-muted">
             {{ card.description }}
           </p>
-          <span class="mt-6 inline-flex items-center gap-1 text-[14px] font-medium text-primary">
+          <component
+            :is="card.to ? NuxtLink : 'button'"
+            :to="card.to"
+            :target="card.target"
+            :rel="card.target ? 'noopener' : undefined"
+            :type="card.to ? undefined : 'button'"
+            class="mt-3 inline-flex cursor-pointer items-center gap-1 self-start text-sm font-medium text-highlighted transition-colors after:absolute after:inset-0 after:rounded-xl group-hover:text-primary focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-4 focus-visible:after:outline-primary"
+            @click="card.to ? undefined : openNuxi()"
+          >
             {{ card.link }}
             <UIcon
               :name="card.linkIcon"
               class="size-4 transition-transform group-hover:translate-x-0.5"
             />
-          </span>
+          </component>
         </div>
-      </component>
+      </article>
     </div>
-  </AgentsLabH4Section>
+  </section>
 </template>

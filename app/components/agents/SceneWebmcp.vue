@@ -15,6 +15,7 @@ const tools = [
 ]
 
 function record(by: 'you' | 'agent', tool: string, arg: string) {
+  if (by === 'you') stop()
   log.value = [{ by, n: ++n, tool, arg }, ...log.value].slice(0, 2)
 }
 
@@ -31,10 +32,21 @@ function addToCart(by: 'you' | 'agent') {
 const root = ref<HTMLElement>()
 const btn = ref<HTMLElement>()
 const sizeEls = ref<HTMLElement[]>([])
-const visible = useElementVisibility(root, { threshold: 0.5 })
+const visible = useElementVisibility(root, { threshold: 0.5, once: true })
+const reduced = usePreferredReducedMotion()
 const cur = reactive({ x: 0, y: 0, on: false, press: false, fast: false })
-let timers: ReturnType<typeof setTimeout>[] = []
-const wait = (ms: number) => new Promise<void>(r => timers.push(setTimeout(r, ms)))
+let timer: ReturnType<typeof setTimeout>
+function wait(ms: number) {
+  return new Promise<void>((resolve) => {
+    timer = setTimeout(resolve, ms)
+  })
+}
+
+function stop() {
+  clearTimeout(timer)
+  cur.on = false
+  cur.press = false
+}
 
 // Point the arrow's tip at the middle of an element, in root coordinates
 function aim(el: HTMLElement) {
@@ -52,7 +64,15 @@ async function click() {
 
 async function visit() {
   const m = sizeEls.value[1]
-  if (!visible.value || !root.value || !btn.value || !m) return
+  if (!root.value || !btn.value || !m) return
+  stop()
+  cart.value = 0
+  log.value = []
+  if (reduced.value === 'reduce') {
+    selectSize('M', 'agent')
+    addToCart('agent')
+    return
+  }
   const c = root.value.getBoundingClientRect()
   size.value = 'S'
   cur.fast = true
@@ -67,32 +87,27 @@ async function visit() {
   selectSize('M', 'agent')
   await wait(500)
   aim(btn.value)
-  await wait(1000)
+  await wait(1100)
   await click()
   addToCart('agent')
   await wait(700)
   cur.x = c.width + 40
   cur.y = c.height - 40
   cur.on = false
-  await wait(3200)
-  visit()
 }
 
 watch(visible, (v) => {
-  timers.forEach(clearTimeout)
-  timers = []
-  cur.on = false
-  if (v && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) visit()
+  if (v && !log.value.length && reduced.value !== 'reduce') visit()
 })
-onBeforeUnmount(() => timers.forEach(clearTimeout))
+onBeforeUnmount(stop)
 </script>
 
 <template>
-  <div ref="root" class="relative flex flex-col gap-3 overflow-x-clip pt-10 lg:flex-row lg:justify-end">
+  <div ref="root" class="relative flex flex-col gap-3 overflow-x-clip lg:flex-row lg:justify-end">
     <!-- browser window -->
-    <div class="win min-w-0 flex-1 rounded-xl border border-(--hair) lg:max-w-[640px]">
+    <div class="min-w-0 flex-1 rounded-xl border border-(--hair) lg:max-w-[640px]">
       <div class="flex h-10 items-center gap-3 border-b border-(--hair) px-3.5">
-        <span class="flex gap-1.5" aria-hidden="true">
+        <span class="flex gap-1.5 max-[375px]:hidden lg:max-[1060px]:hidden" aria-hidden="true">
           <span class="size-2.5 rounded-full bg-(--ui-border-accented)" />
           <span class="size-2.5 rounded-full bg-(--ui-border-accented)" />
           <span class="size-2.5 rounded-full bg-(--ui-border-accented)" />
@@ -103,7 +118,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
         </span>
       </div>
       <div class="flex gap-4 p-3 sm:gap-5 sm:p-4">
-        <div class="product grid size-[128px] shrink-0 place-items-center rounded-[8px] sm:size-[176px]">
+        <div class="product grid w-[40%] max-w-32 shrink-0 place-items-center rounded-[8px] sm:max-w-44">
           <svg viewBox="0 0 120 120" class="size-[92px] sm:size-[120px]" aria-hidden="true">
             <ellipse cx="60" cy="104" rx="34" ry="3.5" class="shadow-ell" />
             <path d="M38 30 L50 22 Q60 30 70 22 L82 30 L94 46 L84 52 L80 46 L80 96 L40 96 L40 46 L36 52 L26 46 Z" class="shirt" />
@@ -125,7 +140,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
               :key="s"
               type="button"
               :aria-pressed="size === s"
-              class="grid size-8 place-items-center rounded-[7px] border font-mono text-[11px] transition-[color,border-color,transform] duration-300"
+              class="grid size-8 place-items-center rounded-[7px] border font-mono text-[11px] transition-[color,border-color,transform] duration-300 hover:border-primary focus-visible:outline-primary"
               :class="[size === s ? 'border-primary/60 text-highlighted' : 'border-(--hair) text-dimmed', cur.press && cur.on && size !== 'M' && s === 'M' && 'scale-[0.94]']"
               @click="selectSize(s, 'you')"
             >
@@ -162,7 +177,7 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
     </div>
 
     <!-- what the page exposes, then the calls as they happen -->
-    <div class="log flex flex-col rounded-xl border border-(--hair) p-1.5 lg:w-[264px] lg:shrink-0" aria-live="polite">
+    <div class="flex flex-col p-1.5 lg:w-[264px] lg:shrink-0">
       <p class="flex h-7 items-center justify-between px-2 font-mono text-[10px]/none tracking-[0.08em] text-dimmed uppercase">
         navigator.modelContext
         <span class="size-1.5 rounded-full bg-primary" />
@@ -173,10 +188,18 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
           <span class="text-highlighted">{{ t.name }}</span><span class="truncate text-dimmed">({{ t.args }})</span>
         </li>
       </ul>
-      <p class="mt-1.5 flex h-7 items-center border-t border-(--hair) px-2 pt-1.5 font-mono text-[10px]/none tracking-[0.08em] text-dimmed uppercase">
-        Calls
-      </p>
-      <TransitionGroup tag="ul" name="row" class="relative flex h-[68px] flex-col gap-1">
+      <div class="mt-1.5 flex h-9 items-center justify-between border-t border-(--hair) px-2 font-mono">
+        <span class="text-[10px] tracking-[0.08em] text-dimmed uppercase">Calls</span>
+        <button
+          type="button"
+          class="inline-flex h-8 items-center gap-1.5 rounded-sm text-[11px] text-muted transition-colors hover:text-primary focus-visible:outline-primary"
+          @click="visit"
+        >
+          <UIcon name="i-lucide-rotate-ccw" class="size-3" />
+          Run agent
+        </button>
+      </div>
+      <TransitionGroup tag="ul" name="row" aria-live="polite" class="relative flex h-[68px] flex-col gap-1">
         <li v-for="e in log" :key="e.n" class="flex h-8 shrink-0 items-center justify-between rounded-[6px] bg-elevated/60 px-2 font-mono text-[11px]/none">
           <span class="truncate text-muted"><span class="text-primary">→</span> {{ e.tool }}<span class="text-dimmed">(size: "{{ e.arg }}")</span></span>
           <span :class="e.by === 'agent' ? 'text-primary' : 'text-highlighted'">{{ e.by }}</span>
@@ -190,17 +213,6 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
 </template>
 
 <style scoped>
-.win, .log {
-  background: var(--ui-bg);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05), 0 24px 48px -28px rgb(0 0 0 / 0.35);
-}
-
-:global(.dark) .win,
-:global(.dark) .log {
-  background: var(--ui-bg-muted);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.04), 0 24px 48px -24px rgb(0 0 0 / 0.9);
-}
-
 .product { background: radial-gradient(120% 90% at 50% 0%, var(--seam-img-1), var(--seam-img-2)); }
 .shirt { fill: var(--seam-surface); stroke: var(--seam-ink-3); stroke-width: 1.25; stroke-linejoin: round; }
 .collar, .placket { fill: none; stroke: var(--seam-ink-3); stroke-width: 1.25; stroke-linecap: round; }
@@ -246,4 +258,8 @@ onBeforeUnmount(() => timers.forEach(clearTimeout))
 .row-enter-from { opacity: 0; transform: translateY(-6px); }
 .row-enter-active, .row-move { transition: all 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
 .row-leave-active { position: absolute; opacity: 0; transition: opacity 0.2s; }
+
+@media (prefers-reduced-motion: reduce) {
+  .row-enter-active, .row-leave-active, .row-move { transition: none; }
+}
 </style>

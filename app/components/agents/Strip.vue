@@ -1,16 +1,6 @@
 <script setup lang="ts">
-type Art = 'shirt' | 'tote' | 'mug'
-
-interface Product {
-  name: string
-  price: string
-  sku: string
-  file: string
-  art: Art
-}
-
 interface Card {
-  p: Product
+  p: typeof agentShopProducts[number]
   x: number
   y: number
   w: number
@@ -32,14 +22,8 @@ interface Layout {
   cards: Card[]
 }
 
-const products: Product[] = [
-  { name: 'Linen shirt', price: '€49', sku: 'LS-01', file: 'linen-shirt.jpg', art: 'shirt' },
-  { name: 'Canvas tote', price: '€29', sku: 'CT-02', file: 'canvas-tote.jpg', art: 'tote' },
-  { name: 'Ceramic mug', price: '€18', sku: 'CM-03', file: 'ceramic-mug.jpg', art: 'mug' }
-]
-
 function buildCards(xs: number[], w: number, y: number, h: number, imgH: number, nameDy: number, priceDy: number, btnDy: number): Card[] {
-  return products.slice(0, xs.length).map((p, i) => {
+  return agentShopProducts.slice(0, xs.length).map((p, i) => {
     const x = xs[i] ?? 0
     const ix = x + 12
     const iy = y + 12
@@ -135,23 +119,6 @@ function key(e: KeyboardEvent) {
   cancelAnimationFrame(raf)
   pos.value = Math.min(96, Math.max(4, pos.value + d))
 }
-
-// Product line drawings on a 120×120 box, resting on a floor at y 96.
-// The shirt is the same drawing as in the WebMCP scene.
-const art: Record<Art, { fill: string, lines: string[] }> = {
-  shirt: {
-    fill: 'M38 30 L50 22 Q60 30 70 22 L82 30 L94 46 L84 52 L80 46 L80 96 L40 96 L40 46 L36 52 L26 46 Z',
-    lines: ['M50 22 Q60 36 70 22']
-  },
-  tote: {
-    fill: 'M32 48 L88 48 L84 96 L36 96 Z',
-    lines: ['M46 48 L46 40 Q46 26 60 26 Q74 26 74 40 L74 48', 'M40 60 L80 60']
-  },
-  mug: {
-    fill: 'M34 40 L74 40 L74 88 Q74 96 66 96 L42 96 Q34 96 34 88 Z',
-    lines: ['M74 52 L80 52 Q88 52 88 60 L88 70 Q88 78 80 78 L74 78']
-  }
-}
 </script>
 
 <template>
@@ -161,7 +128,7 @@ const art: Record<Art, { fill: string, lines: string[] }> = {
       :key="l.key"
       role="img"
       aria-label="The same product cards, rendered for people on the left and read by an agent on the right. Drag the handle to compare."
-      class="strip-panel relative w-full touch-pan-y overflow-hidden rounded-xl border border-[var(--hair,var(--ui-border))] select-none"
+      class="relative w-full touch-pan-y overflow-hidden select-none"
       :class="[l.show, dragging ? 'cursor-grabbing' : 'cursor-ew-resize']"
       :style="{ aspectRatio: `${l.w} / ${l.h}` }"
       @pointerdown="down"
@@ -206,8 +173,8 @@ const art: Record<Art, { fill: string, lines: string[] }> = {
             />
             <g :transform="`translate(${c.img.cx - 54} ${c.img.cy - 56}) scale(0.9)`">
               <ellipse cx="60" cy="104" rx="34" ry="3.5" class="ell" />
-              <path :d="art[c.p.art].fill" class="art" />
-              <path v-for="d in art[c.p.art].lines" :key="d" :d="d" class="art-line" />
+              <path :d="c.p.art.fill" class="art" />
+              <path v-for="d in c.p.art.lines" :key="d" :d="d" class="art-line" />
             </g>
             <text
               :x="c.img.x"
@@ -335,7 +302,6 @@ const art: Record<Art, { fill: string, lines: string[] }> = {
   --seam-img-1: #f4f4f5;
   --seam-img-2: #e4e4e7;
   --seam-art: #a1a1aa;
-  --seam-read: #fafafa;
 }
 
 .dark .seam-tokens {
@@ -349,20 +315,11 @@ const art: Record<Art, { fill: string, lines: string[] }> = {
   --seam-img-1: #1c1c20;
   --seam-img-2: #27272a;
   --seam-art: #52525b;
-  --seam-read: #0c0c0e;
-}
-
-.strip-panel {
-  background-color: var(--ui-bg);
-  background-image: linear-gradient(color-mix(in oklab, var(--ui-bg-muted) 40%, transparent), color-mix(in oklab, var(--ui-bg-muted) 40%, transparent));
 }
 
 .layer-a { clip-path: inset(0 calc(100% - var(--x)) 0 0); }
 
-.layer-b {
-  clip-path: inset(0 0 0 var(--x));
-  background: var(--seam-read);
-}
+.layer-b { clip-path: inset(0 0 0 var(--x)); }
 
 .seam {
   left: var(--x);
@@ -392,13 +349,7 @@ const art: Record<Art, { fill: string, lines: string[] }> = {
 .art-line { fill: none; stroke: var(--seam-art); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
 .ell { fill: var(--seam-ink-3); opacity: 0.6; }
 
-.surf {
-  fill: var(--seam-surface);
-  stroke: var(--seam-line);
-  vector-effect: non-scaling-stroke;
-}
-
-.read {
+.surf, .read {
   fill: none;
   stroke: var(--seam-line);
   vector-effect: non-scaling-stroke;

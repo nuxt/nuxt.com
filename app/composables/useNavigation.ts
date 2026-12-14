@@ -97,9 +97,9 @@ function _useHeaderLinks() {
       search: false,
       active: route.path === '/agents' || ['/video-courses', '/enterprise', '/sponsors'].some(path => route.path.startsWith(path)),
       children: [{
-        label: 'Build with AI',
-        description: 'Nuxt for coding agents and the apps they ship.',
-        icon: 'i-lucide-sparkles',
+        label: 'Nuxt for agents',
+        description: 'Build with coding agents and let agents use your app.',
+        icon: 'i-custom-agents',
         to: '/agents'
       }, {
         label: 'Video Courses',
@@ -152,7 +152,7 @@ const footerLinks = [{
     label: 'Showcase',
     to: '/showcase'
   }, {
-    label: 'Build with AI',
+    label: 'Nuxt for agents',
     to: '/agents'
   }, {
     label: 'AI Evals',
@@ -211,8 +211,8 @@ const _useNavigation = () => {
     icon: 'i-lucide-palette',
     to: '/design-kit'
   }, {
-    label: 'Build with AI',
-    icon: 'i-lucide-sparkles',
+    label: 'Nuxt for agents',
+    icon: 'i-custom-agents',
     to: '/agents'
   }, {
     label: 'AI Evals',

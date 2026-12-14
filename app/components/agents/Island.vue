@@ -27,16 +27,32 @@ const pb = computed(() => parse(props.b))
 <template>
   <div data-island aria-hidden="true" class="absolute select-none">
     <pre data-pass="a" class="island m-0 font-mono"><span v-for="(seg, i) in pa" :key="i" :data-s="seg.s" :class="`s${seg.s}`">{{ seg.t }}</span></pre>
-    <pre data-pass="b" hidden class="m-0"><span v-for="(seg, i) in pb" :key="i" :data-s="seg.s">{{ seg.t }}</span></pre>
+    <pre data-pass="b" class="island absolute inset-0 m-0 font-mono"><span v-for="(seg, i) in pb" :key="i" :data-s="seg.s" :class="`s${seg.s}`">{{ seg.t }}</span></pre>
   </div>
 </template>
 
 <style scoped>
+[data-pass=b], .poster-b [data-pass=a] { opacity: 0; }
+.poster-b [data-pass=b] { opacity: 1; }
+
 .island {
   white-space: pre;
   font-size: 11px;
   line-height: 16px;
   color: var(--f-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .island {
+    transition: opacity 300ms ease;
+  }
+  [data-pass=a] {
+    animation: reveal 700ms ease-out;
+  }
+  @keyframes reveal {
+    from { clip-path: inset(0 0 88% 0); }
+    to { clip-path: inset(0); }
+  }
 }
 
 @media (min-width: 640px) {
