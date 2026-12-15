@@ -69,22 +69,7 @@ const getResult = defineCachedFunction(async (event: H3Event, { username, period
 })
 
 export default defineMcpTool({
-  description: `Retrieves the contributions of one Nuxter (a contributor to the Nuxt ecosystem) by GitHub username: rank, score, merged PRs, issues, comments and reactions, for all time or one period.
-
-WHEN TO USE: Use this tool when the user asks about a specific contributor. Common scenarios:
-- "How many PRs did danielroe merge?" - username: "danielroe"
-- "What is atinux's rank in 2024?" - username: "atinux", period: "2024"
-- "How active was pi0 in the last 30 days?" - username: "pi0", period: "30d"
-- "Where is danielroe from?" - username: "danielroe" (see country)
-- The current page is /nuxters/<username> - use that username (and its ?period= if present)
-
-WHEN NOT TO USE: To rank or compare contributors, or to find a username from part of it, use list-nuxters.
-
-PARAMETERS:
-- username (required): GitHub username, case-insensitive
-- period: "all" (default), "30d", "12m" or a year from 2016 ("2024")
-
-OUTPUT: The stats of the period, its rank and score, the rank and score of every other period the user contributed in, the name, website and social accounts set on GitHub, the country of the GitHub location, the modules of the official list (Nuxt 3+) the user maintains or contributed to (by downloads), the posts they wrote on the Nuxt blog, and the profile URL. Contributions in ${NUXTERS_CORE_REPOS.join(', ')} count ${NUXTERS_CORE_MULTIPLIER} times in the score (merged PRs, helpful issues and helpful comments only).`,
+  description: `Retrieves one Nuxter's contribution stats, rank, modules, and blog posts by GitHub username for "all", "30d", "12m", or a year. Core repos (${NUXTERS_CORE_REPOS.join(', ')}) count ${NUXTERS_CORE_MULTIPLIER}x. Use list-nuxters to rank or search contributors.`,
   inputSchema: inputSchema.meta({ examples: [
     { username: 'danielroe' },
     { username: 'atinux', period: '2024' }

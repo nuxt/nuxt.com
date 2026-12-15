@@ -130,6 +130,14 @@ describe('docs index', () => {
     }
   })
 
+  it('skips empty heading-only stubs when building the index', () => {
+    const body = '# API\n\n## Parameters\n\n### query\n\nPass search keywords to filter results.\n'
+    const index = buildIndex(parseLlmsIndex(LLMS), [body, null, null])
+    const hits = searchIndex(index, 'parameters', { limit: 3, perSectionChars: 500 })
+    expect(hits.every(hit => hit.section !== 'Parameters')).toBe(true)
+    expect(hits[0]?.section).toBe('Parameters › query')
+  })
+
   it('falls back to the description when a page could not be fetched', () => {
     const index = buildIndex(parseLlmsIndex(LLMS), [null, null, null])
     expect(searchIndex(index, 'cloudflare', { limit: 1, perSectionChars: 500 })[0]?.path).toBe('/deploy/cloudflare')

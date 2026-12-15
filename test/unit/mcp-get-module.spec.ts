@@ -18,9 +18,10 @@ const getModule = (await import('../../server/mcp/tools/modules/get-module')).de
 
 describe('get-module', () => {
   it('resolves an npm package name to its module', async () => {
-    // api.nuxt.com/modules/<slug> knows slugs only, and 404s on npm names
+    // /api/v1/modules/<slug> knows slugs only, and 404s on npm names
     fetchMock.mockImplementation(async (url: string) => {
-      if (url === 'https://api.nuxt.com/modules/i18n') return i18n
+      if (url === '/api/v1/modules/i18n') return i18n
+      if (url === '/api/v1/modules/health') return {}
       throw Object.assign(new Error('Not Found'), { statusCode: 404, statusMessage: 'Not Found' })
     })
     await expect(getModule.handler({ slug: '@nuxtjs/i18n' })).resolves.toMatchObject({ name: 'i18n', npm: '@nuxtjs/i18n', url: 'https://nuxt.com/modules/i18n' })

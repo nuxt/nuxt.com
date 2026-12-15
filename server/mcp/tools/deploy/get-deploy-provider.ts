@@ -4,9 +4,12 @@ import type { H3Event } from 'h3'
 import { z } from 'zod'
 import { matchRouteRules } from 'nuxt/server'
 import { getAgentDocument } from '#agent-discovery'
+import { extractFlexibleSections, suggestClosestPaths } from '../../../utils/mcp-sections'
 
 const PATH_ALIASES: Record<string, string> = {
-  '/deploy/aws': '/deploy/aws-amplify'
+  '/deploy/aws': '/deploy/aws-amplify',
+  '/deploy/cloudflare-pages': '/deploy/cloudflare',
+  '/deploy/cloudflare-workers': '/deploy/cloudflare'
 }
 
 function trimTrailingSlashes(value: string): string {
@@ -15,28 +18,49 @@ function trimTrailingSlashes(value: string): string {
   return end === value.length ? value : value.slice(0, end)
 }
 
+function normalizeDeployPath(raw: string): string {
+  let value = trimTrailingSlashes(raw.trim())
+  if (value.endsWith('.md')) value = value.slice(0, -3)
+  // Allow bare provider slugs like "cloudflare" or "vercel"
+  if (value && !value.startsWith('/')) value = `/deploy/${value}`
+  return PATH_ALIASES[value.toLowerCase()] ?? value
+}
+
 const inputSchema = z.object({
-  path: z.string().max(200).describe('The path to the deploy provider (e.g., /deploy/vercel)'),
-  sections: z.array(z.string()).optional().describe('Specific h2 section titles to return. If omitted, returns full content.')
+  path: z.string().max(200).describe('Deploy provider path or slug (e.g. "/deploy/vercel" or "cloudflare")'),
+  sections: z.array(z.string()).optional().describe('Specific h2/h3 section titles to return.')
 })
 
 const getResult = defineCachedFunction(async (event: H3Event, { path, sections }: z.output<typeof inputSchema>) => {
-  const normalized = trimTrailingSlashes(path)
-  const resolved = PATH_ALIASES[normalized.toLowerCase()] ?? normalized
-  let document = await getAgentDocument(event, resolved, { sections })
+  const resolved = normalizeDeployPath(path)
+  let document = await getAgentDocument(event, resolved)
 
   if (!document) {
     const redirect = matchRouteRules(resolved).redirect as { to?: string } | undefined
     if (redirect?.to?.startsWith('/deploy/')) {
-      document = await getAgentDocument(event, redirect.to, { sections })
+      document = await getAgentDocument(event, redirect.to)
     }
   }
 
   if (!document || 'redirect' in document) {
+    let suggestion = ''
+    if (typeof listInstancePages === 'function') {
+      const providers = await listInstancePages('site', { dir: '/deploy' }).catch(() => [])
+      const closest = suggestClosestPaths(resolved, providers, 3)
+      if (closest.length) suggestion = ` Closest providers: ${closest.join(', ')}.`
+    }
     throw createError({
       statusCode: 404,
-      message: `Deploy provider not found: ${path}. Use list-deploy-providers to list available providers.`
+      message: `Deploy provider not found: ${path}. Use list-deploy-providers to list available providers.${suggestion}`
     })
+  }
+
+  if (sections?.length) {
+    const extracted = extractFlexibleSections(document.markdown, sections)
+    if (extracted.matched) return extracted.markdown
+    if (extracted.available.length) {
+      return `No section matched ${JSON.stringify(sections)} in ${resolved}.\nAvailable sections: ${extracted.available.join(', ')}.`
+    }
   }
 
   return document.markdown
@@ -48,19 +72,10 @@ const getResult = defineCachedFunction(async (event: H3Event, { path, sections }
 })
 
 export default defineMcpTool({
-  description: `Retrieves detailed deployment instructions and setup guide for a specific hosting provider.
-
-WHEN TO USE: Use this tool when you know EXACTLY which provider the user wants. Common scenarios:
-- User asks for a specific provider: "How do I deploy to Vercel?" → /deploy/vercel
-- User mentions a known platform: "Cloudflare deployment" → /deploy/cloudflare
-- You found a relevant provider from list-deploy-providers and want full details
-
-WHEN NOT TO USE: If the user is asking about options or comparing providers, use list-deploy-providers first.
-
-EXAMPLES: "/deploy/vercel", "/deploy/cloudflare", "/deploy/netlify", "/deploy/aws-amplify", "/deploy/docker"`,
+  description: `Retrieves the deployment guide for one hosting provider by path or slug (e.g. "/deploy/vercel", "cloudflare", "netlify", "aws-amplify", "docker"). Use list-deploy-providers to compare options.`,
   inputSchema: inputSchema.meta({ examples: [
     { path: '/deploy/vercel' },
-    { path: '/deploy/cloudflare', sections: ['Setup'] }
+    { path: 'cloudflare', sections: ['Setup'] }
   ] }),
   annotations: {
     readOnlyHint: true,

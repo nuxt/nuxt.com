@@ -24,6 +24,8 @@ export type BaseModule = {
   categories?: string[]
   type: string
   sponsor?: boolean
+  /** Module's own MCP server URL, when it ships one (e.g. `https://ui.nuxt.com/mcp`). */
+  mcp?: string
   providers?: ModuleProvider[]
   compatibility: {
     nuxt: string

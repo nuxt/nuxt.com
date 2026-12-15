@@ -2,99 +2,132 @@ import { defineCachedFunction } from 'nitropack/runtime'
 import { hash } from 'ohash'
 import type { H3Event } from 'h3'
 import { z } from 'zod'
-import type { Module, Stats } from '#shared/types'
+import { isValidRange, rangesIntersect } from 'verkit'
+import type { Module, ModuleHealth, Stats } from '#shared/types'
 import { resolveModuleCategory } from '#shared/utils/modules'
+import { hasModuleDocs, moduleDocsPathPrefix } from '#shared/utils/module-docs'
+
+const SEARCH_STOP_WORDS = new Set(['a', 'an', 'and', 'for', 'in', 'module', 'modules', 'nuxt', 'of', 'or', 'the', 'to', 'with'])
+
+function searchTokens(query: string): string[] {
+  const raw = query.toLowerCase().replace(/^@(?:nuxtjs|nuxt)\//, '').split(/[\s/_-]+/).filter(Boolean)
+  const filtered = raw.filter(t => t.length > 1 && !SEARCH_STOP_WORDS.has(t))
+  return filtered.length ? filtered : raw
+}
+
+function matchesCompatibility(range: string | undefined, target: '3.x' | '4.x' | '5.x'): boolean {
+  if (!range || !isValidRange(range)) return false
+  const major = target[0]
+  return rangesIntersect(range, `^${major}.0.0`)
+}
 
 const inputSchema = z.object({
-  search: z.string().optional().describe('Search term to filter modules by name, description, npm package name, or supported provider (e.g. "cloudinary" finds @nuxt/image)'),
-  category: z.string().optional().describe('Filter by category name, case-insensitive (e.g., "Authentication", "UI Frameworks", "UI Components", "Backend & Database", "CMS & Content", "SEO"). Prefer search for keyword discovery.'),
-  sort: z.enum(['downloads', 'stars', 'publishedAt', 'createdAt']).optional().default('downloads').describe('Sort modules by downloads, stars, published date, or created date'),
-  order: z.enum(['asc', 'desc']).optional().default('desc').describe('Sort order (ascending or descending)'),
-  includeStats: z.boolean().optional().describe('Include full per-module stats. Defaults to true when sort is publishedAt or createdAt.')
+  search: z.string().optional().describe('Keywords to match name, npm package, description, category, or provider (e.g. "google fonts", "cloudinary", "auth")'),
+  category: z.string().optional().describe('Category filter, case-insensitive (e.g. "Authentication", "UI Frameworks", "Backend & Database", "SEO"). Prefer search for keyword discovery.'),
+  compatibility: z.enum(['3.x', '4.x', '5.x']).optional().describe('Only modules whose compatibility.nuxt range covers this Nuxt major version'),
+  sort: z.enum(['downloads', 'stars', 'publishedAt', 'createdAt']).optional().default('downloads').describe('Sort field (default: downloads)'),
+  order: z.enum(['asc', 'desc']).optional().default('desc').describe('Sort order (default: desc)'),
+  includeStats: z.boolean().optional().describe('Include full stats object. Defaults to true when sorting by publishedAt or createdAt.')
 })
 
-const getResult = defineCachedFunction(async (event: H3Event, { search, category, sort = 'downloads', order = 'desc', includeStats }: z.output<typeof inputSchema>) => {
+const getResult = defineCachedFunction(async (_event: H3Event, { search, category, compatibility, sort = 'downloads', order = 'desc', includeStats }: z.output<typeof inputSchema>) => {
   const withStats = includeStats ?? (sort === 'publishedAt' || sort === 'createdAt')
-  const response = await $fetch<{ modules: Module[], stats: Stats }>('https://api.nuxt.com/modules')
+  const [response, healthMap] = await Promise.all([
+    $fetch<{ modules: Module[], stats: Stats }>('/api/v1/modules'),
+    Promise.resolve($fetch<Record<string, ModuleHealth>>('/api/v1/modules/health')).catch(() => ({} as Record<string, ModuleHealth>))
+  ])
 
   let modules = response.modules || []
 
   if (category) {
     const lowerCaseCategory = resolveModuleCategory(category).toLowerCase()
-    modules = modules.filter(module => module.category?.toLowerCase() === lowerCaseCategory)
-  }
-
-  const searchLower = search?.toLowerCase()
-  const matchedProviders = (module: Module) => {
-    if (!searchLower) return
-    const labels = module.providers?.filter(provider => provider.label.toLowerCase().includes(searchLower)).map(provider => provider.label)
-    return labels?.length ? labels : undefined
-  }
-
-  if (searchLower) {
     modules = modules.filter(module =>
-      module.name.toLowerCase().includes(searchLower)
-      || module.description?.toLowerCase().includes(searchLower)
-      || module.npm.toLowerCase().includes(searchLower)
-      || !!matchedProviders(module)
+      module.category?.toLowerCase() === lowerCaseCategory
+      || module.categories?.some(cat => cat.toLowerCase() === lowerCaseCategory)
     )
   }
 
-  modules.sort((a, b) => {
-    const aStats = a.stats
-    const bStats = b.stats
+  if (compatibility) {
+    modules = modules.filter(module => matchesCompatibility(module.compatibility?.nuxt, compatibility))
+  }
 
-    if (!aStats && !bStats) return 0
-    if (!aStats) return 1
-    if (!bStats) return -1
+  const tokens = search ? searchTokens(search) : []
+  const matchedProviders = (module: Module) => {
+    if (!tokens.length || !module.providers?.length) return
+    const labels = module.providers
+      .filter((provider) => {
+        const text = `${provider.name} ${provider.label}`.toLowerCase()
+        return tokens.some(t => text.includes(t))
+      })
+      .map(provider => provider.label)
+    return labels.length ? labels : undefined
+  }
 
-    let aValue: number
-    let bValue: number
+  let partialMatch = false
+  if (tokens.length) {
+    const exactQuery = search!.trim().toLowerCase()
+    const scored = modules
+      .map((module) => {
+        const providerText = module.providers?.map(p => `${p.name} ${p.label}`).join(' ') ?? ''
+        const haystack = `${module.name} ${module.npm} ${module.description ?? ''} ${module.category ?? ''} ${providerText}`.toLowerCase()
+        let hits = 0
+        let boost = 0
+        if (module.name.toLowerCase() === exactQuery || module.npm.toLowerCase() === exactQuery) boost += 10
+        for (const token of tokens) {
+          if (haystack.includes(token)) {
+            hits++
+            if (module.name.toLowerCase().includes(token) || module.npm.toLowerCase().includes(token)) boost += 2
+          }
+        }
+        return { module, hits, boost }
+      })
+      .filter(entry => entry.hits > 0)
 
-    switch (sort) {
-      case 'downloads':
-        aValue = aStats.downloads
-        bValue = bStats.downloads
-        break
-      case 'stars':
-        aValue = aStats.stars
-        bValue = bStats.stars
-        break
-      case 'publishedAt':
-        aValue = aStats.publishedAt
-        bValue = bStats.publishedAt
-        break
-      case 'createdAt':
-        aValue = aStats.createdAt
-        bValue = bStats.createdAt
-        break
-      default:
-        aValue = aStats.downloads
-        bValue = bStats.downloads
-    }
-
-    if (order === 'asc') {
-      return aValue > bValue ? 1 : aValue < bValue ? -1 : 0
+    const allMatched = scored.filter(entry => entry.hits === tokens.length)
+    if (allMatched.length) {
+      modules = allMatched.sort((a, b) => b.boost - a.boost).map(entry => entry.module)
+    } else if (scored.length) {
+      partialMatch = true
+      modules = scored.sort((a, b) => b.hits - a.hits || b.boost - a.boost).map(entry => entry.module)
     } else {
-      return aValue < bValue ? 1 : aValue > bValue ? -1 : 0
+      modules = []
     }
-  })
+  }
+
+  if (!partialMatch) {
+    modules.sort((a, b) => {
+      const aStats = a.stats
+      const bStats = b.stats
+      if (!aStats && !bStats) return 0
+      if (!aStats) return 1
+      if (!bStats) return -1
+
+      const aValue = aStats[sort] ?? aStats.downloads
+      const bValue = bStats[sort] ?? bStats.downloads
+      return order === 'asc'
+        ? (aValue > bValue ? 1 : aValue < bValue ? -1 : 0)
+        : (aValue < bValue ? 1 : aValue > bValue ? -1 : 0)
+    })
+  }
 
   const totalMatches = modules.length
 
   return {
     modules: modules.slice(0, 20).map((module) => {
+      const health = healthMap[module.name]
       const base = {
         name: module.name,
-        description: module.description,
         npm: module.npm,
-        icon: module.icon,
-        repo: module.repo,
-        github: module.github,
-        website: module.website,
-        learn_more: module.learn_more,
+        type: module.type,
+        description: module.description,
         category: module.category,
-        // Providers that matched the search, e.g. "Cloudinary" for @nuxt/image
+        compatibility: module.compatibility?.nuxt,
+        version: module.stats?.version,
+        ...(health ? { health: { score: health.score, status: health.status } } : {}),
+        ...(module.mcp ? { mcp: module.mcp } : {}),
+        ...(hasModuleDocs(module.name) ? { docsPath: moduleDocsPathPrefix(module.name) } : {}),
+        website: module.website,
+        repo: module.repo,
         matchedProviders: matchedProviders(module),
         url: `https://nuxt.com/modules/${module.name}`
       }
@@ -109,7 +142,7 @@ const getResult = defineCachedFunction(async (event: H3Event, { search, category
         stars: module.stats?.stars
       }
     }),
-    stats: response.stats,
+    ...(partialMatch ? { partialMatch: true } : {}),
     total: totalMatches
   }
 }, {
@@ -120,33 +153,15 @@ const getResult = defineCachedFunction(async (event: H3Event, { search, category
 })
 
 export default defineMcpTool({
-  description: `Lists all available Nuxt modules with optional filtering and sorting capabilities.
-
-WHEN TO USE: Use this tool when you need to DISCOVER or SEARCH for modules. Common scenarios:
-- "I need an authentication module" - search by category or keyword
-- "What UI libraries are available?" - filter by category
-- "Show me popular image optimization modules" - filter + sort by downloads
-- "Find a module for X feature" - general exploration
-
-PARAMETERS:
-- search: Filter by name, description, npm package name, or supported provider (e.g. "cloudinary", "plausible")
-- category: Filter by category name, case-insensitive (e.g., "Authentication", "UI Frameworks", "Backend & Database", "CMS & Content", "SEO") — use search for keyword discovery, not category
-- sort: Order by downloads, stars, publishedAt, or createdAt
-- order: asc or desc
-- includeStats: Include full per-module stats (downloads, stars, publishedAt, createdAt, etc.). Defaults to true when sort is publishedAt or createdAt.
-
-WHEN NOT TO USE: If you already know the exact module slug (e.g., "@nuxt/ui"), use get-module directly.
-
-OUTPUT: Returns list of modules with name, description, category, and either downloads/stars or full stats. When the search matched a module's providers, matchedProviders lists them. Use get-module for complete details including README and compatibility.`,
+  description: `Discovers and filters official and community Nuxt modules by keywords, category, or Nuxt compatibility (3.x/4.x/5.x). Returns compatibility ranges, nuxt.care health scores, dedicated module MCP URLs, and hosted docs paths. Prefer get-module when you already know the exact slug or npm name.`,
   inputSchema: inputSchema.meta({ examples: [
-    { search: 'auth' },
-    { category: 'UI Frameworks', sort: 'downloads' },
-    { search: 'image', sort: 'stars', order: 'desc' },
-    { search: 'plausible' }
+    { search: 'auth', compatibility: '4.x' },
+    { search: 'google fonts' },
+    { category: 'UI Frameworks', sort: 'downloads' }
   ] }),
   annotations: {
     readOnlyHint: true,
-    openWorldHint: true
+    openWorldHint: false
   },
   handler: args => getResult(useEvent(), args)
 })
