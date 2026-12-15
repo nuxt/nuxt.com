@@ -98,7 +98,7 @@ function inspect(event: PointerEvent) {
             <li class="h-8 text-dimmed" aria-hidden="true">
               Model
             </li>
-            <li v-for="m in models" :key="m.model" class="h-5 leading-5" :class="{ 'text-highlighted': m.runs[index] !== '1' }">
+            <li v-for="m in models" :key="m.model" class="h-5 leading-5" :class="{ 'text-highlighted': m.runs[index] === '1' }">
               {{ m.model }}<span class="sr-only">: {{ m.runs[index] === '1' ? 'Passed' : 'Missed' }} “{{ selected.name }}”. Suite total: {{ m.solved }} of {{ tasks.length }}.</span>
             </li>
           </ul>
@@ -145,9 +145,9 @@ function inspect(event: PointerEvent) {
 
         <div class="mt-4 flex items-center gap-2 border-t border-(--hair) pt-2.5 font-mono text-[11px] tabular-nums sm:gap-3">
           <span class="text-dimmed max-sm:hidden">{{ String(index + 1).padStart(2, '0') }} / {{ tasks.length }}</span>
-          <span class="flex min-w-0 flex-1 items-center justify-between gap-2 max-sm:min-h-12 max-sm:text-xs" aria-live="polite" aria-atomic="true">
+          <span class="flex min-w-0 flex-1 max-sm:min-h-12 max-sm:flex-col max-sm:justify-center max-sm:text-xs sm:items-center sm:justify-between sm:gap-2" aria-live="polite" aria-atomic="true">
             <span class="text-highlighted">{{ selected.name }}</span>
-            <span class="shrink-0 text-muted">{{ selected.passes }}/{{ models.length }}<span class="max-sm:hidden"> models</span></span>
+            <span class="shrink-0 text-muted">{{ selected.passes }}/{{ models.length }} models passed</span>
           </span>
           <div class="flex max-sm:gap-1">
             <button
@@ -192,11 +192,10 @@ function inspect(event: PointerEvent) {
 }
 .pass { background: var(--ui-primary); }
 .fail { box-shadow: inset 0 0 0 1px var(--ui-text-muted); }
-.active .dot { scale: 1.35; }
-.active .fail { background: var(--ui-bg); box-shadow: inset 0 0 0 1px var(--ui-text-highlighted); }
+.active .pass { scale: 1.35; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .dot { transition: scale 120ms ease; }
+  .dot.pass { transition: scale 120ms ease; }
   .seen .dot { animation: resolve 360ms ease var(--d) backwards; }
   @keyframes resolve {
     from { opacity: 0.15; }

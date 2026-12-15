@@ -99,11 +99,11 @@ const matches = computed(() => scene.value.context.map(row => row.match))
 
           <p class="title font-heading font-semibold text-highlighted">
             Made for humans.<br>
-            <span class="text-primary">Perfect for agents.</span>
+            <span class="text-primary">Per<span class="ps-[0.04em] tracking-normal">fect</span> for agents.</span>
           </p>
 
           <p class="lede text-pretty text-muted">
-            Nuxt’s conventions tell coding agents where to work. Types catch mistakes. Once you ship, agents can read your pages and call the tools you share.
+            Your coding agent writes less setup code because Nuxt handles component imports and API types. Once you ship, agents can read your pages and use the tools you share.
           </p>
 
           <div class="ctas flex gap-2 sm:gap-3">
@@ -180,8 +180,8 @@ const matches = computed(() => scene.value.context.map(row => row.match))
 <style scoped>
 .light .hero { --f-pri: #007a48; }
 .stage { grid-template-rows: auto 1fr; }
-.copy { margin-top: 28px; max-width: 480px; }
-.title { margin-top: 20px; font-size: min(11.5vw, 52px); line-height: 1; letter-spacing: -0.04em; }
+.copy { container-type: inline-size; margin-top: 28px; max-width: 480px; }
+.title { margin-top: 20px; font-size: min(11.7cqw, 52px); line-height: 1; letter-spacing: -0.025em; }
 .lede { margin-top: 16px; max-width: 480px; color: var(--ui-text-toned); font-size: 15px; line-height: 1.5; }
 .ctas { margin-top: 20px; }
 .ctas > :deep(a) { height: 44px; }
@@ -196,7 +196,7 @@ const matches = computed(() => scene.value.context.map(row => row.match))
 
 @media (width < 640px) and (height < 760px) {
   .copy { margin-top: 8px; }
-  .title { margin-top: 8px; font-size: min(11.5vw, 39px); }
+  .title { margin-top: 8px; font-size: min(11.7cqw, 39px); }
   .lede { margin-top: 10px; font-size: 14px; line-height: 1.4; }
   .ctas { margin-top: 12px; }
   .targets { min-height: 200px; }
@@ -207,7 +207,7 @@ const matches = computed(() => scene.value.context.map(row => row.match))
 
 @media (min-width: 640px) {
   .copy { margin-top: 32px; }
-  .title { margin-top: 24px; font-size: 56px; letter-spacing: -0.035em; }
+  .title { margin-top: 24px; font-size: min(11.7cqw, 56px); }
   .lede { margin-top: 20px; font-size: 18px; line-height: 1.6; }
   .ctas { margin-top: 28px; }
   .targets { min-height: 300px; }
@@ -217,7 +217,7 @@ const matches = computed(() => scene.value.context.map(row => row.match))
 @media (640px <= width < 1024px) and (height < 800px) {
   .stage { grid-template-columns: 55% 1fr; grid-template-rows: 1fr; }
   .copy { align-self: center; margin: 16px 0; }
-  .title { margin-top: 12px; font-size: min(6.1vw, 56px); }
+  .title { margin-top: 12px; }
   .lede { margin-top: 12px; font-size: 15px; line-height: 1.45; }
   .ctas { margin-top: 16px; }
 }
@@ -225,7 +225,7 @@ const matches = computed(() => scene.value.context.map(row => row.match))
 @media (min-width: 1024px) {
   .stage { grid-template-rows: 1fr; min-height: 560px; }
   .copy { align-self: center; margin: 48px 0 96px; max-width: none; }
-  .title { margin-top: 32px; font-size: min(5.9vw, 80px); line-height: 0.98; letter-spacing: -0.045em; }
+  .title { margin-top: 32px; font-size: min(11.7cqw, 80px); line-height: 0.98; }
   .lede { margin-top: 28px; max-width: 500px; }
   .ctas { margin-top: 32px; }
   .ctas > :deep(a) { padding-inline: 16px; font-size: 15px; }

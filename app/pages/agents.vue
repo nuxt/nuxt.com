@@ -4,7 +4,7 @@ import mcp from '#build/mcp-tools.mjs'
 definePageMeta({ heroBackground: false })
 
 const title = 'Nuxt for agents'
-const description = 'See how file-based routing and typed APIs help coding agents build Nuxt apps. Compare model costs and give agents tools to use your app with MCP and WebMCP.'
+const description = 'See how Nuxt auto-imports and inferred API types help coding agents write less code. Compare model costs and give agents tools to use your app with MCP and WebMCP.'
 
 useSeoMeta({
   titleTemplate: '%s',
@@ -32,17 +32,14 @@ function revealBenchmark(event: Event) {
       <LandingAgentsHeading
         id="development"
         index="01"
-        title="One file for the page."
-        sub="One for the API."
+        title="Same agent."
+        sub="Less guesswork."
       >
-        Ask your agent to add <code>/products</code>. It writes the page in <code>app/pages/</code> and the endpoint in <code>server/api/</code>. Nuxt registers both routes from the file names and auto-imports your existing <code>ProductCard</code>.
+        Your agent can write code in any framework. The difference is how much setup code it has to write and how often you have to step in.
       </LandingAgentsHeading>
 
       <div class="flex flex-col gap-12 sm:gap-16 lg:gap-20">
-        <div class="grid gap-6 sm:gap-8 lg:gap-10">
-          <LazyLandingAgentsSceneLoop hydrate-on-visible />
-          <LandingAgentsCostUnwritten />
-        </div>
+        <LazyLandingAgentsSceneBenefits :hydrate-on-visible="{ rootMargin: '400px' }" />
 
         <div class="grid gap-12 sm:gap-16 lg:grid-cols-2 lg:gap-y-7">
           <LandingAgentsFrame

@@ -48,9 +48,12 @@ describe('/agents benchmarks', () => {
     expect((slider.element as HTMLInputElement).value).toBe(String(tasks.indexOf(task)))
     expect(slider.attributes('aria-valuetext')).toBe(`Fix a broken Nuxt module: ${passed.length} of ${current.length} models passed`)
     const list = wrapper.get('[aria-label="First-try passes by model"]')
+    const rows = list.findAll('li:not([aria-hidden])')
     for (const model of current) {
       const name = model.modelName.replace(/ \(high\)$/, '')
-      expect(list.text()).toContain(`${name}: ${passed.includes(model) ? 'Passed' : 'Missed'} “Fix a broken Nuxt module”`)
+      const row = rows.find(item => item.text().startsWith(`${name}:`))!
+      expect(row.text()).toContain(`${name}: ${passed.includes(model) ? 'Passed' : 'Missed'} “Fix a broken Nuxt module”`)
+      expect(row.classes().includes('text-highlighted')).toBe(passed.includes(model))
     }
 
     await slider.setValue(String(tasks.indexOf('nuxt-019-nuxt5-runtime-semantics')))
