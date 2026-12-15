@@ -22,28 +22,30 @@ export interface ConfigHazard {
 const REGEX_PRECEDERS = new Set('([{:;,=!?&|~^+-*%<>')
 const REGEX_KEYWORDS = new Set(['return', 'case', 'throw', 'typeof', 'void', 'delete', 'in', 'of', 'new', 'await', 'yield'])
 
-function extractObjectBlock(source: string, startPattern: RegExp): string | undefined {
-  const match = startPattern.exec(source)
-  if (!match) return undefined
-  const start = match.index + match[0].length
-  let depth = 1
-  let i = start
-  let prev = '{'
+/** Strip JS comments, regex literals, and non-key string values so option regexes only inspect active config code. */
+function stripNonCode(source: string): string {
+  let out = ''
+  let i = 0
+  let prev = ''
   let prevWord = ''
-  while (i < source.length && depth > 0) {
+
+  while (i < source.length) {
     const ch = source[i]!
     const next = source[i + 1]
+
     if (ch === '/' && next === '/') {
       const nl = source.indexOf('\n', i + 2)
-      i = nl === -1 ? source.length : nl + 1
+      i = nl === -1 ? source.length : nl
+      out += ' '
       continue
     }
     if (ch === '/' && next === '*') {
       const close = source.indexOf('*/', i + 2)
       i = close === -1 ? source.length : close + 2
+      out += ' '
       continue
     }
-    if (ch === '/' && (REGEX_PRECEDERS.has(prev) || REGEX_KEYWORDS.has(prevWord))) {
+    if (ch === '/' && (!prev || REGEX_PRECEDERS.has(prev) || REGEX_KEYWORDS.has(prevWord))) {
       let inClass = false
       i++
       while (i < source.length) {
@@ -62,11 +64,13 @@ function extractObjectBlock(source: string, startPattern: RegExp): string | unde
         }
         i++
       }
+      out += ' / / '
       prev = ')'
       prevWord = ''
       continue
     }
     if (ch === '\'' || ch === '"' || ch === '`') {
+      const start = i
       i++
       while (i < source.length) {
         if (source[i] === '\\') {
@@ -79,17 +83,21 @@ function extractObjectBlock(source: string, startPattern: RegExp): string | unde
         }
         i++
       }
+      // Preserve quoted object property keys (e.g. `'/api/*/items/**':`) while blanking string values
+      let after = i
+      while (after < source.length && /\s/.test(source[after]!)) after++
+      const isPropertyKey = (prev === '{' || prev === ',') && source[after] === ':'
+      out += isPropertyKey ? source.slice(start, i) : '\'\''
       prev = ')'
       prevWord = ''
       continue
     }
-    if (ch === '{') depth++
-    else if (ch === '}') depth--
     if (/[\w$]/.test(ch)) {
       let end = i + 1
       while (end < source.length && /[\w$]/.test(source[end]!)) end++
       prevWord = source.slice(i, end)
       prev = source[end - 1]!
+      out += prevWord
       i = end
       continue
     }
@@ -97,9 +105,77 @@ function extractObjectBlock(source: string, startPattern: RegExp): string | unde
       prev = ch
       prevWord = ''
     }
+    out += ch
     i++
   }
-  return source.slice(start, Math.max(start, i - 1))
+
+  return out
+}
+
+function extractObjectBlock(cleanSource: string, startPattern: RegExp): string | undefined {
+  const match = startPattern.exec(cleanSource)
+  if (!match) return undefined
+  const start = match.index + match[0].length
+  let depth = 1
+  let i = start
+  while (i < cleanSource.length && depth > 0) {
+    const ch = cleanSource[i]!
+    if (ch === '\'' || ch === '"' || ch === '`') {
+      i++
+      while (i < cleanSource.length) {
+        if (cleanSource[i] === '\\') {
+          i += 2
+          continue
+        }
+        if (cleanSource[i] === ch) {
+          i++
+          break
+        }
+        i++
+      }
+      continue
+    }
+    if (ch === '{') depth++
+    else if (ch === '}') depth--
+    i++
+  }
+  return cleanSource.slice(start, Math.max(start, i - 1))
+}
+
+/** Return direct (depth-0) quoted property keys of an already-cleaned object body. */
+function directQuotedKeys(cleanBlock: string): string[] {
+  const keys: string[] = []
+  let depth = 0
+  let i = 0
+  while (i < cleanBlock.length) {
+    const ch = cleanBlock[i]!
+    if (ch === '\'' || ch === '"' || ch === '`') {
+      const start = i + 1
+      i++
+      while (i < cleanBlock.length) {
+        if (cleanBlock[i] === '\\') {
+          i += 2
+          continue
+        }
+        if (cleanBlock[i] === ch) {
+          const end = i
+          i++
+          if (depth === 0) {
+            let after = i
+            while (after < cleanBlock.length && /\s/.test(cleanBlock[after]!)) after++
+            if (cleanBlock[after] === ':') keys.push(cleanBlock.slice(start, end))
+          }
+          break
+        }
+        i++
+      }
+      continue
+    }
+    if (ch === '{') depth++
+    else if (ch === '}') depth--
+    i++
+  }
+  return keys
 }
 
 export function detectConfigHazards(
@@ -107,10 +183,11 @@ export function detectConfigHazards(
   dependencies: Record<string, string>,
   target: '4.x' | 'nitro-v3' | '5.x'
 ): ConfigHazard[] {
+  const clean = stripNonCode(nuxtConfig)
   const hazards: ConfigHazard[] = []
-  const nitroV3 = target === 'nitro-v3' || target === '5.x' || /\bnitroLegacy\s*:\s*false\b/.test(nuxtConfig)
+  const nitroV3 = target === 'nitro-v3' || target === '5.x' || /\bnitroLegacy\s*:\s*false\b/.test(clean)
 
-  if (!/\bcompatibilityDate\s*:/.test(nuxtConfig)) {
+  if (!/\bcompatibilityDate\s*:/.test(clean)) {
     hazards.push({
       code: 'NUXT_B5001',
       severity: 'warning',
@@ -119,8 +196,8 @@ export function detectConfigHazards(
     })
   }
 
-  if (/\bnitroLegacy\s*:/.test(nuxtConfig)) {
-    const expBlock = extractObjectBlock(nuxtConfig, /\bexperimental\s*:\s*\{/)
+  if (/\bnitroLegacy\s*:/.test(clean)) {
+    const expBlock = extractObjectBlock(clean, /\bexperimental\s*:\s*\{/)
     if (expBlock && /\bnitroLegacy\s*:/.test(expBlock)) {
       hazards.push({
         code: 'NITRO_LEGACY_NESTED',
@@ -132,7 +209,7 @@ export function detectConfigHazards(
   }
 
   if (nitroV3) {
-    if (!dependencies.nitro) {
+    if (!Object.hasOwn(dependencies, 'nitro')) {
       hazards.push({
         code: 'NITRO_V3_MISSING_DEP',
         severity: 'error',
@@ -140,16 +217,10 @@ export function detectConfigHazards(
         fix: 'Add "nitro" (and any packages imported directly in server/) to dependencies in package.json.'
       })
     }
-    const routeRulesBlock = extractObjectBlock(nuxtConfig, /\brouteRules\s*:\s*\{/)
+    const routeRulesBlock = extractObjectBlock(clean, /\brouteRules\s*:\s*\{/)
     if (routeRulesBlock) {
-      const quotedKeys = routeRulesBlock.matchAll(/['"`]([^'"`\n]+)['"`]\s*:/g)
-      let hasMultiWildcard = false
-      for (const [, key] of quotedKeys) {
-        if (key && key.includes('/*/') && key.slice(key.indexOf('/*/') + 3).includes('*')) {
-          hasMultiWildcard = true
-          break
-        }
-      }
+      const hasMultiWildcard = directQuotedKeys(routeRulesBlock)
+        .some(key => key.includes('/*/') && key.slice(key.indexOf('/*/') + 3).includes('*'))
       if (hasMultiWildcard) {
         hazards.push({
           code: 'NUXT_B4029',
@@ -161,7 +232,7 @@ export function detectConfigHazards(
     }
   }
 
-  if (/\brollupOptions\b/.test(nuxtConfig)) {
+  if (/\brollupOptions\b/.test(clean)) {
     hazards.push({
       code: 'VITE8_ROLLUP_OPTIONS',
       severity: 'warning',
@@ -170,7 +241,7 @@ export function detectConfigHazards(
     })
   }
 
-  if (/\bmanualChunks\s*:\s*\{/.test(nuxtConfig)) {
+  if (/\bmanualChunks\s*:\s*\{/.test(clean)) {
     hazards.push({
       code: 'VITE8_MANUAL_CHUNKS',
       severity: 'error',
@@ -179,7 +250,7 @@ export function detectConfigHazards(
     })
   }
 
-  if (/\bdevSourcemap\s*:/.test(nuxtConfig)) {
+  if (/\bdevSourcemap\s*:/.test(clean)) {
     hazards.push({
       code: 'VITE8_DEV_SOURCEMAP',
       severity: 'warning',
@@ -251,7 +322,9 @@ async function auditProject(event: H3Event, { dependencies, nuxtConfig, target =
 
     const health = Object.hasOwn(healthMap, reg.name) ? healthMap[reg.name] : undefined
     const range = reg.compatibility?.nuxt
-    const latestVersion = reg.stats?.version && isValid(reg.stats.version) ? reg.stats.version : undefined
+    const rawVersion = reg.stats?.version
+    // fetchModuleStats uses '0.0.0' as a failure sentinel when npm lookup fails
+    const latestVersion = rawVersion && rawVersion !== '0.0.0' && isValid(rawVersion) ? rawVersion : undefined
     const trimmedInstalled = installed.trim()
     const installedMatchesLatest = trimmedInstalled === 'latest'
       || trimmedInstalled === '*'

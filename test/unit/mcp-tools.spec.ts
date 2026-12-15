@@ -512,12 +512,47 @@ describe('audit-nuxt-project', () => {
       'NITRO_LEGACY_NESTED',
       'NUXT_B4029'
     ]))
+
+    const commentedAndNested = await auditProject.handler({
+      dependencies: { nuxt: '^4.7.1' },
+      nuxtConfig: `export default defineNuxtConfig({
+        compatibilityDate: '2026-01-14',
+        /* nitroLegacy: false */
+        appConfig: { note: 'rollupOptions: true', hint: 'devSourcemap: true' },
+        routeRules: { '/ok': { headers: { '/api/*/items/**': 'x' } } }
+      })`,
+      target: '4.x'
+    }) as { configHazards?: Array<{ code: string }> }
+
+    expect(commentedAndNested.configHazards).toBeUndefined()
+  })
+
+  it('treats stats.version 0.0.0 sentinel as unknown instead of a latest version mismatch', async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === '/api/v1/modules?version=all') {
+        return {
+          modules: [{ name: 'ui', npm: '@nuxt/ui', compatibility: { nuxt: '>=4.0.0' }, stats: { version: '0.0.0' } }]
+        }
+      }
+      return {}
+    })
+
+    const res = await auditProject.handler({
+      dependencies: { '@nuxt/ui': '^4.11.0' },
+      target: '4.x'
+    }) as { modules: Array<{ npm: string, status: string, latestVersion?: string, note?: string }> }
+
+    expect(res.modules[0]).toMatchObject({ npm: '@nuxt/ui', status: 'verify-compat' })
+    expect(res.modules[0]?.latestVersion).toBeUndefined()
+    expect(res.modules[0]?.note).not.toContain('0.0.0')
   })
 })
 
 describe('CodeRabbit edge-case regressions', () => {
   it('rejects malformed get-changelog version bounds with 400', async () => {
     await expect(getChangelog.handler({ repo: 'nuxt/nuxt', from: '4.5', limit: 5 })).rejects.toMatchObject({ statusCode: 400 })
+    await expect(getChangelog.handler({ repo: 'nuxt/nuxt', from: '4.5.2garbage', limit: 5 })).rejects.toMatchObject({ statusCode: 400 })
+    await expect(getChangelog.handler({ repo: 'nuxt/nuxt', to: '4.5.2.1', limit: 5 })).rejects.toMatchObject({ statusCode: 400 })
     await expect(getChangelog.handler({ repo: 'nuxt/nuxt', to: 'not-semver', limit: 5 })).rejects.toMatchObject({ statusCode: 400 })
   })
 

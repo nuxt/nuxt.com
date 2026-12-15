@@ -2,7 +2,7 @@ import { defineCachedFunction } from 'nitropack/runtime'
 import { hash } from 'ohash'
 import type { H3Event } from 'h3'
 import { z } from 'zod'
-import { compare } from 'verkit'
+import { compare, isValid } from 'verkit'
 import { CHANGELOG_REPOS, GITHUB_PAGE_SIZE, type RawRelease } from '../../../utils/changelog'
 
 const MAX_TOTAL_CHARS = 16_000
@@ -36,6 +36,11 @@ function isGitHubBadgeLine(trimmed: string): boolean {
 function parseSemver(raw: string): string | undefined {
   const match = raw.trim().replace(/^v/i, '').match(/^(\d+\.\d+\.\d+(?:-[\w.-]+)?)/)
   return match ? match[1] : undefined
+}
+
+function parseSemverBound(raw: string): string | undefined {
+  const cleaned = raw.trim().replace(/^v/i, '')
+  return isValid(cleaned) ? cleaned : undefined
 }
 
 /** Extract highlights, breaking changes, and top-level section headings/bullets without noisy commit tables. */
@@ -81,11 +86,11 @@ const inputSchema = z.object({
 })
 
 const getResult = defineCachedFunction(async (_event: H3Event, { repo, from, to, limit, detail }: z.output<typeof inputSchema>) => {
-  const fromVer = from ? parseSemver(from) : undefined
+  const fromVer = from ? parseSemverBound(from) : undefined
   if (from && !fromVer) {
     throw createError({ statusCode: 400, message: `Invalid "from" version "${from}": expected semver like "4.5.2"` })
   }
-  const toVer = to ? parseSemver(to) : undefined
+  const toVer = to ? parseSemverBound(to) : undefined
   if (to && !toVer) {
     throw createError({ statusCode: 400, message: `Invalid "to" version "${to}": expected semver like "4.7.1"` })
   }
