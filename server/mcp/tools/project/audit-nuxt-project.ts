@@ -24,15 +24,42 @@ export interface ConfigHazard {
 function extractObjectBlock(source: string, startPattern: RegExp): string | undefined {
   const match = startPattern.exec(source)
   if (!match) return undefined
+  const start = match.index + match[0].length
   let depth = 1
-  let end = match.index + match[0].length
-  while (end < source.length && depth > 0) {
-    const ch = source.charCodeAt(end)
-    if (ch === 123) depth++
-    else if (ch === 125) depth--
-    end++
+  let i = start
+  while (i < source.length && depth > 0) {
+    const ch = source[i]!
+    const next = source[i + 1]
+    if (ch === '/' && next === '/') {
+      const nl = source.indexOf('\n', i + 2)
+      i = nl === -1 ? source.length : nl + 1
+      continue
+    }
+    if (ch === '/' && next === '*') {
+      const close = source.indexOf('*/', i + 2)
+      i = close === -1 ? source.length : close + 2
+      continue
+    }
+    if (ch === '\'' || ch === '"' || ch === '`') {
+      i++
+      while (i < source.length) {
+        if (source[i] === '\\') {
+          i += 2
+          continue
+        }
+        if (source[i] === ch) {
+          i++
+          break
+        }
+        i++
+      }
+      continue
+    }
+    if (ch === '{') depth++
+    else if (ch === '}') depth--
+    i++
   }
-  return source.slice(match.index + match[0].length, Math.max(match.index + match[0].length, end - 1))
+  return source.slice(start, Math.max(start, i - 1))
 }
 
 export function detectConfigHazards(

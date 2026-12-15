@@ -28,22 +28,34 @@ async function loadInstanceDocs(
   opts?: { dir?: string }
 ): Promise<Array<{ page: DocPage, body: string | null }>> {
   const content = await getInstanceAtHead(key)
-  const pages = await listInstancePages(key, opts)
-  return await mapConcurrent(pages, RENDER_CONCURRENCY, async (page) => {
-    const item = await content.get(page.path).catch(() => null)
+  const items = await content.list()
+  const prefix = opts?.dir ? `${opts.dir}/` : undefined
+  const pages = items
+    .filter(item => item.meta.extension === '.md'
+      && !item.meta.stem.split('/').pop()!.startsWith('.')
+      && (!prefix || item.path.startsWith(prefix)))
+    .sort((a, b) => a.path.localeCompare(b.path))
+
+  return await mapConcurrent(pages, RENDER_CONCURRENCY, async (entry) => {
+    const data = (entry.data ?? {}) as Record<string, unknown>
+    const item = await content.get(entry.path).catch(() => null)
     let body: string | null = null
     if (item && item.meta.kind === 'document' && Array.isArray(item.nodes)) {
       body = await render({ nodes: item.nodes as Node[] }).catch(() => null)
     }
     return {
-      page: { title: page.title, path: page.path, description: page.description },
+      page: {
+        title: (data.title as string) ?? entry.path,
+        path: entry.path,
+        description: (data.description as string) ?? ''
+      },
       body
     }
   })
 }
 
-async function buildServerDocsIndex(version: CliDocVersion): Promise<DocsIndex> {
-  const groups = await Promise.all([
+async function buildServerDocsIndex(version: CliDocVersion): Promise<{ index: DocsIndex, complete: boolean }> {
+  const results = await Promise.allSettled([
     // Includes `/docs/${version}/errors/*` Nostics pages (omitted from /llms.txt navigation)
     loadInstanceDocs(docsInstanceKey(version)),
     loadInstanceDocs(cliInstanceKey(version)),
@@ -53,11 +65,20 @@ async function buildServerDocsIndex(version: CliDocVersion): Promise<DocsIndex> 
     ...MODULE_DOCS_NAMES.map(name => loadInstanceDocs(moduleInstanceKey(name)))
   ])
 
-  const entries = groups.flat()
-  return buildIndex(
+  const entries = results.flatMap(r => r.status === 'fulfilled' ? r.value : [])
+  if (!entries.length) {
+    const firstError = results.find((r): r is PromiseRejectedResult => r.status === 'rejected')
+    throw firstError?.reason ?? new Error(`Failed to load documentation index for ${version}`)
+  }
+
+  const complete = results.every(r => r.status === 'fulfilled')
+  const index = buildIndex(
     entries.map(entry => entry.page),
     entries.map(entry => entry.body)
   )
+  // Mark incomplete cold builds stale immediately so subsequent requests retry failed sources.
+  if (!complete) index.loadedAt = 0
+  return { index, complete }
 }
 
 /**
@@ -68,18 +89,23 @@ async function buildServerDocsIndex(version: CliDocVersion): Promise<DocsIndex> 
 export function getServerDocsIndex(version: CliDocVersion = '4.x'): Promise<DocsIndex> {
   let pending = cache.get(version)
   if (!pending) {
-    pending = buildServerDocsIndex(version).catch((error) => {
-      if (cache.get(version) === pending) cache.delete(version)
-      throw error
-    })
+    pending = buildServerDocsIndex(version)
+      .then(({ index }) => index)
+      .catch((error) => {
+        if (cache.get(version) === pending) cache.delete(version)
+        throw error
+      })
     cache.set(version, pending)
   } else if (!refreshing.has(version)) {
     refreshing.add(version)
     pending
       .then(async (index) => {
         if (Date.now() - index.loadedAt <= INDEX_TTL_MS) return
-        const fresh = await buildServerDocsIndex(version)
-        cache.set(version, Promise.resolve(fresh))
+        const { index: fresh, complete } = await buildServerDocsIndex(version)
+        // Never overwrite a complete cached index with a partial refresh.
+        if (complete || index.loadedAt === 0) {
+          cache.set(version, Promise.resolve(fresh))
+        }
       })
       .catch(() => {})
       .finally(() => refreshing.delete(version))

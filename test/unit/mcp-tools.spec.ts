@@ -452,6 +452,21 @@ describe('audit-nuxt-project', () => {
     }) as { configHazards?: Array<{ code: string }> }
 
     expect(res.configHazards).toBeUndefined()
+
+    const withComments = await auditProject.handler({
+      dependencies: { nuxt: '^4.7.1', nitro: '^3.0.0' },
+      nuxtConfig: `export default defineNuxtConfig({
+        compatibilityDate: '2026-01-14',
+        experimental: { /* } */ nitroLegacy: false },
+        routeRules: { /* } */ '/api/*/items/**': {} }
+      })`,
+      target: 'nitro-v3'
+    }) as { configHazards?: Array<{ code: string }> }
+
+    expect(withComments.configHazards?.map(h => h.code)).toEqual(expect.arrayContaining([
+      'NITRO_LEGACY_NESTED',
+      'NUXT_B4029'
+    ]))
   })
 })
 
