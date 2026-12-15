@@ -37,7 +37,7 @@ const rows = [
 </script>
 
 <template>
-  <div ref="root" class="absolute inset-0 flex flex-col font-mono text-[11px] text-muted">
+  <div ref="root" class="flex min-h-[280px] flex-col font-mono text-[11px] text-muted sm:text-[13px]">
     <div class="flex items-end gap-5">
       <p class="font-heading text-[64px]/none font-medium tracking-[-0.045em] text-highlighted tabular-nums sm:text-[80px]/none">
         {{ after }}<span class="ms-1 text-[32px] tracking-[-0.02em] text-dimmed sm:text-[38px]">s</span>

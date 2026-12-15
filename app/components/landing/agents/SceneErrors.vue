@@ -67,6 +67,6 @@ const active = ref(1)
     aria-label="Error examples"
     class="overflow-hidden rounded-xl border border-(--hair)"
   >
-    <pre class="overflow-x-auto px-3 py-4 font-mono text-[clamp(11px,3.3vw,12.5px)]/[22px] sm:px-4"><span v-for="(line, i) in items[index]!.lines" :key="i" class="block min-h-[22px] whitespace-pre" :class="tone[line[1]]">{{ line[0] }}</span></pre>
+    <pre class="overflow-x-auto px-3 py-4 font-mono text-[clamp(11px,3.3vw,13px)]/[22px] sm:p-5 sm:leading-6"><span v-for="(line, i) in items[index]!.lines" :key="i" class="block min-h-lh whitespace-pre" :class="tone[line[1]]">{{ line[0] }}</span></pre>
   </LandingAgentsSceneTabs>
 </template>

@@ -32,13 +32,13 @@ const markdownLines: [string, string][] = [
 <template>
   <div class="overflow-hidden rounded-xl border border-(--hair)">
     <LandingAgentsSceneTabs v-slot="{ index }" v-model="active" :items="formats" role="group" aria-label="Response format">
-      <div class="h-40 overflow-x-auto px-3 py-3 font-mono text-[clamp(11px,3.1vw,11.5px)]/[17px] max-[340px]:px-2 sm:overflow-hidden sm:mask-b-from-70% sm:px-4">
-        <pre v-if="formats[index] === html" class="text-muted sm:mask-r-from-75%"><span v-for="(l, i) in htmlLines" :key="i" class="block whitespace-pre">{{ l }}</span></pre>
-        <pre v-else><span v-for="(l, i) in markdownLines" :key="i" class="block min-h-[17px] whitespace-pre"><span class="text-primary">{{ l[0] }}</span><span :class="l[0] === '# ' ? 'text-highlighted' : 'text-muted'">{{ l[1] }}</span></span></pre>
+      <div class="overflow-x-auto p-3 font-mono text-[clamp(11px,3.1vw,12px)]/[18px] max-[340px]:px-2 sm:p-4 lg:p-5 lg:text-[13px]/5">
+        <pre v-if="formats[index] === html" class="text-toned"><span v-for="(l, i) in htmlLines" :key="i" class="block whitespace-pre">{{ l }}</span></pre>
+        <pre v-else><span v-for="(l, i) in markdownLines" :key="i" class="block min-h-lh whitespace-pre"><span class="text-green-700 dark:text-primary">{{ l[0] }}</span><span :class="l[0] === '# ' ? 'text-highlighted' : 'text-toned'">{{ l[1] }}</span></span></pre>
       </div>
     </LandingAgentsSceneTabs>
 
-    <div class="flex h-11 items-center gap-4 border-t border-(--hair) px-3.5 font-mono text-[11px]/none" aria-live="polite">
+    <div class="flex h-11 items-center gap-4 border-t border-(--hair) px-3.5 font-mono text-xs sm:px-5" aria-live="polite">
       <span class="text-dimmed">Response</span>
       <span class="relative h-1 flex-1 overflow-hidden rounded-full bg-elevated">
         <span class="bar absolute inset-y-0 left-0 rounded-full motion-safe:transition-[width,background-color] motion-safe:duration-500" :class="format === markdown ? 'bg-primary' : 'bg-(--ui-border-accented)'" :style="{ width: `${format.size / html.size * 100}%` }" />

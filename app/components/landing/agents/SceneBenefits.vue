@@ -28,6 +28,19 @@ const visible = useElementVisibility(root, { rootMargin: '0px 0px -100px 0px' })
             <g class="folder" :class="{ accent: i === 3 }" :style="{ '--i': i - 1 }">
               <use href="#ax-folder" fill="url(#ax-sheet)" />
               <path d="M11 15H108Q112 15 112 19V69H7V19Q7 15 11 15Z" fill="url(#ax-sheet)" />
+              <g v-if="i === 3" class="product">
+                <rect
+                  x="10"
+                  y="-28"
+                  width="102"
+                  height="80"
+                  rx="6"
+                  fill="var(--ui-bg)"
+                />
+                <path d="M25-14L32-18Q37-13 42-18L49-14L55-6L49-2L46-6V13H28V-6L25-2L19-6Z" fill="url(#ax-green)" />
+                <path d="M63-10H101M63-2H88" stroke-width="3" />
+                <path d="M63 9H77" stroke-width="3" class="accent" />
+              </g>
               <g transform="matrix(1 0 -.13 1 11 0)">
                 <rect y="22" width="119" height="63" rx="6" fill="url(#ax-sheet)" />
                 <rect
@@ -39,21 +52,14 @@ const visible = useElementVisibility(root, { rootMargin: '0px 0px -100px 0px' })
                   fill="url(#ax-green)"
                 />
                 <path d="M11 31H108V38H11Z" fill="url(#ax-etch)" stroke="none" />
-                <text
-                  v-if="i === 3"
-                  x="12"
-                  y="70"
-                  class="font-mono text-sm"
-                  fill="currentColor"
-                  stroke="none"
-                >components/</text>
+                <path v-if="i === 3" d="M49 52L40 60L49 68M70 52L79 60L70 68M63 49L56 71" stroke-width="2.5" />
               </g>
             </g>
           </g>
         </g>
       </svg>
-      <h3>Skip manual imports</h3>
-      <p>Your agent can use <code>ProductCard</code> on any page without guessing its file path. Nuxt imports it automatically from <code>app/components/</code>.</p>
+      <h3>Less to look up</h3>
+      <p>Nuxt imports components automatically. Your agent can reuse <code>ProductCard</code> on any page without tracking down its file path.</p>
     </article>
 
     <article>
@@ -81,9 +87,16 @@ const visible = useElementVisibility(root, { rootMargin: '0px 0px -100px 0px' })
             </g>
           </g>
         </g>
+        <g class="labels font-mono text-lg lg:text-sm">
+          <path d="M112 169H53M248 49H307" />
+          <circle cx="112" cy="169" r="3" />
+          <circle cx="248" cy="49" r="3" />
+          <text x="53" y="160">API</text>
+          <text x="307" y="40" text-anchor="end">Page</text>
+        </g>
       </svg>
-      <h3>Review less code</h3>
-      <p>If your Nuxt API returns <code>price</code> as a number, the page gets that type automatically. Your agent doesn’t need to define it twice.</p>
+      <h3>Less code to review</h3>
+      <p>When your Nuxt API returns <code>price</code> as a number, the page picks up that type automatically. Your agent only needs to define it once.</p>
     </article>
 
     <article>
@@ -96,7 +109,12 @@ const visible = useElementVisibility(root, { rootMargin: '0px 0px -100px 0px' })
         <g transform="matrix(1 -.5 0 1 134 62)">
           <path d="M0 6Q0 0 6 0H70L94 24V110Q94 116 88 116H6Q0 116 0 110Z" fill="url(#ax-sheet)" />
           <path d="M70 0V18Q70 24 76 24H94" fill="url(#ax-etch)" />
-          <path d="M14 20H36M14 38H34M40 38H75M23 48H45M51 48H62M23 58H32M38 58H71M14 68H28M34 68H56M14 95H43" stroke-width="3" />
+          <path d="M14 20H36M14 38H34M40 38H75M23 48H45M51 48H62M14 78H28M34 78H56M14 95H43" stroke-width="3" />
+          <g class="fix accent">
+            <path d="M1 55H93V71H1Z" fill="currentColor" opacity="0.12" stroke="none" />
+            <path d="M10 63H18M14 59V67" stroke-width="2" />
+            <path d="M26 63H36M42 63H76" stroke-width="3" />
+          </g>
           <g class="verified accent">
             <circle cx="86" cy="99" r="29" fill="var(--ui-bg)" />
             <circle cx="86" cy="99" r="29" fill="url(#ax-green)" />
@@ -104,8 +122,8 @@ const visible = useElementVisibility(root, { rootMargin: '0px 0px -100px 0px' })
           </g>
         </g>
       </svg>
-      <h3>Step in less often</h3>
-      <p>Some Nuxt errors include a suggested fix and a link to the docs. Your agent can try the fix and check the result before asking you for help.</p>
+      <h3>Fewer interruptions</h3>
+      <p>Some Nuxt errors suggest a fix and link to the docs. Your agent can try the fix and check its work before asking for help.</p>
     </article>
   </div>
 </template>
@@ -138,6 +156,9 @@ svg {
   stroke-linejoin: round;
 }
 .accent { color: var(--seam-accent); stroke: currentColor; }
+.product { stroke: var(--ui-text-muted); }
+.labels circle { fill: var(--seam-accent); stroke: var(--ui-bg); }
+.labels text { fill: var(--ui-text-toned); stroke: none; }
 h3 { font: 500 24px/1.2 var(--font-heading); color: var(--ui-text-highlighted); letter-spacing: -0.025em; }
 p { margin-top: 10px; color: var(--ui-text-toned); font-size: 15px; line-height: 1.6; text-wrap: pretty; }
 code { font-size: 0.9em; color: var(--ui-text-highlighted); }
@@ -145,17 +166,22 @@ code { font-size: 0.9em; color: var(--ui-text-highlighted); }
   article { display: grid; grid-template-columns: min(27%, 128px) 1fr; column-gap: 16px; }
   article::before { display: none; }
   svg { grid-row: span 2; align-self: center; width: 148%; margin: 0 -24%; stroke-width: 2; }
+  .labels { display: none; }
   h3 { align-self: end; font-size: 20px; }
   p { margin-top: 6px; font-size: 14px; line-height: 1.5; }
 }
 @media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
   .folder { animation: fan 900ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  .product { animation: lift 650ms 250ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
   .layer { animation: stack 1s 220ms cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+  .labels { animation: appear 350ms 750ms ease-out backwards; }
   .orbit path { animation: trace 850ms 400ms ease-out backwards; stroke-dasharray: 1; }
+  .fix { animation: appear 250ms 600ms ease-out backwards; }
   .verified { animation: appear 350ms 950ms ease-out backwards; }
   .check { animation: trace 350ms 1150ms ease-out backwards; stroke-dasharray: 1; }
   .benefits:not(.play) svg * { animation-play-state: paused; }
   @keyframes fan { from { transform: translate(calc((1 - var(--i)) * 22px), calc((1 - var(--i)) * 22px)); } }
+  @keyframes lift { from { transform: translateY(32px); } }
   @keyframes stack { from { transform: translateY(calc((var(--i) - 1) * 33px)); } }
   @keyframes appear { from { opacity: 0; transform: translateY(6px); } }
   @keyframes trace { from { stroke-dashoffset: 1; } }

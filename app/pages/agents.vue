@@ -35,63 +35,58 @@ function revealBenchmark(event: Event) {
         title="Same agent."
         sub="Less guesswork."
       >
-        Your agent can write code in any framework. The difference is how much setup code it has to write and how often you have to step in.
+        Your agent spends time and tokens finding files, writing setup code and fixing mistakes. Here’s what Nuxt handles out of the box.
       </LandingAgentsHeading>
 
-      <div class="flex flex-col gap-12 sm:gap-16 lg:gap-20">
-        <LazyLandingAgentsSceneBenefits :hydrate-on-visible="{ rootMargin: '400px' }" />
+      <LazyLandingAgentsSceneBenefits :hydrate-on-visible="{ rootMargin: '400px' }" />
 
-        <div class="grid gap-12 sm:gap-16 lg:grid-cols-2 lg:gap-y-7">
-          <LandingAgentsFrame
-            id="connect-your-agent"
-            title="Connect your agent to the docs"
-            :description="`No need to paste the data fetching guide into chat. Add this URL to your agent’s MCP settings for ${mcp.tools.length} tools to look up docs, modules and releases.`"
-            to="#mcp-server"
-            link="Nuxt MCP Toolkit"
-            class="scroll-mt-24"
-          >
-            <LazyLandingAgentsSceneConnect hydrate-on-visible />
-            <template #footer>
-              <UInputCopy value="https://nuxt.com/mcp" class="mt-4 block max-w-[460px] max-sm:[&_button]:size-11 max-sm:[&_input]:h-11" />
-            </template>
-          </LandingAgentsFrame>
+      <div class="mt-12 *:border-t *:border-default *:py-10 *:last:pb-0 sm:mt-16 sm:*:py-14 md:*:grid-cols-2 lg:mt-20">
+        <LandingAgentsFrame
+          id="connect-your-agent"
+          title="Connect your agent to the docs"
+          :description="`No need to paste the data fetching guide into chat. Add this URL to your agent’s MCP settings for ${mcp.tools.length} tools to look up docs, modules and releases.`"
+          to="#mcp-server"
+          link="Explore Nuxt MCP Toolkit"
+          class="scroll-mt-24"
+        >
+          <template #footer>
+            <UInputCopy value="https://nuxt.com/mcp" class="mt-4 block max-w-[460px] max-sm:[&_button]:size-11 max-sm:[&_input]:h-11" />
+          </template>
+          <LazyLandingAgentsSceneConnect hydrate-on-visible />
+        </LandingAgentsFrame>
 
-          <LandingAgentsFrame
-            title="The same guide, 96% smaller"
-            to="https://nuxt.com/raw/docs/4.x/getting-started/data-fetching.md"
-            link="Read the Markdown"
-          >
-            <template #description>
-              The agent reads Markdown without the navigation or scripts. In a terminal, <code>nuxt docs useFetch --no-open</code> searches the docs for your installed version.
-            </template>
-            <LazyLandingAgentsSceneMarkdown hydrate-on-visible />
-          </LandingAgentsFrame>
-        </div>
+        <LandingAgentsFrame
+          title="The same guide, 96% smaller"
+          to="https://nuxt.com/raw/docs/4.x/getting-started/data-fetching.md"
+          link="Read the Markdown"
+        >
+          <template #description>
+            The agent reads Markdown without the navigation or scripts. In a terminal, <code>nuxt docs useFetch --no-open</code> searches the docs for your installed version.
+          </template>
+          <LazyLandingAgentsSceneMarkdown hydrate-on-visible />
+        </LandingAgentsFrame>
 
-        <div class="grid gap-12 sm:gap-16 lg:grid-cols-2 lg:gap-y-7">
-          <LandingAgentsFrame
-            title="Types from the API to the page"
-            to="https://github.com/nuxt/nuxt/pull/36238"
-            link="Benchmark"
-            stage="min-h-[280px]"
-          >
-            <template #description>
-              Rename <code>price</code> in the API and <code>nuxt typecheck</code> flags the old name in Vue. The faster that check runs, the sooner your agent can fix the page.
-            </template>
-            <LazyLandingAgentsSceneTypecheck hydrate-on-visible />
-          </LandingAgentsFrame>
+        <LandingAgentsFrame
+          title="Types from the API to the page"
+          to="https://github.com/nuxt/nuxt/pull/36238"
+          link="View the benchmark"
+        >
+          <template #description>
+            Rename <code>price</code> in the API and <code>nuxt typecheck</code> flags the old name in Vue. The faster that check runs, the sooner your agent can fix the page.
+          </template>
+          <LazyLandingAgentsSceneTypecheck hydrate-on-visible />
+        </LandingAgentsFrame>
 
-          <LandingAgentsFrame
-            title="Trace a failed request to the source"
-            to="/docs/errors/e1001"
-            link="Error docs"
-          >
-            <template #description>
-              If a product fails to load, <code>nuxt curl /api/products/42</code> finds the running server. Nuxt points to the exact line in your code and lets you copy the error as a prompt.
-            </template>
-            <LazyLandingAgentsSceneErrors hydrate-on-visible />
-          </LandingAgentsFrame>
-        </div>
+        <LandingAgentsFrame
+          title="Trace a failed request to the source"
+          to="/docs/errors/e1001"
+          link="Read the error docs"
+        >
+          <template #description>
+            If a product fails to load, <code>nuxt curl /api/products/42</code> finds the running server. Nuxt points to the exact line in your code and lets you copy the error as a prompt.
+          </template>
+          <LazyLandingAgentsSceneErrors hydrate-on-visible />
+        </LandingAgentsFrame>
       </div>
 
       <LazyLandingAgentsSceneEvals hydrate-on-visible />
@@ -102,8 +97,7 @@ function revealBenchmark(event: Event) {
         id="shop-benchmark"
         title="What about a whole app?"
         description="In a separate test, Claude built the same storefront in seven frameworks, from catalog to checkout. Nuxt had the second-lowest API cost with Sonnet and the third-lowest with Opus."
-        copy="side"
-        class="mt-12 scroll-mt-24 sm:mt-16 lg:mt-24"
+        class="mt-12 scroll-mt-24 sm:mt-16 lg:mt-24 lg:grid-cols-[300px_minmax(0,1fr)]"
       >
         <LandingAgentsCostShop />
       </LandingAgentsFrame>
@@ -132,8 +126,8 @@ function revealBenchmark(event: Event) {
           <LandingAgentsFrame
             title="Share a button’s action with WebMCP"
             to="/docs/guide/ai/webmcp"
-            link="WebMCP docs"
-            copy="side"
+            link="Read the WebMCP docs"
+            class="lg:grid-cols-[300px_minmax(0,1fr)]"
           >
             <template #description>
               With experimental WebMCP enabled in Nuxt 4.7, mark a Vue click handler with <code>@tool</code>. A browser agent can call it only when the button is enabled. Pick a size, then run the simulated agent.
