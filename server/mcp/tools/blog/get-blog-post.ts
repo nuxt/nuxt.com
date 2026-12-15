@@ -5,12 +5,12 @@ import { z } from 'zod'
 import { getAgentDocument } from '#agent-discovery'
 import { suggestClosestPaths } from '../../../utils/mcp-sections'
 
-const BLOG_ALIASES: Record<string, string> = {
-  '/blog/nuxt3': '/blog/v3',
-  '/blog/nuxt-3': '/blog/v3',
-  '/blog/nuxt4': '/blog/v4',
-  '/blog/nuxt-4': '/blog/v4'
-}
+const BLOG_ALIASES = new Map<string, string>([
+  ['/blog/nuxt3', '/blog/v3'],
+  ['/blog/nuxt-3', '/blog/v3'],
+  ['/blog/nuxt4', '/blog/v4'],
+  ['/blog/nuxt-4', '/blog/v4']
+])
 
 function normalizeBlogPath(raw: string): string {
   let value = raw.trim()
@@ -19,16 +19,18 @@ function normalizeBlogPath(raw: string): string {
   while (end > 1 && value.charCodeAt(end - 1) === 47) end--
   if (end !== value.length) value = value.slice(0, end)
   if (value && !value.startsWith('/')) value = `/blog/${value}`
-  return BLOG_ALIASES[value.toLowerCase()] ?? value
+  return BLOG_ALIASES.get(value.toLowerCase()) ?? value
 }
 
 const inputSchema = z.object({
-  path: z.string().describe('Blog post path or slug (e.g. "/blog/v4" or "v4")')
+  path: z.string().max(200).describe('Blog post path or slug (e.g. "/blog/v4" or "v4")')
 })
 
 const getResult = defineCachedFunction(async (event: H3Event, { path }: z.output<typeof inputSchema>) => {
   const resolved = normalizeBlogPath(path)
-  const document = await getAgentDocument(event, resolved)
+  const document = resolved.startsWith('/blog/') && !resolved.includes('..')
+    ? await getAgentDocument(event, resolved)
+    : null
 
   if (!document || 'redirect' in document) {
     let suggestion = ''

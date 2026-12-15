@@ -106,19 +106,22 @@ async function buildNotFoundHint(event: H3Event, originalPath: string, resolvedP
 }
 
 const inputSchema = z.object({
-  path: z.string().describe('Documentation page path (e.g., /docs/4.x/getting-started/introduction)'),
-  sections: z.array(z.string()).optional().describe('Specific h2/h3 section titles to return (e.g., ["Usage", "Server Routes"]).')
+  path: z.string().max(300).describe('Documentation page path (e.g., /docs/4.x/getting-started/introduction)'),
+  sections: z.array(z.string()).max(20).optional().describe('Specific h2/h3 section titles to return (e.g., ["Usage", "Server Routes"]).')
 })
 
 const getResult = defineCachedFunction(async (event: H3Event, { path, sections }: z.output<typeof inputSchema>) => {
   // Fetch the full markdown so flexible h2/h3 + MDC-badge section extraction works consistently.
   let resolvedPath = normalizeDocPath(path)
+  if (!resolvedPath.startsWith('/') || resolvedPath.startsWith('//') || resolvedPath.includes('..')) {
+    throw createError({ statusCode: 404, message: await buildNotFoundHint(event, path, resolvedPath) })
+  }
   let document = await getAgentDocument(event, resolvedPath, { includeExcluded: true })
   if (!document) {
     // Follow nuxt.config.ts route-rule redirects and resolve unversioned /docs/* paths to the current docs version
     for (let i = 0; i < 3 && !document; i++) {
       const target = redirectRuleFor(resolvedPath) ?? versionedDocsPath(resolvedPath)
-      if (!target || target === resolvedPath || !target.startsWith('/')) break
+      if (!target || target === resolvedPath || !target.startsWith('/') || target.startsWith('//') || target.includes('..')) break
       resolvedPath = target
       document = await getAgentDocument(event, resolvedPath, { includeExcluded: true })
     }

@@ -1,18 +1,16 @@
-import { defineCachedFunction } from 'nitropack/runtime'
-import { hash } from 'ohash'
 import type { H3Event } from 'h3'
 import { z } from 'zod'
-import { isValidRange, rangesIntersect } from 'verkit'
-import type { ModuleHealth } from '#shared/types'
+import { isValid, isValidRange, rangesIntersect, satisfies } from 'verkit'
+import type { Module, ModuleHealth } from '#shared/types'
 import { hasModuleDocs, moduleDocsPathPrefix } from '#shared/utils/module-docs'
 
-const DEPRECATED_PACKAGES: Record<string, { replacement: string, reason: string }> = {
-  '@nuxtjs/google-fonts': { replacement: '@nuxt/fonts', reason: 'Superseded by @nuxt/fonts (built-in Google Fonts provider).' },
-  'nuxt-google-fonts': { replacement: '@nuxt/fonts', reason: 'Superseded by @nuxt/fonts.' },
-  '@nuxt/ui-pro': { replacement: '@nuxt/ui', reason: 'Merged into @nuxt/ui v4.' },
-  '@nuxtjs/mdc': { replacement: '@comark/nuxt', reason: 'Replaced by @comark/nuxt for modern MDC / AI streaming.' },
-  'nuxt-icon': { replacement: '@nuxt/icon', reason: 'Official replacement is @nuxt/icon.' }
-}
+const DEPRECATED_PACKAGES = new Map<string, { replacement: string, reason: string }>([
+  ['@nuxtjs/google-fonts', { replacement: '@nuxt/fonts', reason: 'Superseded by @nuxt/fonts (built-in Google Fonts provider).' }],
+  ['nuxt-google-fonts', { replacement: '@nuxt/fonts', reason: 'Superseded by @nuxt/fonts.' }],
+  ['@nuxt/ui-pro', { replacement: '@nuxt/ui', reason: 'Merged into @nuxt/ui v4.' }],
+  ['@nuxtjs/mdc', { replacement: '@comark/nuxt', reason: 'Replaced by @comark/nuxt for modern MDC / AI streaming.' }],
+  ['nuxt-icon', { replacement: '@nuxt/icon', reason: 'Official replacement is @nuxt/icon.' }]
+])
 
 export interface ConfigHazard {
   code: string
@@ -21,12 +19,17 @@ export interface ConfigHazard {
   fix: string
 }
 
+const REGEX_PRECEDERS = new Set('([{:;,=!?&|~^+-*%<>')
+const REGEX_KEYWORDS = new Set(['return', 'case', 'throw', 'typeof', 'void', 'delete', 'in', 'of', 'new', 'await', 'yield'])
+
 function extractObjectBlock(source: string, startPattern: RegExp): string | undefined {
   const match = startPattern.exec(source)
   if (!match) return undefined
   const start = match.index + match[0].length
   let depth = 1
   let i = start
+  let prev = '{'
+  let prevWord = ''
   while (i < source.length && depth > 0) {
     const ch = source[i]!
     const next = source[i + 1]
@@ -38,6 +41,29 @@ function extractObjectBlock(source: string, startPattern: RegExp): string | unde
     if (ch === '/' && next === '*') {
       const close = source.indexOf('*/', i + 2)
       i = close === -1 ? source.length : close + 2
+      continue
+    }
+    if (ch === '/' && (REGEX_PRECEDERS.has(prev) || REGEX_KEYWORDS.has(prevWord))) {
+      let inClass = false
+      i++
+      while (i < source.length) {
+        const r = source[i]!
+        if (r === '\\') {
+          i += 2
+          continue
+        }
+        if (r === '\n') break
+        if (r === '[') inClass = true
+        else if (r === ']') inClass = false
+        else if (r === '/' && !inClass) {
+          i++
+          while (i < source.length && /[a-z]/i.test(source[i]!)) i++
+          break
+        }
+        i++
+      }
+      prev = ')'
+      prevWord = ''
       continue
     }
     if (ch === '\'' || ch === '"' || ch === '`') {
@@ -53,10 +79,24 @@ function extractObjectBlock(source: string, startPattern: RegExp): string | unde
         }
         i++
       }
+      prev = ')'
+      prevWord = ''
       continue
     }
     if (ch === '{') depth++
     else if (ch === '}') depth--
+    if (/[\w$]/.test(ch)) {
+      let end = i + 1
+      while (end < source.length && /[\w$]/.test(source[end]!)) end++
+      prevWord = source.slice(i, end)
+      prev = source[end - 1]!
+      i = end
+      continue
+    }
+    if (!/\s/.test(ch)) {
+      prev = ch
+      prevWord = ''
+    }
     i++
   }
   return source.slice(start, Math.max(start, i - 1))
@@ -152,14 +192,22 @@ export function detectConfigHazards(
 }
 
 const inputSchema = z.object({
-  dependencies: z.record(z.string(), z.string()).describe('Map of package names to version ranges from package.json (dependencies + devDependencies)'),
+  dependencies: z.record(z.string().max(214), z.string().max(100))
+    .refine(deps => Object.keys(deps).length <= 500, 'Too many dependencies (max 500)')
+    .describe('Map of package names to version ranges from package.json (dependencies + devDependencies)'),
   nuxtConfig: z.string().max(40_000).optional().describe('Optional nuxt.config.ts contents to check for Nuxt 4.7 / Nitro v3 / Vite 8 config hazards'),
   target: z.enum(['4.x', 'nitro-v3', '5.x']).optional().default('4.x').describe('Target Nuxt/Nitro version to audit against (default: 4.x)')
 })
 
-const getResult = defineCachedFunction(async (event: H3Event, { dependencies, nuxtConfig, target = '4.x' }: z.output<typeof inputSchema>) => {
+async function loadRegistryModules(event: H3Event): Promise<Module[] | undefined> {
+  const full = await Promise.resolve($fetch<{ modules?: Module[] }>('/api/v1/modules?version=all')).catch(() => undefined)
+  if (full?.modules?.length) return full.modules
+  return await fetchModules(event)
+}
+
+async function auditProject(event: H3Event, { dependencies, nuxtConfig, target = '4.x' }: z.output<typeof inputSchema>) {
   const [registry, healthMap] = await Promise.all([
-    fetchModules(event),
+    loadRegistryModules(event),
     Promise.resolve($fetch<Record<string, ModuleHealth>>('/api/v1/modules/health')).catch(() => ({} as Record<string, ModuleHealth>))
   ])
   if (!registry) {
@@ -172,6 +220,7 @@ const getResult = defineCachedFunction(async (event: H3Event, { dependencies, nu
   const modules: Array<{
     npm: string
     installed: string
+    latestVersion?: string
     slug?: string
     status: 'compatible' | 'verify-compat' | 'incompatible' | 'deprecated'
     compatRange?: string
@@ -184,7 +233,7 @@ const getResult = defineCachedFunction(async (event: H3Event, { dependencies, nu
 
   for (const [pkg, installed] of Object.entries(dependencies)) {
     const lower = pkg.toLowerCase()
-    const deprecated = DEPRECATED_PACKAGES[lower]
+    const deprecated = DEPRECATED_PACKAGES.get(lower)
     const reg = byNpm.get(lower)
 
     if (deprecated) {
@@ -200,24 +249,41 @@ const getResult = defineCachedFunction(async (event: H3Event, { dependencies, nu
 
     if (!reg) continue
 
-    const health = healthMap[reg.name]
+    const health = Object.hasOwn(healthMap, reg.name) ? healthMap[reg.name] : undefined
     const range = reg.compatibility?.nuxt
-    const intersects = !!range && isValidRange(range) && rangesIntersect(range, targetMajor)
-    // Separate stale registry compatibility metadata on healthy modules (nuxt.care score >= 70) from true blockers
-    const status = intersects
-      ? 'compatible'
-      : (health && health.score >= 70 ? 'verify-compat' : 'incompatible')
+    const latestVersion = reg.stats?.version && isValid(reg.stats.version) ? reg.stats.version : undefined
+    const trimmedInstalled = installed.trim()
+    const installedMatchesLatest = trimmedInstalled === 'latest'
+      || trimmedInstalled === '*'
+      || (Boolean(latestVersion) && isValidRange(trimmedInstalled) && satisfies(latestVersion!, trimmedInstalled))
+    const latestIntersects = !!range && isValidRange(range) && rangesIntersect(range, targetMajor)
 
+    // Registry compatibility.nuxt describes the latest release; only report "compatible" when
+    // the declared dependency range covers that release, otherwise require verification.
+    let status: 'compatible' | 'verify-compat' | 'incompatible'
     let note: string | undefined
-    if (status === 'verify-compat') {
-      note = `Registry compatibility.nuxt ("${range}") predates ${target}, but nuxt.care health is ${health!.status} (${health!.score}/100); verify latest release notes.`
-    } else if (health && (health.status === 'degraded' || health.status === 'critical')) {
+    if (latestIntersects && installedMatchesLatest) {
+      status = 'compatible'
+    } else if (latestIntersects) {
+      status = 'verify-compat'
+      note = latestVersion
+        ? `Installed "${installed}" does not cover latest "${latestVersion}"; registry compatibility.nuxt ("${range}") reflects latest only — upgrade or verify ${installed} supports ${target}.`
+        : `Registry compatibility.nuxt ("${range}") reflects the latest release; verify that installed "${installed}" supports ${target}.`
+    } else if (health && health.score >= 70) {
+      status = 'verify-compat'
+      note = `Registry compatibility.nuxt ("${range}") predates ${target}, but nuxt.care health is ${health.status} (${health.score}/100); verify latest release notes.`
+    } else {
+      status = 'incompatible'
+    }
+
+    if (!note && health && (health.status === 'degraded' || health.status === 'critical')) {
       note = `nuxt.care reports ${health.status} health (${health.score}/100).`
     }
 
     modules.push({
       npm: reg.npm,
       installed,
+      ...(latestVersion ? { latestVersion } : {}),
       slug: reg.name,
       status,
       compatRange: range,
@@ -234,7 +300,7 @@ const getResult = defineCachedFunction(async (event: H3Event, { dependencies, nu
   const configHazards = nuxtConfig ? detectConfigHazards(nuxtConfig, dependencies, target) : []
 
   const summary = {
-    nuxtInstalled: dependencies.nuxt ?? null,
+    nuxtInstalled: Object.hasOwn(dependencies, 'nuxt') ? dependencies.nuxt ?? null : null,
     target,
     modulesChecked: modules.length,
     compatible: modules.filter(m => m.status === 'compatible').length,
@@ -250,12 +316,7 @@ const getResult = defineCachedFunction(async (event: H3Event, { dependencies, nu
     ...(configHazards.length ? { configHazards } : {}),
     ...(recommendedMcps.length ? { recommendedMcps } : {})
   }
-}, {
-  name: 'mcp-audit-nuxt-project',
-  maxAge: 600,
-  swr: false,
-  getKey: (event, args) => hash([getRequestURL(event).origin, args])
-})
+}
 
 export default defineMcpTool({
   description: `Audits a Nuxt project's package.json dependencies and optional nuxt.config.ts against Nuxt 4.x, Nitro v3, or Nuxt 5.x in one call. Checks all installed Nuxt modules against the live registry and nuxt.care health, flags deprecated packages and config hazards (NUXT_B4029/B5001, Vite 8 Rolldown), and lists dedicated MCP servers for installed modules.`,
@@ -266,5 +327,5 @@ export default defineMcpTool({
     readOnlyHint: true,
     openWorldHint: false
   },
-  handler: args => getResult(useEvent(), args)
+  handler: args => auditProject(useEvent(), args)
 })

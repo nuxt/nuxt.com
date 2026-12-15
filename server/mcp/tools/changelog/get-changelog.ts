@@ -3,9 +3,22 @@ import { hash } from 'ohash'
 import type { H3Event } from 'h3'
 import { z } from 'zod'
 import { compare } from 'verkit'
-import { CHANGELOG_REPOS } from '../../../utils/changelog'
+import { CHANGELOG_REPOS, GITHUB_PAGE_SIZE, type RawRelease } from '../../../utils/changelog'
 
 const MAX_TOTAL_CHARS = 16_000
+const EXTENDED_HISTORY_CAP = 200
+
+function oldestSemverRelease(releases: RawRelease[]): { ver: string, tag: string } | undefined {
+  let oldest: { ver: string, tag: string } | undefined
+  for (const r of releases) {
+    const ver = parseSemver(r.tag)
+    if (!ver) continue
+    if (!oldest || compare(ver, oldest.ver) < 0) {
+      oldest = { ver, tag: r.tag }
+    }
+  }
+  return oldest
+}
 
 function isGitHubBadgeLine(trimmed: string): boolean {
   if (!/^\[?!\[/.test(trimmed)) return false
@@ -68,12 +81,6 @@ const inputSchema = z.object({
 })
 
 const getResult = defineCachedFunction(async (_event: H3Event, { repo, from, to, limit, detail }: z.output<typeof inputSchema>) => {
-  const releases = await fetchRawReleases() || []
-
-  let filtered = repo
-    ? releases.filter(r => r.repo === repo)
-    : releases
-
   const fromVer = from ? parseSemver(from) : undefined
   if (from && !fromVer) {
     throw createError({ statusCode: 400, message: `Invalid "from" version "${from}": expected semver like "4.5.2"` })
@@ -82,8 +89,56 @@ const getResult = defineCachedFunction(async (_event: H3Event, { repo, from, to,
   if (to && !toVer) {
     throw createError({ statusCode: 400, message: `Invalid "to" version "${to}": expected semver like "4.7.1"` })
   }
+
+  const releases = await fetchRawReleases() || []
+  let scoped = repo
+    ? releases.filter(r => r.repo === repo)
+    : releases
+
+  // When a single-repo version range extends past the default 30-release page, fetch deeper history (up to 200 releases).
+  let pageCap = GITHUB_PAGE_SIZE
+  const lowerBound = fromVer ?? toVer
+  if (repo && lowerBound && scoped.length >= GITHUB_PAGE_SIZE && typeof fetchRepoReleases === 'function') {
+    const oldest = oldestSemverRelease(scoped)
+    if (!oldest || compare(lowerBound, oldest.ver) < 0) {
+      const extended = await fetchRepoReleases(repo).catch(() => undefined)
+      if (extended?.length) {
+        scoped = extended
+        pageCap = EXTENDED_HISTORY_CAP
+      }
+    }
+  }
+
+  let historyTruncatedNote: string | undefined
+  if (lowerBound) {
+    if (repo) {
+      const oldest = oldestSemverRelease(scoped)
+      if (scoped.length >= pageCap && oldest && compare(lowerBound, oldest.ver) < 0) {
+        historyTruncatedNote = `Loaded history for "${repo}" only goes back to ${oldest.tag} (${scoped.length} releases); see https://github.com/${repo}/releases for older releases.`
+      }
+    } else {
+      const perRepo = new Map<string, RawRelease[]>()
+      for (const r of scoped) {
+        const list = perRepo.get(r.repo)
+        if (list) list.push(r)
+        else perRepo.set(r.repo, [r])
+      }
+      const clipped = [...perRepo.entries()]
+        .filter(([, list]) => {
+          if (list.length < GITHUB_PAGE_SIZE) return false
+          const oldest = oldestSemverRelease(list)
+          return Boolean(oldest && compare(lowerBound, oldest.ver) < 0)
+        })
+        .map(([name]) => name)
+      if (clipped.length) {
+        historyTruncatedNote = `Only the newest ${GITHUB_PAGE_SIZE} releases per repo are loaded without a repo filter; pass repo explicitly for deeper history (${clipped.join(', ')}).`
+      }
+    }
+  }
+
+  let filtered = scoped
   if (fromVer || toVer) {
-    filtered = filtered.filter((r) => {
+    filtered = scoped.filter((r) => {
       const tagVer = parseSemver(r.tag)
       if (!tagVer) return false
       if (fromVer && compare(tagVer, fromVer) <= 0) return false
@@ -93,11 +148,12 @@ const getResult = defineCachedFunction(async (_event: H3Event, { repo, from, to,
   }
 
   if (filtered.length === 0) {
+    const extra = historyTruncatedNote ? ` ${historyTruncatedNote}` : ''
     throw createError({
       statusCode: 404,
       message: repo
-        ? `No releases found for "${repo}"${from || to ? ` in range ${from ?? '*'}..${to ?? '*'}` : ''}`
-        : 'No matching releases found'
+        ? `No releases found for "${repo}"${from || to ? ` in range ${from ?? '*'}..${to ?? '*'}` : ''}.${extra}`
+        : `No matching releases found.${extra}`
     })
   }
 
@@ -108,12 +164,15 @@ const getResult = defineCachedFunction(async (_event: H3Event, { repo, from, to,
     Math.min(useSummary ? 2_000 : 4_000, Math.floor(MAX_TOTAL_CHARS / slice.length))
   )
 
-  return slice.map((r) => {
-    const md = useSummary
+  return slice.map((r, idx) => {
+    let md = useSummary
       ? summarizeReleaseMarkdown(r.markdown, perReleaseBudget)
       : (r.markdown && r.markdown.length > perReleaseBudget
           ? r.markdown.slice(0, perReleaseBudget) + '\n\n[Release notes truncated. Open url for full notes.]'
           : r.markdown)
+    if (historyTruncatedNote && idx === slice.length - 1) {
+      md = `${md}\n\n[${historyTruncatedNote}]`.trim()
+    }
     return { title: r.title, repo: r.repo, tag: r.tag, date: r.date, url: r.url, markdown: md }
   })
 }, {

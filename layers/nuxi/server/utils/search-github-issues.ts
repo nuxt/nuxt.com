@@ -1,4 +1,15 @@
 const NUXT_ORGS = ['nuxt', 'nuxt-modules', 'nuxt-content']
+const REPO_RE = /^[a-z0-9-]+\/[\w.-]+$/i
+
+/** Neutralize GitHub Search qualifiers (`org:`, `repo:`, `is:`, etc.), grouping, and uppercase boolean operators. */
+export function sanitizeGitHubQuery(raw: string): string {
+  return raw
+    .replace(/[:()"\\]+/g, ' ')
+    .replace(/(?:^|\s)[-+]+(?=\S)/g, ' ')
+    .replace(/\b(?:AND|OR|NOT)\b/g, match => match.toLowerCase())
+    .replace(/\s+/g, ' ')
+    .trim()
+}
 
 interface GitHubSearchResult {
   total_count: number
@@ -21,8 +32,16 @@ export async function searchGitHubIssues(
   const { query, repo, state = 'all', limit = 8 } = input
   const token = useRuntimeConfig().github.token
 
-  let q = query.trim()
+  const cleanedQuery = sanitizeGitHubQuery(query)
+  if (!cleanedQuery) {
+    return { total: 0, issues: [], message: 'No matching issues found.' }
+  }
+
+  let q = cleanedQuery
   if (repo) {
+    if (!REPO_RE.test(repo) || repo.includes('..')) {
+      return { error: 'Invalid repository format. Expected "owner/repo".' }
+    }
     q += ` repo:${repo}`
   } else {
     // GitHub Search API rejects `(org:a OR org:b)` with 0 results; repeated `org:` qualifiers act as OR.
@@ -31,7 +50,7 @@ export async function searchGitHubIssues(
   if (state !== 'all') {
     q += ` state:${state}`
   }
-  q += ' is:issue'
+  q += ' is:issue is:public'
 
   const perPage = Math.min(Math.max(limit, 1), 15)
   const url = `https://api.github.com/search/issues?q=${encodeURIComponent(q)}&per_page=${perPage}&sort=relevance`
@@ -47,18 +66,29 @@ export async function searchGitHubIssues(
   try {
     const data = await $fetch<GitHubSearchResult>(url, { headers, timeout: 5000 })
 
-    if (!data.items?.length) {
+    const allowedPrefixes = repo
+      ? [`https://api.github.com/repos/${repo.toLowerCase()}`]
+      : NUXT_ORGS.map(org => `https://api.github.com/repos/${org}/`)
+
+    const scopedItems = (data.items ?? []).filter((issue) => {
+      const repoUrl = issue.repository_url?.toLowerCase() ?? ''
+      return repo
+        ? repoUrl === allowedPrefixes[0]
+        : allowedPrefixes.some(prefix => repoUrl.startsWith(prefix))
+    })
+
+    if (!scopedItems.length) {
       return { total: 0, issues: [], message: 'No matching issues found.' }
     }
 
     // Prefer recent issues over multi-year-old threads while keeping GitHub's relevance order as the base.
     const now = Date.now()
-    const ranked = data.items
+    const ranked = scopedItems
       .map((issue, idx) => {
         const ageDays = Math.max(0, (now - Date.parse(issue.created_at)) / 86_400_000)
         const recency = ageDays <= 90 ? 4 : ageDays <= 365 ? 2 : ageDays <= 730 ? 0.5 : 0
         const openBonus = issue.state === 'open' ? 0.5 : 0
-        return { issue, score: (data.items.length - idx) + recency + openBonus }
+        return { issue, score: (scopedItems.length - idx) + recency + openBonus }
       })
       .sort((a, b) => b.score - a.score)
       .map(({ issue }) => ({
@@ -85,6 +115,6 @@ export async function searchGitHubIssues(
     if (status === 403 || status === 429) {
       return { error: 'GitHub Search API rate limit exceeded. Try again shortly.', rateLimited: true }
     }
-    return { error: `GitHub search failed: ${err.message}` }
+    return { error: status ? `GitHub search failed (${status}).` : 'GitHub search failed.' }
   }
 }

@@ -12,6 +12,7 @@ const RULES = vi.hoisted((): Record<string, { to: string, _redirectStripBase?: s
 
 const getAgentDocumentMock = vi.fn()
 const fetchRawReleasesMock = vi.fn()
+const fetchRepoReleasesMock = vi.fn()
 const fetchMock = vi.fn()
 const fetchModulesMock = vi.fn()
 const listInstancePagesMock = vi.fn()
@@ -31,6 +32,7 @@ vi.stubGlobal('defineMcpTool', <T>(definition: T) => definition)
 vi.stubGlobal('useEvent', () => ({}))
 vi.stubGlobal('useRuntimeConfig', () => ({ github: { token: '' } }))
 vi.stubGlobal('fetchRawReleases', fetchRawReleasesMock)
+vi.stubGlobal('fetchRepoReleases', fetchRepoReleasesMock)
 vi.stubGlobal('$fetch', fetchMock)
 vi.stubGlobal('fetchModules', fetchModulesMock)
 vi.stubGlobal('listInstancePages', listInstancePagesMock)
@@ -39,6 +41,7 @@ afterAll(() => vi.unstubAllGlobals())
 beforeEach(() => {
   getAgentDocumentMock.mockReset()
   fetchRawReleasesMock.mockReset()
+  fetchRepoReleasesMock.mockReset()
   fetchMock.mockReset()
   fetchModulesMock.mockReset()
   listInstancePagesMock.mockReset()
@@ -215,6 +218,34 @@ describe('get-changelog', () => {
     expect(res[0]!.markdown).toContain('Fix routeRules')
     expect(res[0]!.markdown).not.toContain('@someone')
   })
+
+  it('loads deeper repo release history when a version range extends beyond the newest 30 releases', async () => {
+    const page30 = Array.from({ length: 30 }, (_, idx) => ({
+      repo: 'nuxt/nuxt',
+      tag: `v4.7.${30 - idx}`,
+      title: `v4.7.${30 - idx}`,
+      date: '2026-12-01',
+      url: `https://github.com/nuxt/nuxt/releases/tag/v4.7.${30 - idx}`,
+      markdown: 'Recent patch'
+    }))
+    fetchRawReleasesMock.mockResolvedValue(page30)
+    fetchRepoReleasesMock.mockResolvedValue([
+      ...page30,
+      { repo: 'nuxt/nuxt', tag: 'v4.2.0', title: 'v4.2.0', date: '2025-11-01', url: 'https://github.com/nuxt/nuxt/releases/tag/v4.2.0', markdown: 'Older minor' },
+      { repo: 'nuxt/nuxt', tag: 'v4.1.0', title: 'v4.1.0', date: '2025-09-01', url: 'https://github.com/nuxt/nuxt/releases/tag/v4.1.0', markdown: 'Base minor' }
+    ])
+
+    const res = await getChangelog.handler({ repo: 'nuxt/nuxt', from: '4.1.0', to: '4.2.0', limit: 10 }) as Array<{ tag: string }>
+    expect(fetchRepoReleasesMock).toHaveBeenCalledWith('nuxt/nuxt')
+    expect(res.map(r => r.tag)).toEqual(['v4.2.0'])
+
+    // When history still does not reach the requested range, the 404 reports the loaded window
+    fetchRepoReleasesMock.mockResolvedValueOnce(undefined)
+    await expect(getChangelog.handler({ repo: 'nuxt/nuxt', from: '3.0.0', to: '3.5.0', limit: 10 })).rejects.toMatchObject({
+      statusCode: 404,
+      message: expect.stringContaining('v4.7.1')
+    })
+  })
 })
 
 describe('list-documentation-pages', () => {
@@ -383,22 +414,31 @@ describe('diagnose-nuxt-error', () => {
 })
 
 describe('audit-nuxt-project', () => {
-  it('audits modules, separates healthy stale ranges, detects config hazards, and lists federated MCPs', async () => {
-    fetchModulesMock.mockResolvedValue([
-      { name: 'ui', npm: '@nuxt/ui', compatibility: { nuxt: '>=4.0.0' }, mcp: 'https://ui.nuxt.com/mcp' },
-      { name: 'sentry', npm: '@sentry/nuxt', compatibility: { nuxt: '^3.0.0' } },
-      { name: 'old-mod', npm: 'nuxt-old-mod', compatibility: { nuxt: '^2.0.0' } }
-    ])
-    fetchMock.mockResolvedValue({
-      'ui': { score: 95, status: 'optimal', color: '#22c55e' },
-      'sentry': { score: 83, status: 'stable', color: '#84cc16' },
-      'old-mod': { score: 30, status: 'critical', color: '#ef4444' }
+  it('audits modules, separates stale/older installed versions, detects config hazards, and lists federated MCPs', async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === '/api/v1/modules?version=all') {
+        return {
+          modules: [
+            { name: 'ui', npm: '@nuxt/ui', compatibility: { nuxt: '>=4.0.0' }, stats: { version: '4.11.2' }, mcp: 'https://ui.nuxt.com/mcp' },
+            { name: 'i18n', npm: '@nuxtjs/i18n', compatibility: { nuxt: '>=3.0.0' }, stats: { version: '9.5.3' } },
+            { name: 'sentry', npm: '@sentry/nuxt', compatibility: { nuxt: '^3.0.0' }, stats: { version: '9.1.0' } },
+            { name: 'old-mod', npm: 'nuxt-old-mod', compatibility: { nuxt: '^2.0.0' }, stats: { version: '1.2.0' } }
+          ]
+        }
+      }
+      return {
+        'ui': { score: 95, status: 'optimal', color: '#22c55e' },
+        'i18n': { score: 90, status: 'optimal', color: '#22c55e' },
+        'sentry': { score: 83, status: 'stable', color: '#84cc16' },
+        'old-mod': { score: 30, status: 'critical', color: '#ef4444' }
+      }
     })
 
     const res = await auditProject.handler({
       dependencies: {
         'nuxt': '^4.6.4',
         '@nuxt/ui': '^4.11.0',
+        '@nuxtjs/i18n': '^7.3.1',
         '@sentry/nuxt': '^9.0.0',
         'nuxt-old-mod': '^1.0.0',
         '@nuxtjs/google-fonts': '^3.2.0'
@@ -411,16 +451,21 @@ describe('audit-nuxt-project', () => {
       target: 'nitro-v3'
     }) as {
       summary: Record<string, number | string | null>
-      modules: Array<{ npm: string, status: string }>
+      modules: Array<{ npm: string, status: string, note?: string }>
       configHazards?: Array<{ code: string }>
       recommendedMcps?: Array<{ npm: string, mcp: string }>
     }
 
     expect(res.summary).toMatchObject({
       compatible: 1,
-      verifyCompat: 1,
+      verifyCompat: 2,
       incompatible: 1,
       deprecated: 1
+    })
+    expect(res.modules.find(m => m.npm === '@nuxt/ui')?.status).toBe('compatible')
+    expect(res.modules.find(m => m.npm === '@nuxtjs/i18n')).toMatchObject({
+      status: 'verify-compat',
+      note: expect.stringContaining('9.5.3')
     })
     expect(res.modules.find(m => m.npm === '@sentry/nuxt')?.status).toBe('verify-compat')
     expect(res.modules.find(m => m.npm === 'nuxt-old-mod')?.status).toBe('incompatible')
@@ -435,7 +480,7 @@ describe('audit-nuxt-project', () => {
     expect(res.recommendedMcps).toEqual([{ npm: '@nuxt/ui', mcp: 'https://ui.nuxt.com/mcp' }])
   })
 
-  it('scopes experimental and routeRules checks to their own object blocks', async () => {
+  it('scopes experimental and routeRules checks to their own object blocks, including regex literals with quotes', async () => {
     fetchModulesMock.mockResolvedValue([])
     fetchMock.mockResolvedValue({})
 
@@ -445,7 +490,7 @@ describe('audit-nuxt-project', () => {
         compatibilityDate: '2026-01-14',
         experimental: {},
         nitroLegacy: false,
-        routeRules: {},
+        routeRules: { '/ok': { headers: { 'x-marker': /"/.source } } },
         appConfig: { examplePaths: { '/api/*/items/**': true } }
       })`,
       target: 'nitro-v3'
@@ -499,6 +544,76 @@ describe('CodeRabbit edge-case regressions', () => {
     expect(res2.matched).toBe(true)
     expect(res2.markdown).toContain('Only asyncData.')
     expect(res2.markdown).not.toContain('Other.')
+  })
+})
+
+describe('security hardening regressions', () => {
+  it('enforces is:public, neutralizes injected GitHub qualifiers/booleans, and filters out-of-scope repos', async () => {
+    const { searchGitHubIssues, sanitizeGitHubQuery } = await import('../../layers/nuxi/server/utils/search-github-issues')
+
+    expect(sanitizeGitHubQuery('org:private-org repo:other/secret -is:public (foo) OR bar')).toBe('org private-org repo other/secret is public foo or bar')
+    expect(sanitizeGitHubQuery('TypeError: Cannot read nuxt-icon')).toBe('TypeError Cannot read nuxt-icon')
+
+    fetchMock.mockResolvedValueOnce({
+      total_count: 2,
+      items: [
+        {
+          title: 'Public Nuxt bug',
+          number: 1,
+          state: 'open',
+          html_url: 'https://github.com/nuxt/nuxt/issues/1',
+          created_at: new Date().toISOString(),
+          body: 'details',
+          comments: 0,
+          labels: [],
+          repository_url: 'https://api.github.com/repos/nuxt/nuxt'
+        },
+        {
+          title: 'Out-of-scope issue',
+          number: 2,
+          state: 'open',
+          html_url: 'https://github.com/other-org/secret/issues/2',
+          created_at: new Date().toISOString(),
+          body: 'secret',
+          comments: 0,
+          labels: [],
+          repository_url: 'https://api.github.com/repos/other-org/secret'
+        }
+      ]
+    })
+
+    const res = await searchGitHubIssues({ query: 'org:other-org is:private OR token', limit: 5 })
+    const calledUrl = String(fetchMock.mock.calls.at(-1)?.[0] ?? '')
+    const decodedQ = decodeURIComponent(new URL(calledUrl).searchParams.get('q') ?? '')
+    expect(decodedQ).toContain('is:issue is:public')
+    expect(decodedQ).toContain('org:nuxt org:nuxt-modules org:nuxt-content')
+    expect(decodedQ).not.toContain('org:other-org')
+    expect(decodedQ).not.toContain('is:private')
+    expect(decodedQ).not.toMatch(/\bOR\b/)
+    expect('issues' in res ? res.issues?.map(i => i.repo) : []).toEqual(['nuxt/nuxt'])
+
+    const badRepo = await searchGitHubIssues({ query: 'bug', repo: 'nuxt/nuxt is:private' })
+    expect('error' in badRepo ? badRepo.error : '').toContain('Invalid repository')
+  })
+
+  it('ignores Object.prototype keys in audit-nuxt-project dependencies', async () => {
+    fetchModulesMock.mockResolvedValue([])
+    fetchMock.mockResolvedValue({})
+
+    const res = await auditProject.handler({
+      dependencies: { constructor: '1.0.0', toString: '1.0.0' },
+      target: '4.x'
+    }) as { modules: unknown[] }
+
+    expect(res.modules).toEqual([])
+  })
+
+  it('rejects out-of-scope and traversal paths on get-blog-post and get-deploy-provider', async () => {
+    await expect(getBlogPost.handler({ path: '/docs/4.x/getting-started/introduction' })).rejects.toMatchObject({ statusCode: 404 })
+    await expect(getBlogPost.handler({ path: '/blog/../secret' })).rejects.toMatchObject({ statusCode: 404 })
+    await expect(getDeployProvider.handler({ path: '/blog/v4' })).rejects.toMatchObject({ statusCode: 404 })
+    await expect(getDeployProvider.handler({ path: '/deploy/../secret' })).rejects.toMatchObject({ statusCode: 404 })
+    expect(getAgentDocumentMock).not.toHaveBeenCalled()
   })
 })
 

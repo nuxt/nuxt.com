@@ -6,11 +6,11 @@ import { matchRouteRules } from 'nuxt/server'
 import { getAgentDocument } from '#agent-discovery'
 import { extractFlexibleSections, suggestClosestPaths } from '../../../utils/mcp-sections'
 
-const PATH_ALIASES: Record<string, string> = {
-  '/deploy/aws': '/deploy/aws-amplify',
-  '/deploy/cloudflare-pages': '/deploy/cloudflare',
-  '/deploy/cloudflare-workers': '/deploy/cloudflare'
-}
+const PATH_ALIASES = new Map<string, string>([
+  ['/deploy/aws', '/deploy/aws-amplify'],
+  ['/deploy/cloudflare-pages', '/deploy/cloudflare'],
+  ['/deploy/cloudflare-workers', '/deploy/cloudflare']
+])
 
 function trimTrailingSlashes(value: string): string {
   let end = value.length
@@ -23,21 +23,22 @@ function normalizeDeployPath(raw: string): string {
   if (value.endsWith('.md')) value = value.slice(0, -3)
   // Allow bare provider slugs like "cloudflare" or "vercel"
   if (value && !value.startsWith('/')) value = `/deploy/${value}`
-  return PATH_ALIASES[value.toLowerCase()] ?? value
+  return PATH_ALIASES.get(value.toLowerCase()) ?? value
 }
 
 const inputSchema = z.object({
   path: z.string().max(200).describe('Deploy provider path or slug (e.g. "/deploy/vercel" or "cloudflare")'),
-  sections: z.array(z.string()).optional().describe('Specific h2/h3 section titles to return.')
+  sections: z.array(z.string()).max(20).optional().describe('Specific h2/h3 section titles to return.')
 })
 
 const getResult = defineCachedFunction(async (event: H3Event, { path, sections }: z.output<typeof inputSchema>) => {
   const resolved = normalizeDeployPath(path)
-  let document = await getAgentDocument(event, resolved)
+  const isDeployPath = resolved.startsWith('/deploy/') && !resolved.includes('..')
+  let document = isDeployPath ? await getAgentDocument(event, resolved) : null
 
-  if (!document) {
+  if (!document && isDeployPath) {
     const redirect = matchRouteRules(resolved).redirect as { to?: string } | undefined
-    if (redirect?.to?.startsWith('/deploy/')) {
+    if (redirect?.to?.startsWith('/deploy/') && !redirect.to.includes('..')) {
       document = await getAgentDocument(event, redirect.to)
     }
   }

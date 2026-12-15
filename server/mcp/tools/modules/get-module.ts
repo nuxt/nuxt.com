@@ -8,12 +8,12 @@ import type { Module, ModuleHealth } from '#shared/types'
 import { hasModuleDocs, moduleDocsPathPrefix } from '#shared/utils/module-docs'
 
 /** Superseded or renamed npm packages frequently requested by agents. */
-const SUPERSEDED_MODULES: Record<string, { replacement: string, note: string }> = {
-  '@nuxtjs/google-fonts': { replacement: 'fonts', note: 'Superseded by @nuxt/fonts (built-in Google Fonts provider).' },
-  'nuxt-google-fonts': { replacement: 'fonts', note: 'Superseded by @nuxt/fonts (built-in Google Fonts provider).' },
-  '@nuxt/ui-pro': { replacement: 'ui', note: 'Merged into @nuxt/ui v4.' },
-  '@nuxtjs/color-mode': { replacement: 'color-mode', note: '' }
-}
+const SUPERSEDED_MODULES = new Map<string, { replacement: string, note: string }>([
+  ['@nuxtjs/google-fonts', { replacement: 'fonts', note: 'Superseded by @nuxt/fonts (built-in Google Fonts provider).' }],
+  ['nuxt-google-fonts', { replacement: 'fonts', note: 'Superseded by @nuxt/fonts (built-in Google Fonts provider).' }],
+  ['@nuxt/ui-pro', { replacement: 'ui', note: 'Merged into @nuxt/ui v4.' }],
+  ['@nuxtjs/color-mode', { replacement: 'color-mode', note: '' }]
+])
 
 const inputSchema = z.object({
   slug: z.string().describe('Module slug ("ui", "i18n", "image") or npm package name ("@nuxt/ui", "@nuxtjs/i18n")'),
@@ -63,7 +63,7 @@ async function formatReadme(rawReadme: Module['readme']): Promise<string | undef
 const getResult = defineCachedFunction(async (event: H3Event, { slug, includeReadme = true }: z.output<typeof inputSchema>) => {
   const normalized = slug.trim().toLowerCase()
   const modules = await fetchModules(event).catch(() => undefined) ?? []
-  const superseded = SUPERSEDED_MODULES[normalized]
+  const superseded = SUPERSEDED_MODULES.get(normalized)
   const matched = modules.find(module =>
     module.npm.toLowerCase() === normalized || module.name.toLowerCase() === normalized
   )
@@ -98,7 +98,7 @@ const getResult = defineCachedFunction(async (event: H3Event, { slug, includeRea
   }
 
   const healthMap = await Promise.resolve($fetch<Record<string, ModuleHealth>>('/api/v1/modules/health')).catch(() => undefined)
-  const health = healthMap?.[module.name] ?? module.health ?? undefined
+  const health = (healthMap && Object.hasOwn(healthMap, module.name) ? healthMap[module.name] : undefined) ?? module.health ?? undefined
   const docsPath = hasModuleDocs(module.name) ? moduleDocsPathPrefix(module.name) : undefined
   const readme = includeReadme && !docsPath ? await formatReadme(module.readme) : undefined
 
