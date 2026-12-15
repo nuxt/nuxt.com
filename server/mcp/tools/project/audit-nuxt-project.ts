@@ -8,7 +8,7 @@ const DEPRECATED_PACKAGES = new Map<string, { replacement: string, reason: strin
   ['@nuxtjs/google-fonts', { replacement: '@nuxt/fonts', reason: 'Superseded by @nuxt/fonts (built-in Google Fonts provider).' }],
   ['nuxt-google-fonts', { replacement: '@nuxt/fonts', reason: 'Superseded by @nuxt/fonts.' }],
   ['@nuxt/ui-pro', { replacement: '@nuxt/ui', reason: 'Merged into @nuxt/ui v4.' }],
-  ['@nuxtjs/mdc', { replacement: '@comark/nuxt', reason: 'Replaced by @comark/nuxt for modern MDC / AI streaming.' }],
+  ['@nuxtjs/mdc', { replacement: '@comark/vue', reason: 'Replaced by @comark/vue for modern MDC / AI streaming.' }],
   ['nuxt-icon', { replacement: '@nuxt/icon', reason: 'Official replacement is @nuxt/icon.' }]
 ])
 
