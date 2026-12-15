@@ -2,20 +2,10 @@ import { defineCachedFunction } from 'nitropack/runtime'
 import { hash } from 'ohash'
 import type { H3Event } from 'h3'
 import { z } from 'zod'
-import { compare, isValid } from 'verkit'
+import { compare, tryParse } from 'verkit'
 import { CHANGELOG_REPOS } from '../../../utils/changelog'
 
 const MAX_TOTAL_CHARS = 16_000
-
-function parseTagSemver(raw: string): string | undefined {
-  const match = raw.trim().replace(/^v/i, '').match(/^(\d+\.\d+\.\d+(?:-[\w.-]+)?)/)
-  return match ? match[1] : undefined
-}
-
-function parseSemverBound(raw: string): string | undefined {
-  const cleaned = raw.trim().replace(/^v/i, '')
-  return isValid(cleaned) ? cleaned : undefined
-}
 
 const inputSchema = z.object({
   repo: z.enum(CHANGELOG_REPOS).optional().describe('Repository filter (e.g. "nuxt/nuxt", "nuxt/ui"). Omit for all tracked repos.'),
@@ -25,11 +15,11 @@ const inputSchema = z.object({
 })
 
 const getResult = defineCachedFunction(async (_event: H3Event, { repo, from, to, limit }: z.output<typeof inputSchema>) => {
-  const fromVer = from ? parseSemverBound(from) : undefined
+  const fromVer = from ? tryParse(from) : null
   if (from && !fromVer) {
     throw createError({ statusCode: 400, message: `Invalid "from" version "${from}": expected semver like "4.5.2"` })
   }
-  const toVer = to ? parseSemverBound(to) : undefined
+  const toVer = to ? tryParse(to) : null
   if (to && !toVer) {
     throw createError({ statusCode: 400, message: `Invalid "to" version "${to}": expected semver like "4.7.1"` })
   }
@@ -39,7 +29,7 @@ const getResult = defineCachedFunction(async (_event: H3Event, { repo, from, to,
 
   if (fromVer || toVer) {
     filtered = filtered.filter((r) => {
-      const tagVer = parseTagSemver(r.tag)
+      const tagVer = tryParse(r.tag)
       if (!tagVer) return false
       if (fromVer && compare(tagVer, fromVer) <= 0) return false
       if (toVer && compare(tagVer, toVer) > 0) return false
