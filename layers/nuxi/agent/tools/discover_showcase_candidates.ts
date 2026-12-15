@@ -15,6 +15,7 @@ export default defineDynamic(async (ctx) => {
         sinceDays: z.number().int().min(1).max(365).default(7),
         limit: z.number().int().min(1).max(30).default(20)
       }),
+      label: { start: ({ sinceDays }) => `Finding new Nuxt sites from the last ${sinceDays} days` },
       async execute({ sinceDays, limit }, ctx) {
         await assertAdminMode(ctx.session.auth.current)
         const { websites } = await internalFetch<{ websites: ShowcaseWebsite[] }>('/api/internal/content', {

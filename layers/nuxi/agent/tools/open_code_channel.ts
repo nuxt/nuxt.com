@@ -24,6 +24,7 @@ export default defineDynamic(async (ctx) => {
       message: z.string().describe('The task and where to start. The channel sees the conversation so far.'),
       name: z.string().max(80).describe('A short title, such as `Fix the useFetch example`.')
     }),
+    label: { start: ({ name }) => `Opening a code channel for “${name}”` },
     async execute({ message, name }, toolCtx) {
       return await openCodeChannel(toolCtx, slack, message, { name })
     }

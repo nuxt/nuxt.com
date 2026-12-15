@@ -7,6 +7,9 @@ import {
   type SlackInboundMessageContext,
   type SlackMessage
 } from 'eve/channels/slack'
+import { internalFetch } from '../lib/internal-api.js'
+import { readableApprovalCards } from '../lib/slack/approval-cards.js'
+import { REPLY_FEEDBACK_ACTION, replyExtras } from '../lib/slack/reply.js'
 import { slackConnectorId } from '../lib/slack/connect.js'
 import { findFullSlackMember, isHomeSlackTeam } from '../lib/slack/members.js'
 
@@ -95,6 +98,9 @@ export default slackChannel({
   // mention. `tools/open_code_channel.ts` opens one when the person asks, or for a task too long for a thread.
   codeChannels: true,
   threadContext: { since: 'last-agent-reply' },
+  // Each sender's display and real name in the model's `<sender>` block, thread replies included,
+  // so Nuxi knows who said what in a busy thread. Uses `users:read`; eve caches lookups for an hour.
+  messageContext: { users: true },
   onAppMention: admit,
   onDirectMessage: admit,
   onMessage,
@@ -104,5 +110,21 @@ export default slackChannel({
     const member = await findFullSlackMember(submission.user.id)
     return member ? { auth: ctx.defaultAuth } : null
   },
-  renderers: [sessionFailure]
+  // 👍 / 👎 under a reply (`lib/slack/reply.ts`), counted for full members only. Slack shows the
+  // pressed state itself, so a failed count only logs.
+  async onInteraction(action, ctx) {
+    if (action.actionId !== REPLY_FEEDBACK_ACTION || (action.value !== 'up' && action.value !== 'down')) return
+    if (!action.messageTs || !ctx.slack.teamId || !(await findFullSlackMember(action.user.id))) return
+    await internalFetch('/api/internal/reply-feedback', {
+      method: 'POST',
+      body: JSON.stringify({
+        rating: action.value,
+        teamId: ctx.slack.teamId,
+        userId: action.user.id,
+        channelId: ctx.slack.channelId,
+        messageTs: action.messageTs
+      })
+    }).catch(error => console.warn('[nuxi] could not record reply feedback', error))
+  },
+  renderers: [sessionFailure, readableApprovalCards, replyExtras]
 })

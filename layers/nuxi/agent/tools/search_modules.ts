@@ -33,6 +33,7 @@ export default defineTool({
     query: z.string().min(2).describe('What the module should do, or part of its name'),
     limit: z.number().int().min(1).max(10).default(6)
   }),
+  label: { start: ({ query }) => `Searching modules for “${query}”` },
   async execute({ query, limit }) {
     const modules = await getCatalog()
     const terms = [...new Set(tokenize(query))].filter(term => !term.includes('+'))
