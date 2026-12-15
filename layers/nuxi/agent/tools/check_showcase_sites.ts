@@ -13,6 +13,7 @@ export default defineDynamic(async (ctx) => {
       inputSchema: z.object({
         names: z.array(z.string().trim().min(1)).optional().describe('Showcase entry names to check (case-insensitive substring match). Omit to check every site.')
       }),
+      label: { start: ({ names }) => names?.length ? `Checking ${names.join(', ')} on the showcase` : 'Checking every showcase site' },
       async execute({ names }, ctx) {
         await assertAdminMode(ctx.session.auth.current)
 
@@ -21,7 +22,7 @@ export default defineDynamic(async (ctx) => {
           body: JSON.stringify({ kind: 'showcase' })
         })
 
-        const needles = names?.map(name => name.toLowerCase())
+        const needles = names?.length ? names.map(name => name.toLowerCase()) : undefined
         const selected = needles
           ? websites.filter(website => needles.some(needle => website.name.toLowerCase().includes(needle)))
           : websites

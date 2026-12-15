@@ -7,5 +7,6 @@ export default defineNuxtTool({
     username: z.string().trim().min(1).max(39).describe('GitHub username, case-insensitive (e.g., "danielroe")'),
     period: z.string().optional().describe('"all" (default), "30d", "12m", or a year from 2016 such as "2024"')
   }),
-  path: '/api/internal/nuxters/card'
+  path: '/api/internal/nuxters/card',
+  label: { start: ({ username }) => `Looking up ${username}'s contributions` }
 })
