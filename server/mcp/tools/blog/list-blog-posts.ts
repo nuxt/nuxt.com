@@ -41,6 +41,7 @@ const getResult = defineCachedFunction(async (_event: H3Event, { search, categor
     category: post.category,
     tags: post.tags,
     authors: blogAuthors(post.authors).map(({ name, username }) => ({ name, username })),
+    image: post.image,
     url: `https://nuxt.com${post.path}`
   }))
 }, {
