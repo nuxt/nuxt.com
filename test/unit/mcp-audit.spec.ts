@@ -57,6 +57,11 @@ const [publicServer, publicTools, publicPrompts, adminServer, adminTools, adminP
 
 const publicHandler = createMcpHandler({
   ...publicServer,
+  oauth: createMcpOAuth({
+    resource: 'http://localhost/mcp',
+    issuer: 'http://localhost',
+    verify: () => false
+  }),
   tools: publicTools as never,
   prompts: publicPrompts as never
 })
@@ -80,7 +85,8 @@ describe('MCP catalog audit', () => {
   it('passes strict contract and token-budget checks on the public /mcp server', async () => {
     const report = await auditMcpHandler(publicHandler, {
       strict: true,
-      maxCatalogTokens: 6700,
+      // `anonymous: true` adds OAuth `securitySchemes` metadata to each public tool entry.
+      maxCatalogTokens: 7000,
       maxDescriptionLength: 1600
     })
 

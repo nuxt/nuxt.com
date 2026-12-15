@@ -62,6 +62,7 @@ const getResult = defineCachedFunction(async (_event: H3Event, { repo, from, to,
 })
 
 export default defineMcpTool({
+  public: true,
   description: `Retrieves recent releases and upgrade deltas for Nuxt core and official modules (latest 30 per repo). Pass from/to (e.g. from: "4.5.2", to: "4.7.1") to inspect changes across a dependency bump.`,
   inputSchema: inputSchema.meta({ examples: [
     { repo: 'nuxt/nuxt', from: '4.5.2', to: '4.7.1' },

@@ -54,6 +54,7 @@ const getResult = defineCachedFunction(async (event: H3Event, { period = 'all', 
 })
 
 export default defineMcpTool({
+  public: true,
   description: `Lists Nuxters (Nuxt ecosystem contributors) ranked by score for a period ("all", "30d", "12m", or a year), optionally filtered by ISO country code or username search. Core repos (${NUXTERS_CORE_REPOS.join(', ')}) count ${NUXTERS_CORE_MULTIPLIER}x. Use get-nuxter for one username's full stats.`,
   inputSchema: inputSchema.meta({ examples: [
     { period: 'all' },

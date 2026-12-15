@@ -1,5 +1,6 @@
 import { defineMcpServer } from '@nuxtjs/mcp-toolkit/server'
 import { feedback } from '@nuxtjs/mcp-toolkit/feedback'
+import { accounts } from '@nuxtjs/mcp-toolkit/oauth/accounts'
 import { posthog } from '@nuxtjs/mcp-toolkit/posthog'
 import { CURRENT_DOCS_VERSION } from '../../shared/utils/docs'
 
@@ -25,6 +26,17 @@ Paths are returned by the tools; don't guess them.`,
   icons: [
     { src: 'https://nuxt.com/icon.png', mimeType: 'image/png', sizes: ['64x64'] }
   ],
+  // Optional OAuth 2.1 (`anonymous: true`): public docs/modules/blog/changelog tools work without sign-in,
+  // while clients that run OAuth discovery (such as ChatGPT) can sign in with GitHub on `/oauth/authorize?server=mcp`.
+  oauth: accounts({
+    login: '/login',
+    consent: '/oauth/authorize?server=mcp',
+    user: async (event) => {
+      const { user } = await getUserSession(event)
+      return user && { sub: user.id, name: user.name, username: user.username, avatar: user.avatar }
+    }
+  }),
+  anonymous: true,
   // Agents may say why they call a tool; evlog records it as `mcp.tool.intent`, so the docs team sees what they looked for.
   intent: true,
   // Agents may name the model they run as; PostHog fills MCP analytics → Models with it. Codex reports it on its own.

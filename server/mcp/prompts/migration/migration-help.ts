@@ -6,6 +6,7 @@ const inputSchema = z.object({
 })
 
 export default defineMcpPrompt({
+  public: true,
   description: 'Get help with migrating between Nuxt versions',
   inputSchema,
   async handler({ fromVersion, toVersion }) {

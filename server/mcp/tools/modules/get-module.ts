@@ -146,6 +146,7 @@ const getResult = defineCachedFunction(async (event: H3Event, { slug, includeRea
 })
 
 export default defineMcpTool({
+  public: true,
   description: `Retrieves details for one Nuxt module by slug ("ui", "i18n") or npm name ("@nuxt/ui", "@nuxtjs/i18n"): compatibility, version, nuxt.care health, dedicated MCP server URL, providers, hosted docs path, and README. Use list-modules to search when unsure of the name.`,
   inputSchema: inputSchema.meta({ examples: [
     { slug: '@nuxt/ui' },
