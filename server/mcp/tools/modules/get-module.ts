@@ -2,23 +2,27 @@ import { defineCachedFunction } from 'nitropack/runtime'
 import { hash } from 'ohash'
 import type { H3Event } from 'h3'
 import { z } from 'zod'
+import { matchRouteRules } from 'nuxt/server'
 import { render } from 'comark/render'
 import type { Node } from 'comark'
 import type { Module, ModuleHealth } from '#shared/types'
 import { hasModuleDocs, moduleDocsPathPrefix } from '#shared/utils/module-docs'
 
-/** Superseded or renamed npm packages frequently requested by agents. */
-const SUPERSEDED_MODULES = new Map<string, { replacement: string, note: string }>([
-  ['@nuxtjs/google-fonts', { replacement: 'fonts', note: 'Superseded by @nuxt/fonts (built-in Google Fonts provider).' }],
-  ['nuxt-google-fonts', { replacement: 'fonts', note: 'Superseded by @nuxt/fonts (built-in Google Fonts provider).' }],
-  ['@nuxt/ui-pro', { replacement: 'ui', note: 'Merged into @nuxt/ui v4.' }],
-  ['@nuxtjs/color-mode', { replacement: 'color-mode', note: '' }]
-])
-
 const inputSchema = z.object({
   slug: z.string().describe('Module slug ("ui", "i18n", "image") or npm package name ("@nuxt/ui", "@nuxtjs/i18n")'),
   includeReadme: z.boolean().optional().default(true).describe('Include truncated README markdown (default: true; set false for metadata/compatibility only)')
 })
+
+function moduleRedirectFor(pkgOrSlug: string): string | undefined {
+  const slug = pkgOrSlug.toLowerCase().replace(/^@(?:nuxtjs|nuxt)\//, '').replace(/^nuxt-/, '')
+  if (!slug || slug.includes('/') || slug.includes('..')) return undefined
+  try {
+    const redirect = matchRouteRules(`/modules/${slug}`).redirect as string | { to?: string } | undefined
+    return typeof redirect === 'string' ? redirect : redirect?.to
+  } catch {
+    return undefined
+  }
+}
 
 function looseKey(name: string): string {
   return name.toLowerCase().replace(/^@(?:nuxtjs|nuxt)\//, '').replace(/^nuxt-?/, '').replace(/[^a-z0-9]/g, '')
@@ -63,12 +67,23 @@ async function formatReadme(rawReadme: Module['readme']): Promise<string | undef
 const getResult = defineCachedFunction(async (event: H3Event, { slug, includeReadme = true }: z.output<typeof inputSchema>) => {
   const normalized = slug.trim().toLowerCase()
   const modules = await fetchModules(event).catch(() => undefined) ?? []
-  const superseded = SUPERSEDED_MODULES.get(normalized)
-  const matched = modules.find(module =>
+  let matched = modules.find(module =>
     module.npm.toLowerCase() === normalized || module.name.toLowerCase() === normalized
   )
-  ?? (superseded ? modules.find(module => module.name.toLowerCase() === superseded.replacement) : undefined)
-  ?? modules.find(module => looseKey(module.name) === looseKey(normalized))
+  let redirectNote: string | undefined
+  if (!matched) {
+    const redirectTo = moduleRedirectFor(normalized)
+    if (redirectTo) {
+      redirectNote = `Replaced — see https://nuxt.com${redirectTo}`
+      const targetSlug = redirectTo.startsWith('/modules/') ? redirectTo.split('/')[2] : undefined
+      if (targetSlug) {
+        matched = modules.find(module => module.name.toLowerCase() === targetSlug.toLowerCase())
+      }
+    }
+  }
+  if (!matched) {
+    matched = modules.find(module => looseKey(module.name) === looseKey(normalized))
+  }
 
   const name = matched?.name ?? slug.trim()
   const isSafeSlug = /^[a-z0-9][\w-]*(?:\.[\w-]+)*$/i.test(name)
@@ -83,9 +98,11 @@ const getResult = defineCachedFunction(async (event: H3Event, { slug, includeRea
     const statusCode = err.statusCode ?? 404
     if (statusCode === 404) {
       const suggestions = suggestModules(slug, modules)
-      const hint = suggestions.length
-        ? ` Closest matches: ${suggestions.join(', ')}.`
-        : ' Use list-modules to search available Nuxt modules.'
+      const hint = redirectNote
+        ? ` ${redirectNote}.`
+        : suggestions.length
+          ? ` Closest matches: ${suggestions.join(', ')}.`
+          : ' Use list-modules to search available Nuxt modules.'
       throw createError({
         statusCode: 404,
         message: `Module not found: "${slug}".${hint}`
@@ -112,7 +129,7 @@ const getResult = defineCachedFunction(async (event: H3Event, { slug, includeRea
     category: module.category,
     type: module.type,
     compatibility: module.compatibility,
-    ...(superseded?.note ? { note: superseded.note } : {}),
+    ...(redirectNote ? { note: redirectNote } : {}),
     ...(health ? { health: { score: health.score, status: health.status } } : {}),
     ...(module.mcp ? { mcp: module.mcp } : {}),
     ...(docsPath ? { docsPath, docsHint: `Full docs hosted on nuxt.com at ${docsPath} (use search-documentation with scope "modules" or get-documentation-page).` } : {}),

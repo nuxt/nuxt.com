@@ -2,24 +2,15 @@ import { defineCachedFunction } from 'nitropack/runtime'
 import { hash } from 'ohash'
 import type { H3Event } from 'h3'
 import { z } from 'zod'
+import { withoutTrailingSlash } from 'ufo'
 import { getAgentDocument } from '#agent-discovery'
 import { suggestClosestPaths } from '../../../utils/mcp-sections'
 
-const BLOG_ALIASES = new Map<string, string>([
-  ['/blog/nuxt3', '/blog/v3'],
-  ['/blog/nuxt-3', '/blog/v3'],
-  ['/blog/nuxt4', '/blog/v4'],
-  ['/blog/nuxt-4', '/blog/v4']
-])
-
 function normalizeBlogPath(raw: string): string {
-  let value = raw.trim()
+  let value = withoutTrailingSlash(raw.trim())
   if (value.endsWith('.md')) value = value.slice(0, -3)
-  let end = value.length
-  while (end > 1 && value.charCodeAt(end - 1) === 47) end--
-  if (end !== value.length) value = value.slice(0, end)
   if (value && !value.startsWith('/')) value = `/blog/${value}`
-  return BLOG_ALIASES.get(value.toLowerCase()) ?? value
+  return value
 }
 
 const inputSchema = z.object({

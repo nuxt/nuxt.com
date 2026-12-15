@@ -2,28 +2,16 @@ import { defineCachedFunction } from 'nitropack/runtime'
 import { hash } from 'ohash'
 import type { H3Event } from 'h3'
 import { z } from 'zod'
+import { withoutTrailingSlash } from 'ufo'
 import { matchRouteRules } from 'nuxt/server'
 import { getAgentDocument } from '#agent-discovery'
 import { suggestClosestPaths } from '../../../utils/mcp-sections'
 
-const PATH_ALIASES = new Map<string, string>([
-  ['/deploy/aws', '/deploy/aws-amplify'],
-  ['/deploy/cloudflare-pages', '/deploy/cloudflare'],
-  ['/deploy/cloudflare-workers', '/deploy/cloudflare']
-])
-
-function trimTrailingSlashes(value: string): string {
-  let end = value.length
-  while (end > 1 && value.charCodeAt(end - 1) === 47) end--
-  return end === value.length ? value : value.slice(0, end)
-}
-
 function normalizeDeployPath(raw: string): string {
-  let value = trimTrailingSlashes(raw.trim())
+  let value = withoutTrailingSlash(raw.trim())
   if (value.endsWith('.md')) value = value.slice(0, -3)
-  // Allow bare provider slugs like "cloudflare" or "vercel"
   if (value && !value.startsWith('/')) value = `/deploy/${value}`
-  return PATH_ALIASES.get(value.toLowerCase()) ?? value
+  return value
 }
 
 const inputSchema = z.object({

@@ -2,7 +2,7 @@ import { defineCachedFunction } from 'nitropack/runtime'
 import { hash } from 'ohash'
 import type { H3Event } from 'h3'
 import { z } from 'zod'
-import { joinURL, withoutBase } from 'ufo'
+import { joinURL, withoutBase, withoutTrailingSlash } from 'ufo'
 import { matchRouteRules } from 'nuxt/server'
 import { getAgentDocument } from '#agent-discovery'
 import {
@@ -16,40 +16,11 @@ import { docsInstanceKey } from '#shared/utils/content'
 import { hasModuleDocs } from '#shared/utils/module-docs'
 import { listMarkdownHeadings, suggestClosestPaths } from '../../../utils/mcp-sections'
 
-const FEDERATED_MCP_HINTS: Array<{ pattern: RegExp, name: string, mcp: string }> = [
-  { pattern: /(?:^|\/)(?:ui|form-?field|u-[a-z]+|popover|tooltip|theme)(?:\/|$)/i, name: '@nuxt/ui', mcp: 'https://ui.nuxt.com/mcp' },
-  { pattern: /(?:^|\/)content(?:\/|$)/i, name: '@nuxt/content', mcp: 'https://content.nuxt.com/mcp' },
-  { pattern: /(?:^|\/)(?:nuxthub|hub)(?:\/|$)/i, name: '@nuxthub/core', mcp: 'https://hub.nuxt.com/mcp' },
-  { pattern: /(?:^|\/)(?:seo|sitemap|robots|og-image)(?:\/|$)/i, name: '@nuxtjs/seo', mcp: 'https://nuxtseo.com/mcp' }
-]
-
 function normalizeDocPath(raw: string): string {
   let path = raw.trim()
   if (path.startsWith('/raw/')) path = path.slice(4)
   if (path.endsWith('.md')) path = path.slice(0, -3)
-  let end = path.length
-  while (end > 1 && path.charCodeAt(end - 1) === 47) end--
-  if (end !== path.length) path = path.slice(0, end)
-
-  // Common wrong paths seen in production telemetry
-  const shortError = path.match(/^\/e\/(NUXT_[EB]\d{1,4})$/i)
-  if (shortError) {
-    return `${docsPathPrefix(CURRENT_DOCS_VERSION)}/errors/${shortError[1]!.replace(/^NUXT_/i, '').toLowerCase()}`
-  }
-  const prefixedError = path.match(/^(\/docs\/[^/]+\/errors\/)NUXT_([EB]\d{1,4})$/i)
-  if (prefixedError) {
-    return `${prefixedError[1]}${prefixedError[2]!.toLowerCase()}`
-  }
-  const guideErrors = path.match(/^(\/docs\/[^/]+)\/guide\/going-further\/errors$/i)
-  if (guideErrors) {
-    return `${guideErrors[1]}/getting-started/error-handling`
-  }
-  const moduleInstall = path.match(/^\/modules\/([a-z0-9-]+)\/(?:installation|getting-started|setup)$/i)
-  if (moduleInstall && hasModuleDocs(moduleInstall[1]!)) {
-    return `/modules/${moduleInstall[1]}`
-  }
-
-  return path
+  return withoutTrailingSlash(path)
 }
 
 function redirectRuleFor(pathname: string): string | undefined {
@@ -71,26 +42,18 @@ function versionedDocsPath(pathname: string): string | undefined {
 
 async function buildNotFoundHint(event: H3Event, originalPath: string, resolvedPath: string): Promise<string> {
   const hints: string[] = []
+  const segments = resolvedPath.toLowerCase().split('/').filter(Boolean)
+  const modules = await fetchModules(event).catch(() => []) ?? []
 
-  // /modules/<slug> where nuxt.com does not host full docs — direct to get-module (and module's own MCP if any)
-  const moduleMatch = resolvedPath.match(/^\/modules\/([a-z0-9-]+)/i)
-  if (moduleMatch) {
-    const slug = moduleMatch[1]!.toLowerCase()
-    if (!hasModuleDocs(slug)) {
-      const modules = await fetchModules(event).catch(() => undefined) ?? []
-      const mod = modules.find(m => m.name.toLowerCase() === slug)
-      const mcpHint = mod?.mcp ? ` Its dedicated MCP server is ${mod.mcp}.` : ''
-      hints.push(`"${slug}" does not have hosted multi-page docs on nuxt.com; call get-module({ slug: "${slug}" }) for its README and compatibility.${mcpHint}`)
+  if (segments[0] === 'modules' && segments[1] && !hasModuleDocs(segments[1])) {
+    const mod = modules.find(m => m.name.toLowerCase() === segments[1])
+    const mcpHint = mod?.mcp ? ` Its dedicated MCP server is ${mod.mcp}.` : ''
+    hints.push(`"${segments[1]}" does not have hosted multi-page docs on nuxt.com; call get-module({ slug: "${segments[1]}" }) for its README and compatibility.${mcpHint}`)
+  } else {
+    const mcpMod = modules.find(m => m.mcp && segments.includes(m.name.toLowerCase()))
+    if (mcpMod) {
+      hints.push(`For ${mcpMod.npm} docs, connect its MCP server at ${mcpMod.mcp} or call get-module({ slug: "${mcpMod.npm}" }).`)
     }
-  }
-
-  if (/\/errors\//i.test(resolvedPath)) {
-    hints.push('Use diagnose-nuxt-error for Nostics error codes (NUXT_E*/NUXT_B*) and live GitHub issues.')
-  }
-
-  const federated = FEDERATED_MCP_HINTS.find(h => h.pattern.test(resolvedPath))
-  if (federated && !hints.some(h => h.includes(federated.mcp))) {
-    hints.push(`For ${federated.name} docs, connect its MCP server at ${federated.mcp} or call get-module({ slug: "${federated.name}" }).`)
   }
 
   const version = getVersionByPath(resolvedPath) ?? CURRENT_DOCS_VERSION

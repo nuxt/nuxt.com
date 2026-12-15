@@ -1,16 +1,21 @@
 import type { H3Event } from 'h3'
 import { z } from 'zod'
+import { matchRouteRules } from 'nuxt/server'
 import { isValid, isValidRange, rangesIntersect, satisfies } from 'verkit'
 import type { Module, ModuleHealth } from '#shared/types'
 import { hasModuleDocs, moduleDocsPathPrefix } from '#shared/utils/module-docs'
 
-const DEPRECATED_PACKAGES = new Map<string, { replacement: string, reason: string }>([
-  ['@nuxtjs/google-fonts', { replacement: '@nuxt/fonts', reason: 'Superseded by @nuxt/fonts (built-in Google Fonts provider).' }],
-  ['nuxt-google-fonts', { replacement: '@nuxt/fonts', reason: 'Superseded by @nuxt/fonts.' }],
-  ['@nuxt/ui-pro', { replacement: '@nuxt/ui', reason: 'Merged into @nuxt/ui v4.' }],
-  ['@nuxtjs/mdc', { replacement: '@comark/vue', reason: 'Replaced by @comark/vue for modern MDC / AI streaming.' }],
-  ['nuxt-icon', { replacement: '@nuxt/icon', reason: 'Official replacement is @nuxt/icon.' }]
-])
+function deprecatedRedirectFor(pkg: string): string | undefined {
+  if (!/^@(?:nuxtjs|nuxt)\//i.test(pkg) && !/^nuxt-/i.test(pkg)) return undefined
+  const slug = pkg.toLowerCase().replace(/^@(?:nuxtjs|nuxt)\//, '').replace(/^nuxt-/, '')
+  if (!slug || slug.includes('/') || slug.includes('..')) return undefined
+  try {
+    const redirect = matchRouteRules(`/modules/${slug}`).redirect as string | { to?: string } | undefined
+    return typeof redirect === 'string' ? redirect : redirect?.to
+  } catch {
+    return undefined
+  }
+}
 
 const inputSchema = z.object({
   dependencies: z.record(z.string().max(214), z.string().max(100))
@@ -51,20 +56,20 @@ async function auditProject(event: H3Event, { dependencies, target = '4.x' }: z.
 
   for (const [pkg, installed] of Object.entries(dependencies)) {
     const lower = pkg.toLowerCase()
-    const deprecated = DEPRECATED_PACKAGES.get(lower)
     const reg = byNpm.get(lower)
 
-    if (deprecated) {
-      modules.push({
-        npm: pkg,
-        installed,
-        slug: reg?.name,
-        status: 'deprecated',
-        note: `${deprecated.reason} Migrate to ${deprecated.replacement}.`
-      })
+    if (!reg) {
+      const redirectTo = deprecatedRedirectFor(pkg)
+      if (redirectTo) {
+        modules.push({
+          npm: pkg,
+          installed,
+          status: 'deprecated',
+          note: `Replaced — see https://nuxt.com${redirectTo}`
+        })
+      }
       continue
     }
-    if (!reg) continue
 
     const health = Object.hasOwn(healthMap, reg.name) ? healthMap[reg.name] : undefined
     const range = reg.compatibility?.nuxt

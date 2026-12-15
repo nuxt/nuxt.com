@@ -7,7 +7,9 @@ const RULES = vi.hoisted((): Record<string, { to: string, _redirectStripBase?: s
   '/docs/4.x/guide/directory-structure/components': { to: '/docs/4.x/directory-structure/app/components' },
   '/docs/getting-started': { to: '/docs/getting-started/introduction' },
   '/docs/4.x/external-bounce': { to: 'https://evil.example/phish' },
-  '/deploy/nuxthub': { to: '/deploy/vercel' }
+  '/deploy/nuxthub': { to: '/deploy/vercel' },
+  '/modules/google-fonts': { to: '/modules/fonts/migrating-from-google-fonts' },
+  '/modules/dotenv': { to: '/docs/directory-structure/env' }
 }))
 
 const getAgentDocumentMock = vi.fn()
@@ -65,19 +67,18 @@ const wellKnownFallback = (await import('../../server/routes/.well-known/[...slu
 const mcpWellKnownFallback = (await import('../../server/routes/mcp/.well-known/[...slug]')).default
 
 describe('get-deploy-provider & get-blog-post', () => {
-  it('aliases paths, accepts bare slugs, follows redirects, and rejects traversal or out-of-scope paths', async () => {
+  it('accepts bare slugs, trims trailing slashes, follows route-rule redirects, and rejects traversal or out-of-scope paths', async () => {
     getAgentDocumentMock.mockImplementation(async (_event: unknown, path: string) => {
-      if (path === '/deploy/aws-amplify') return { markdown: '# AWS Amplify', canonicalUrl: 'https://nuxt.com/deploy/aws-amplify' }
       if (path === '/deploy/vercel') return { markdown: '# Vercel', canonicalUrl: 'https://nuxt.com/deploy/vercel' }
       if (path === '/deploy/cloudflare') return { markdown: '# Cloudflare', canonicalUrl: 'https://nuxt.com/deploy/cloudflare' }
       if (path === '/blog/v4') return { markdown: '# Nuxt 4', canonicalUrl: 'https://nuxt.com/blog/v4' }
       return undefined
     })
 
-    await expect(getDeployProvider.handler({ path: '/deploy/aws///' })).resolves.toBe('# AWS Amplify')
+    await expect(getDeployProvider.handler({ path: '/deploy/cloudflare/' })).resolves.toBe('# Cloudflare')
     await expect(getDeployProvider.handler({ path: '/deploy/nuxthub' })).resolves.toBe('# Vercel')
     await expect(getDeployProvider.handler({ path: 'cloudflare' })).resolves.toBe('# Cloudflare')
-    await expect(getBlogPost.handler({ path: 'nuxt4' })).resolves.toBe('# Nuxt 4')
+    await expect(getBlogPost.handler({ path: 'v4' })).resolves.toBe('# Nuxt 4')
 
     expect(getDeployProvider.inputSchema.safeParse({ path: `${'/'.repeat(201)}a` }).success).toBe(false)
     await expect(getDeployProvider.handler({ path: '/deploy/node-server' })).rejects.toMatchObject({
@@ -94,18 +95,17 @@ describe('get-deploy-provider & get-blog-post', () => {
 })
 
 describe('get-documentation-page', () => {
-  it('follows redirects, normalizes error/raw paths, and rejects external bounces', async () => {
+  it('follows route-rule redirects, normalizes raw/.md paths, and rejects external bounces', async () => {
     getAgentDocumentMock.mockImplementation(async (_event: unknown, path: string) => {
       if (path === '/docs/4.x/directory-structure/app/components') return { markdown: '# Components', canonicalUrl: 'https://nuxt.com/docs/4.x/directory-structure/app/components' }
       if (path === '/docs/4.x/getting-started/introduction') return { markdown: '# Introduction', canonicalUrl: 'https://nuxt.com/docs/4.x/getting-started/introduction' }
-      if (path === '/docs/4.x/errors/e1001') return { markdown: '# E1001', canonicalUrl: 'https://nuxt.com/docs/4.x/errors/e1001' }
       return undefined
     })
 
     await expect(getDocPage.handler({ path: '/docs/4.x/guide/directory-structure/components' })).resolves.toBe('# Components')
     await expect(getDocPage.handler({ path: '/docs/guide/directory-structure/components' })).resolves.toBe('# Components')
     await expect(getDocPage.handler({ path: '/docs/getting-started' })).resolves.toBe('# Introduction')
-    await expect(getDocPage.handler({ path: '/e/NUXT_E1001' })).resolves.toBe('# E1001')
+    await expect(getDocPage.handler({ path: '/raw/docs/4.x/getting-started/introduction.md' })).resolves.toBe('# Introduction')
 
     getAgentDocumentMock.mockClear()
     await expect(getDocPage.handler({ path: '/docs/3.x/missing' })).rejects.toMatchObject({ statusCode: 404 })
@@ -114,15 +114,18 @@ describe('get-documentation-page', () => {
     expect(getAgentDocumentMock.mock.calls.map(c => c[1])).toEqual(['/docs/3.x/missing', '/docs/examples/missing', '/docs/4.x/external-bounce'])
   })
 
-  it('includes federated MCP hints and closest pages on 404, and section hints on truncation', async () => {
+  it('derives module MCP hints from the module registry on 404 and includes section hints on truncation', async () => {
     getAgentDocumentMock.mockResolvedValue(undefined)
+    fetchModulesMock.mockResolvedValue([
+      { name: 'content', npm: '@nuxt/content', mcp: 'https://content.nuxt.com/mcp' }
+    ])
     listInstancePagesMock.mockResolvedValue([
       { title: 'Error Handling', path: '/docs/4.x/getting-started/error-handling', description: 'Errors' }
     ])
 
-    await expect(getDocPage.handler({ path: '/docs/4.x/components/form-field' })).rejects.toMatchObject({
+    await expect(getDocPage.handler({ path: '/docs/4.x/getting-started/content' })).rejects.toMatchObject({
       statusCode: 404,
-      message: expect.stringContaining('https://ui.nuxt.com/mcp')
+      message: expect.stringContaining('https://content.nuxt.com/mcp')
     })
 
     const longDoc = `# Long\n\n## Overview\n\n${'a'.repeat(30_500)}\n\n## API\n\nDetails`
@@ -199,7 +202,7 @@ describe('list-modules & get-module', () => {
 
     const mod = await getModule.handler({ slug: '@nuxtjs/google-fonts' }) as { name: string, note?: string, health?: { score: number } }
     expect(mod).toMatchObject({ name: 'fonts', health: { score: 92 } })
-    expect(mod.note).toContain('@nuxt/fonts')
+    expect(mod.note).toContain('/modules/fonts/migrating-from-google-fonts')
 
     fetchMock.mockClear()
     await expect(getModule.handler({ slug: '../health' })).rejects.toMatchObject({ statusCode: 404 })
@@ -267,6 +270,7 @@ describe('audit-nuxt-project', () => {
         '@sentry/nuxt': '^9.0.0',
         'nuxt-old-mod': '^1.0.0',
         '@nuxtjs/google-fonts': '^3.2.0',
+        'dotenv': '^16.0.0',
         'constructor': '1.0.0'
       },
       target: '4.x'
@@ -282,6 +286,7 @@ describe('audit-nuxt-project', () => {
     expect(res.modules.find(m => m.npm === '@nuxt/icon')?.latestVersion).toBeUndefined()
     expect(res.modules.find(m => m.npm === 'nuxt-old-mod')?.status).toBe('incompatible')
     expect(res.modules.find(m => m.npm === '@nuxtjs/google-fonts')?.status).toBe('deprecated')
+    expect(res.modules.find(m => m.npm === 'dotenv')).toBeUndefined()
     expect(res.modules.find(m => m.npm === 'constructor')).toBeUndefined()
     expect(res.recommendedMcps).toEqual([{ npm: '@nuxt/ui', mcp: 'https://ui.nuxt.com/mcp' }])
   })
