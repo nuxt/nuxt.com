@@ -21,6 +21,20 @@ export interface ConfigHazard {
   fix: string
 }
 
+function extractObjectBlock(source: string, startPattern: RegExp): string | undefined {
+  const match = startPattern.exec(source)
+  if (!match) return undefined
+  let depth = 1
+  let end = match.index + match[0].length
+  while (end < source.length && depth > 0) {
+    const ch = source.charCodeAt(end)
+    if (ch === 123) depth++
+    else if (ch === 125) depth--
+    end++
+  }
+  return source.slice(match.index + match[0].length, Math.max(match.index + match[0].length, end - 1))
+}
+
 export function detectConfigHazards(
   nuxtConfig: string,
   dependencies: Record<string, string>,
@@ -39,24 +53,14 @@ export function detectConfigHazards(
   }
 
   if (/\bnitroLegacy\s*:/.test(nuxtConfig)) {
-    const expMatch = /\bexperimental\s*:\s*\{/.exec(nuxtConfig)
-    if (expMatch) {
-      let depth = 1
-      let end = expMatch.index + expMatch[0].length
-      while (end < nuxtConfig.length && depth > 0) {
-        const ch = nuxtConfig.charCodeAt(end)
-        if (ch === 123) depth++
-        else if (ch === 125) depth--
-        end++
-      }
-      if (/\bnitroLegacy\s*:/.test(nuxtConfig.slice(expMatch.index, end))) {
-        hazards.push({
-          code: 'NITRO_LEGACY_NESTED',
-          severity: 'error',
-          message: 'nitroLegacy is a top-level Nuxt config option, not under experimental.',
-          fix: 'Move nitroLegacy: false to the top level of defineNuxtConfig({ nitroLegacy: false }).'
-        })
-      }
+    const expBlock = extractObjectBlock(nuxtConfig, /\bexperimental\s*:\s*\{/)
+    if (expBlock && /\bnitroLegacy\s*:/.test(expBlock)) {
+      hazards.push({
+        code: 'NITRO_LEGACY_NESTED',
+        severity: 'error',
+        message: 'nitroLegacy is a top-level Nuxt config option, not under experimental.',
+        fix: 'Move nitroLegacy: false to the top level of defineNuxtConfig({ nitroLegacy: false }).'
+      })
     }
   }
 
@@ -69,8 +73,9 @@ export function detectConfigHazards(
         fix: 'Add "nitro" (and any packages imported directly in server/) to dependencies in package.json.'
       })
     }
-    if (/\brouteRules\b/.test(nuxtConfig)) {
-      const quotedKeys = nuxtConfig.matchAll(/['"`]([^'"`\n]+)['"`]\s*:/g)
+    const routeRulesBlock = extractObjectBlock(nuxtConfig, /\brouteRules\s*:\s*\{/)
+    if (routeRulesBlock) {
+      const quotedKeys = routeRulesBlock.matchAll(/['"`]([^'"`\n]+)['"`]\s*:/g)
       let hasMultiWildcard = false
       for (const [, key] of quotedKeys) {
         if (key && key.includes('/*/') && key.slice(key.indexOf('/*/') + 3).includes('*')) {
@@ -127,9 +132,12 @@ const inputSchema = z.object({
 
 const getResult = defineCachedFunction(async (event: H3Event, { dependencies, nuxtConfig, target = '4.x' }: z.output<typeof inputSchema>) => {
   const [registry, healthMap] = await Promise.all([
-    Promise.resolve(fetchModules(event)).catch(() => undefined).then(list => list ?? []),
+    fetchModules(event),
     Promise.resolve($fetch<Record<string, ModuleHealth>>('/api/v1/modules/health')).catch(() => ({} as Record<string, ModuleHealth>))
   ])
+  if (!registry) {
+    throw createError({ statusCode: 503, message: 'Module registry unavailable' })
+  }
 
   const byNpm = new Map(registry.map(m => [m.npm.toLowerCase(), m]))
   const targetMajor = target === '5.x' ? '^5.0.0' : '^4.0.0'

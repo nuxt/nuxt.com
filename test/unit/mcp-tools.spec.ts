@@ -434,6 +434,57 @@ describe('audit-nuxt-project', () => {
     ]))
     expect(res.recommendedMcps).toEqual([{ npm: '@nuxt/ui', mcp: 'https://ui.nuxt.com/mcp' }])
   })
+
+  it('scopes experimental and routeRules checks to their own object blocks', async () => {
+    fetchModulesMock.mockResolvedValue([])
+    fetchMock.mockResolvedValue({})
+
+    const res = await auditProject.handler({
+      dependencies: { nuxt: '^4.7.1', nitro: '^3.0.0' },
+      nuxtConfig: `export default defineNuxtConfig({
+        compatibilityDate: '2026-01-14',
+        experimental: {},
+        nitroLegacy: false,
+        routeRules: {},
+        appConfig: { examplePaths: { '/api/*/items/**': true } }
+      })`,
+      target: 'nitro-v3'
+    }) as { configHazards?: Array<{ code: string }> }
+
+    expect(res.configHazards).toBeUndefined()
+  })
+})
+
+describe('CodeRabbit edge-case regressions', () => {
+  it('rejects malformed get-changelog version bounds with 400', async () => {
+    await expect(getChangelog.handler({ repo: 'nuxt/nuxt', from: '4.5', limit: 5 })).rejects.toMatchObject({ statusCode: 400 })
+    await expect(getChangelog.handler({ repo: 'nuxt/nuxt', to: 'not-semver', limit: 5 })).rejects.toMatchObject({ statusCode: 400 })
+  })
+
+  it('leaves list-documentation-pages unfiltered on whitespace-only search', async () => {
+    listInstancePagesMock.mockImplementation(async (key: string) =>
+      key === 'docs:4.x' ? [{ title: 'Intro', path: '/docs/4.x/intro', description: 'Welcome' }] : []
+    )
+
+    const res = await listDocPages.handler({ version: '4.x', search: '   ' }) as Array<{ path: string }>
+    expect(res.map(p => p.path)).toEqual(['/docs/4.x/intro'])
+  })
+
+  it('extracts leading h3 without duplicating preamble and prefers exact h3 over substring h2', async () => {
+    const { extractFlexibleSections } = await import('../../server/utils/mcp-sections')
+
+    const leadingH3 = '# Blog\n\n### First\n\nBody one.\n\n### Second\n\nBody two.'
+    const res1 = extractFlexibleSections(leadingH3, ['First'])
+    expect(res1.matched).toBe(true)
+    expect(res1.markdown.match(/### First/g)).toHaveLength(1)
+    expect(res1.markdown).not.toContain('Body two')
+
+    const nestedH3 = '# Guide\n\n## asyncData vs Fetch\n\nIntro.\n\n### asyncData\n\nOnly asyncData.\n\n### New Fetch\n\nOther.'
+    const res2 = extractFlexibleSections(nestedH3, ['asyncData'])
+    expect(res2.matched).toBe(true)
+    expect(res2.markdown).toContain('Only asyncData.')
+    expect(res2.markdown).not.toContain('Other.')
+  })
 })
 
 describe('.well-known fallback routes', () => {

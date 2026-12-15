@@ -7,7 +7,7 @@ import { blogAuthors } from '#shared/utils/blog'
 
 const inputSchema = z.object({
   search: z.string().optional().describe('Keywords to filter title, description, or tags'),
-  category: z.string().optional().describe('Category filter (e.g. "Release", "Article")'),
+  category: z.string().optional().describe('Category filter (e.g. "Release", "Engineering")'),
   limit: z.number().int().min(1).max(100).optional().default(20).describe('Max posts to return, newest first (default: 20)')
 })
 

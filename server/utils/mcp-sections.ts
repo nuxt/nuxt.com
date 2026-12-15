@@ -66,7 +66,7 @@ export function extractFlexibleSections(
   for (let i = start; i < lines.length; i++) {
     const line = lines[i]!
     fence = trackFence(fence, line)
-    if (!fence && line.startsWith('## ')) break
+    if (!fence && (line.startsWith('## ') || line.startsWith('### '))) break
     header.push(line)
     if (!fence && line.startsWith('>')) {
       header.push('')
@@ -92,8 +92,14 @@ export function extractFlexibleSections(
     }
   }
 
-  const matchesWanted = (normalized: string) =>
-    wanted.some(w => normalized === w || normalized.includes(w) || w.includes(normalized))
+  const matchedIndices = new Set<number>()
+  for (const w of wanted) {
+    const exact = blocks.map((b, i) => b.normalized === w ? i : -1).filter(i => i >= 0)
+    const indices = exact.length
+      ? exact
+      : blocks.map((b, i) => (b.normalized.includes(w) || w.includes(b.normalized)) ? i : -1).filter(i => i >= 0)
+    for (const idx of indices) matchedIndices.add(idx)
+  }
 
   const selected: string[] = []
   const coveredUntil = { line: -1 }
@@ -102,7 +108,7 @@ export function extractFlexibleSections(
   for (let i = 0; i < blocks.length; i++) {
     const block = blocks[i]!
     if (block.startLine < coveredUntil.line) continue
-    if (!matchesWanted(block.normalized)) continue
+    if (!matchedIndices.has(i)) continue
 
     let endLine = lines.length
     for (let j = i + 1; j < blocks.length; j++) {

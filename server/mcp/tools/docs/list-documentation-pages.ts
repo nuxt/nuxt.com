@@ -39,32 +39,34 @@ const getResult = defineCachedFunction(async (event: H3Event, { version, search,
     const terms = rawTerms.filter(t => t.length > 1 && !STOP_WORDS.has(t))
     const active = terms.length ? terms : rawTerms
 
-    const scored = allDocs
-      .map((doc) => {
-        const title = (doc.title ?? '').toLowerCase()
-        const path = (doc.path ?? '').toLowerCase()
-        const description = (doc.description ?? '').toLowerCase()
-        let hits = 0
-        let score = 0
-        for (const t of active) {
-          const inTitle = title.includes(t)
-          const inPath = path.includes(t)
-          const inDesc = description.includes(t)
-          if (inTitle || inPath || inDesc) {
-            hits++
-            if (inTitle) score += 4
-            if (inPath) score += 3
-            if (inDesc) score += 1
+    if (active.length) {
+      const scored = allDocs
+        .map((doc) => {
+          const title = (doc.title ?? '').toLowerCase()
+          const path = (doc.path ?? '').toLowerCase()
+          const description = (doc.description ?? '').toLowerCase()
+          let hits = 0
+          let score = 0
+          for (const t of active) {
+            const inTitle = title.includes(t)
+            const inPath = path.includes(t)
+            const inDesc = description.includes(t)
+            if (inTitle || inPath || inDesc) {
+              hits++
+              if (inTitle) score += 4
+              if (inPath) score += 3
+              if (inDesc) score += 1
+            }
           }
-        }
-        return { doc, hits, score }
-      })
-      .filter(entry => entry.hits > 0)
+          return { doc, hits, score }
+        })
+        .filter(entry => entry.hits > 0)
 
-    const exact = scored.filter(entry => entry.hits === active.length)
-    // Fall back to best partial matches instead of returning [] on multi-word queries
-    const ranked = (exact.length ? exact : scored).sort((a, b) => b.hits - a.hits || b.score - a.score)
-    allDocs = ranked.map(entry => entry.doc)
+      const exact = scored.filter(entry => entry.hits === active.length)
+      // Fall back to best partial matches instead of returning [] on multi-word queries
+      const ranked = (exact.length ? exact : scored).sort((a, b) => b.hits - a.hits || b.score - a.score)
+      allDocs = ranked.map(entry => entry.doc)
+    }
   }
 
   const cap = limit ?? (search ? 50 : 200)

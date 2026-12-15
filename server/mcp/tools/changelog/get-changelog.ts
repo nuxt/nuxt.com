@@ -75,7 +75,13 @@ const getResult = defineCachedFunction(async (_event: H3Event, { repo, from, to,
     : releases
 
   const fromVer = from ? parseSemver(from) : undefined
+  if (from && !fromVer) {
+    throw createError({ statusCode: 400, message: `Invalid "from" version "${from}": expected semver like "4.5.2"` })
+  }
   const toVer = to ? parseSemver(to) : undefined
+  if (to && !toVer) {
+    throw createError({ statusCode: 400, message: `Invalid "to" version "${to}": expected semver like "4.7.1"` })
+  }
   if (fromVer || toVer) {
     filtered = filtered.filter((r) => {
       const tagVer = parseSemver(r.tag)

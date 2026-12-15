@@ -88,20 +88,30 @@ const getResult = defineCachedFunction(async (event: H3Event, { query, version =
     }
   }
 
+  let hint: string | undefined
+  if (!exactDoc && !relatedErrorDocs.length) {
+    if (!includeIssues) {
+      hint = 'No matching Nostics error doc found. Try shorter keywords, pass includeIssues: true, or call search-documentation.'
+    } else if (githubIssues?.error) {
+      hint = 'No matching Nostics error doc found, and live GitHub issue search failed (see githubIssues.error). Try search-documentation or retry later.'
+    } else if (!githubIssues?.issues?.length) {
+      hint = 'No matching Nostics error doc or GitHub issue found. Try shorter keywords or call search-documentation.'
+    }
+  }
+
   return {
     query,
     version,
     ...(exactDoc ? { errorDoc: exactDoc } : {}),
     ...(relatedErrorDocs.length ? { relatedErrorDocs } : {}),
     ...(githubIssues ? { githubIssues } : {}),
-    ...(!exactDoc && !relatedErrorDocs.length && !githubIssues?.issues?.length
-      ? { hint: 'No matching Nostics error doc or GitHub issue found. Try shorter keywords or call search-documentation.' }
-      : {})
+    ...(hint ? { hint } : {})
   }
 }, {
   name: 'mcp-diagnose-nuxt-error',
   maxAge: 600,
   swr: false,
+  validate: entry => !entry.value?.githubIssues?.error,
   getKey: (event, args) => hash([getRequestURL(event).origin, args])
 })
 

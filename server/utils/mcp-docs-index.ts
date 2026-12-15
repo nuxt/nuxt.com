@@ -27,10 +27,8 @@ async function loadInstanceDocs(
   key: ContentInstanceKey,
   opts?: { dir?: string }
 ): Promise<Array<{ page: DocPage, body: string | null }>> {
-  const content = await getInstanceAtHead(key).catch(() => null)
-  if (!content) return []
-
-  const pages = await listInstancePages(key, opts).catch(() => [])
+  const content = await getInstanceAtHead(key)
+  const pages = await listInstancePages(key, opts)
   return await mapConcurrent(pages, RENDER_CONCURRENCY, async (page) => {
     const item = await content.get(page.path).catch(() => null)
     let body: string | null = null
