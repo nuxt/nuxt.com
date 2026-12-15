@@ -4,7 +4,7 @@ import type { H3Event } from 'h3'
 import { z } from 'zod'
 import { matchRouteRules } from 'nuxt/server'
 import { getAgentDocument } from '#agent-discovery'
-import { extractFlexibleSections, suggestClosestPaths } from '../../../utils/mcp-sections'
+import { suggestClosestPaths } from '../../../utils/mcp-sections'
 
 const PATH_ALIASES = new Map<string, string>([
   ['/deploy/aws', '/deploy/aws-amplify'],
@@ -28,18 +28,18 @@ function normalizeDeployPath(raw: string): string {
 
 const inputSchema = z.object({
   path: z.string().max(200).describe('Deploy provider path or slug (e.g. "/deploy/vercel" or "cloudflare")'),
-  sections: z.array(z.string()).max(20).optional().describe('Specific h2/h3 section titles to return.')
+  sections: z.array(z.string()).max(20).optional().describe('Specific h2 section titles to return.')
 })
 
 const getResult = defineCachedFunction(async (event: H3Event, { path, sections }: z.output<typeof inputSchema>) => {
   const resolved = normalizeDeployPath(path)
   const isDeployPath = resolved.startsWith('/deploy/') && !resolved.includes('..')
-  let document = isDeployPath ? await getAgentDocument(event, resolved) : null
+  let document = isDeployPath ? await getAgentDocument(event, resolved, { sections }) : null
 
   if (!document && isDeployPath) {
     const redirect = matchRouteRules(resolved).redirect as { to?: string } | undefined
     if (redirect?.to?.startsWith('/deploy/') && !redirect.to.includes('..')) {
-      document = await getAgentDocument(event, redirect.to)
+      document = await getAgentDocument(event, redirect.to, { sections })
     }
   }
 
@@ -54,14 +54,6 @@ const getResult = defineCachedFunction(async (event: H3Event, { path, sections }
       statusCode: 404,
       message: `Deploy provider not found: ${path}. Use list-deploy-providers to list available providers.${suggestion}`
     })
-  }
-
-  if (sections?.length) {
-    const extracted = extractFlexibleSections(document.markdown, sections)
-    if (extracted.matched) return extracted.markdown
-    if (extracted.available.length) {
-      return `No section matched ${JSON.stringify(sections)} in ${resolved}.\nAvailable sections: ${extracted.available.join(', ')}.`
-    }
   }
 
   return document.markdown

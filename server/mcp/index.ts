@@ -13,7 +13,7 @@ export default defineMcpServer({
 
 - Questions, composables, config options, SSR, Nitro, routing, testing, upgrading: \`search-documentation\` (supports \`version\` 3.x/4.x/5.x and \`scope\`), then \`get-documentation-page\` for a full page or specific \`sections\`.
 - Error codes (\`NUXT_E*\`/\`NUXT_B*\`) or build/runtime regressions: \`diagnose-nuxt-error\` checks Nostics docs and live GitHub issues.
-- Auditing a \`package.json\` + \`nuxt.config.ts\` for Nuxt 4.x / Nitro v3 / Nuxt 5 readiness, module health, or module MCP URLs: \`audit-nuxt-project\`.
+- Auditing a \`package.json\` for Nuxt 4.x/5.x compatibility, module health, deprecated packages, or module MCP URLs: \`audit-nuxt-project\`.
 - Modules: \`list-modules\` (multi-word search + \`compatibility\` filter), \`get-module\` for details and compatibility.
 - Deployment: \`list-deploy-providers\`, \`get-deploy-provider\`.
 - Releases & dependency bumps: \`get-changelog\` (pass \`from\`/\`to\` versions for compact upgrade deltas), release posts via \`list-blog-posts\` and \`get-blog-post\`.

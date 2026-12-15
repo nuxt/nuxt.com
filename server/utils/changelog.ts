@@ -77,41 +77,7 @@ export const fetchRawReleases = defineCachedFunction(async (): Promise<RawReleas
 })
 
 /** GitHub's default page size, so the number of releases fetched per repository. */
-export const GITHUB_PAGE_SIZE = 30
-const EXTENDED_PAGE_SIZE = 100
-const EXTENDED_MAX_PAGES = 2
-
-export const fetchRepoReleases = defineCachedFunction(async (repo: ChangelogRepo): Promise<RawRelease[]> => {
-  const all: RawRelease[] = []
-  for (let page = 1; page <= EXTENDED_MAX_PAGES; page++) {
-    const releases = await $fetch<GitHubRelease[]>(`https://api.github.com/repos/${repo}/releases`, {
-      query: { per_page: EXTENDED_PAGE_SIZE, page },
-      headers: githubHeaders(),
-      retry: 2,
-      retryDelay: 500,
-      retryStatusCodes: [408, 429, 500, 502, 503, 504]
-    })
-    for (const r of releases) {
-      if (!r.draft && r.published_at) {
-        all.push({
-          repo,
-          tag: r.tag_name,
-          title: r.name || r.tag_name,
-          date: r.published_at,
-          url: r.html_url,
-          markdown: r.body || ''
-        })
-      }
-    }
-    if (releases.length < EXTENDED_PAGE_SIZE) break
-  }
-  return all.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
-}, {
-  name: 'raw-repo-releases',
-  swr: true,
-  maxAge: 60 * 60,
-  getKey: (repo: ChangelogRepo) => repo.replace('/', '_')
-})
+const GITHUB_PAGE_SIZE = 30
 
 function plainText(text: string) {
   return text
