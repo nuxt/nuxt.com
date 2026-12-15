@@ -54,26 +54,7 @@ const getResult = defineCachedFunction(async (event: H3Event, { period = 'all', 
 })
 
 export default defineMcpTool({
-  description: `Lists the Nuxters (contributors to the Nuxt ecosystem) ranked by score for a period, or searches them by username.
-
-WHEN TO USE: Use this tool to rank, compare or find contributors. Common scenarios:
-- "Who are the top Nuxt contributors?" - period: "all"
-- "Who contributed the most in 2024?" - period: "2024"
-- "Who is most active right now?" - period: "30d"
-- "How many people contributed to Nuxt last year?" - period: "12m" (see totals)
-- "Who are the top Nuxters in France?" - country: "FR"
-- "Is there a Nuxter called dan…?" - search: "dan"
-- The current page is /nuxters - use its ?period= and ?country= if present
-
-WHEN NOT TO USE: For the full stats of one known username, use get-nuxter.
-
-PARAMETERS:
-- period: "all" (default), "30d", "12m" or a year from 2016 ("2024")
-- country: ISO 3166-1 alpha-2 code ("FR", "US"), from the location on GitHub profiles; ranks stay global
-- search: part of a GitHub username; names starting with it come first, then by rank
-- limit: 1 to 50 (default 10); offset: for the next pages (not with search)
-
-OUTPUT: Ranked entries (username, rank, score, profile URL), the contributor and contribution totals of the period (and country), and the periods with data. The score weighs merged PRs the most; contributions in ${NUXTERS_CORE_REPOS.join(', ')} count ${NUXTERS_CORE_MULTIPLIER} times. Data is updated every day.`,
+  description: `Lists Nuxters (Nuxt ecosystem contributors) ranked by score for a period ("all", "30d", "12m", or a year), optionally filtered by ISO country code or username search. Core repos (${NUXTERS_CORE_REPOS.join(', ')}) count ${NUXTERS_CORE_MULTIPLIER}x. Use get-nuxter for one username's full stats.`,
   inputSchema: inputSchema.meta({ examples: [
     { period: 'all' },
     { period: '2024', limit: 20 },

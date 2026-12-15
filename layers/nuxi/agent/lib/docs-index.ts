@@ -40,7 +40,7 @@ interface DocSection {
   length: number
 }
 
-interface DocsIndex {
+export interface DocsIndex {
   pages: DocPage[]
   sections: DocSection[]
   documentFrequency: Map<string, number>
@@ -199,6 +199,9 @@ export function buildIndex(pages: DocPage[], bodies: (string | null)[]): DocsInd
     const titleTerms = tokenize(page.title)
 
     for (const part of parts) {
+      // Skip heading-only stubs (e.g. `## Parameters` immediately followed by `### ...`)
+      // so empty parent headings never win BM25 slots on heading weight alone.
+      if (part.headings.length && !part.text.replace(/^#{2,3} .*(?:\n|$)/, '').trim()) continue
       const terms = new Map<string, number>()
       const add = (list: string[], weight: number) => {
         for (const term of list) terms.set(term, (terms.get(term) ?? 0) + weight)
