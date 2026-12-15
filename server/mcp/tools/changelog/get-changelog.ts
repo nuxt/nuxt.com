@@ -7,6 +7,19 @@ import { CHANGELOG_REPOS } from '../../../utils/changelog'
 
 const MAX_TOTAL_CHARS = 16_000
 
+function isGitHubBadgeLine(trimmed: string): boolean {
+  if (!/^\[?!\[/.test(trimmed)) return false
+  for (const match of trimmed.matchAll(/\]\((https?:\/\/[^)\s]+)\)/g)) {
+    try {
+      const host = new URL(match[1]!).hostname
+      if (host === 'github.com' || host.endsWith('.githubusercontent.com')) return true
+    } catch {
+      // ignore malformed URLs
+    }
+  }
+  return false
+}
+
 function parseSemver(raw: string): string | undefined {
   const match = raw.trim().replace(/^v/i, '').match(/^(\d+\.\d+\.\d+(?:-[\w.-]+)?)/)
   return match ? match[1] : undefined
@@ -32,7 +45,7 @@ function summarizeReleaseMarkdown(markdown: string, maxChars: number): string {
     }
     if (inPrSection) continue
     // Drop standalone contributor badges or raw compare links
-    if (/^\[?!\[/.test(trimmed) && trimmed.includes('github.com')) continue
+    if (isGitHubBadgeLine(trimmed)) continue
 
     const nextLen = chars + line.length + 1
     if (nextLen > maxChars) {

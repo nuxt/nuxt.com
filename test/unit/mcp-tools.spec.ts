@@ -331,6 +331,10 @@ describe('list-modules and get-module', () => {
       statusCode: 404,
       message: expect.stringContaining('ui (@nuxt/ui)')
     })
+
+    fetchMock.mockClear()
+    await expect(getModule.handler({ slug: '..' })).rejects.toMatchObject({ statusCode: 404 })
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 })
 

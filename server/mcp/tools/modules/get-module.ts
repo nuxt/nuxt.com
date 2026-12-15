@@ -70,9 +70,13 @@ const getResult = defineCachedFunction(async (event: H3Event, { slug, includeRea
   ?? (superseded ? modules.find(module => module.name.toLowerCase() === superseded.replacement) : undefined)
   ?? modules.find(module => looseKey(module.name) === looseKey(normalized))
 
-  const name = matched?.name ?? slug
+  const name = matched?.name ?? slug.trim()
+  const isSafeSlug = /^[a-z0-9][\w-]*(?:\.[\w-]+)*$/i.test(name)
   let module: Module
   try {
+    if (!isSafeSlug) {
+      throw createError({ statusCode: 404, message: `Module not found: "${slug}".` })
+    }
     module = await $fetch<Module>(`/api/v1/modules/${encodeURIComponent(name)}`)
   } catch (error: unknown) {
     const err = error as Error & { statusMessage?: string, statusCode?: number }

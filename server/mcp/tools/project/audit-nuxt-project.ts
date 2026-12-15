@@ -38,13 +38,26 @@ export function detectConfigHazards(
     })
   }
 
-  if (/\bexperimental\s*:\s*\{[\s\S]*?\bnitroLegacy\s*:/.test(nuxtConfig)) {
-    hazards.push({
-      code: 'NITRO_LEGACY_NESTED',
-      severity: 'error',
-      message: 'nitroLegacy is a top-level Nuxt config option, not under experimental.',
-      fix: 'Move nitroLegacy: false to the top level of defineNuxtConfig({ nitroLegacy: false }).'
-    })
+  if (/\bnitroLegacy\s*:/.test(nuxtConfig)) {
+    const expMatch = /\bexperimental\s*:\s*\{/.exec(nuxtConfig)
+    if (expMatch) {
+      let depth = 1
+      let end = expMatch.index + expMatch[0].length
+      while (end < nuxtConfig.length && depth > 0) {
+        const ch = nuxtConfig.charCodeAt(end)
+        if (ch === 123) depth++
+        else if (ch === 125) depth--
+        end++
+      }
+      if (/\bnitroLegacy\s*:/.test(nuxtConfig.slice(expMatch.index, end))) {
+        hazards.push({
+          code: 'NITRO_LEGACY_NESTED',
+          severity: 'error',
+          message: 'nitroLegacy is a top-level Nuxt config option, not under experimental.',
+          fix: 'Move nitroLegacy: false to the top level of defineNuxtConfig({ nitroLegacy: false }).'
+        })
+      }
+    }
   }
 
   if (nitroV3) {
