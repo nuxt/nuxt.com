@@ -6,7 +6,7 @@ definePageMeta({
   heroBackground: '-z-10'
 })
 
-const [{ data: page }, { data: officialModules }, { data: showcase }, { data: sponsorGroups }] = await Promise.all([
+const [{ data: page }, { data: officialModules }, { data: showcase }, { data: sponsorGroups }, { data: ossPartners }] = await Promise.all([
   useAsyncData('index', () => useContent('site').get('/')),
   useFetch('/api/v1/modules', {
     key: 'official-modules',
@@ -40,6 +40,10 @@ const [{ data: page }, { data: officialModules }, { data: showcase }, { data: sp
           }))
         }))
     }
+  }),
+  useAsyncData('oss-partners-home', async () => {
+    const doc = await useContent('site').get('/sponsors')
+    return (doc?.data.partners as OssPartnersSection | undefined) ?? null
   })
 ])
 
@@ -614,12 +618,35 @@ useNuxtBirthday()
         container: 'py-12 sm:py-16 lg:py-20'
       }"
     >
-      <div class="border border-default rounded-lg divide-y divide-default overflow-hidden">
-        <div v-for="({ tier, sponsors }) of sponsorGroups" :key="tier" class="relative">
-          <UBadge color="neutral" variant="subtle" class="absolute top-3 left-3 z-10 capitalize pointer-events-none">
-            {{ tier }}
-          </UBadge>
-          <SponsorsGrid :sponsors="sponsors" :featured="tier === 'diamond'" :columns="tier === 'diamond' ? 2 : 3" />
+      <div class="space-y-6">
+        <div class="border border-default rounded-lg divide-y divide-default overflow-hidden">
+          <div v-for="({ tier, sponsors }) of sponsorGroups" :key="tier" class="relative">
+            <UBadge color="neutral" variant="subtle" class="absolute top-3 left-3 z-10 capitalize pointer-events-none">
+              {{ tier }}
+            </UBadge>
+            <SponsorsGrid :sponsors="sponsors" :featured="tier === 'diamond'" :columns="tier === 'diamond' ? 2 : 3" />
+          </div>
+        </div>
+
+        <div v-if="ossPartners?.items?.length" class="border border-default rounded-lg overflow-hidden">
+          <div class="flex items-center justify-between gap-4 px-4 py-2.5 border-b border-default bg-muted/30">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <UBadge color="neutral" variant="subtle" class="shrink-0">
+                {{ ossPartners.title }}
+              </UBadge>
+              <p v-if="ossPartners.description" class="text-xs text-muted truncate hidden sm:block">
+                {{ ossPartners.description }}
+              </p>
+            </div>
+            <NuxtLink
+              to="/sponsors#oss-partners"
+              class="group inline-flex items-center gap-1 shrink-0 rounded-sm text-xs font-medium text-muted hover:text-highlighted focus-visible:text-highlighted transition-colors outline-primary/25 focus-visible:outline-3"
+            >
+              Learn more
+              <UIcon name="i-lucide-arrow-right" class="size-3.5 transition-transform group-hover:translate-x-0.5" />
+            </NuxtLink>
+          </div>
+          <OssPartnersGrid :partners="ossPartners.items" />
         </div>
       </div>
     </LazyUPageSection>
