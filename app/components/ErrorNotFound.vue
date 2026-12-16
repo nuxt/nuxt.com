@@ -32,7 +32,7 @@ onBeforeUnmount(() => {
     <canvas
       ref="canvas"
       aria-hidden="true"
-      class="absolute inset-0 -z-10 size-full touch-none transition-opacity duration-400"
+      class="pointer-events-none absolute inset-0 -z-10 size-full transition-opacity duration-400"
       :class="ready ? 'opacity-100' : 'opacity-0'"
     />
 
