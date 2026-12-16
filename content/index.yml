@@ -448,8 +448,8 @@ foundation:
         label: nitro.build
         to: https://nitro.build
 agents:
-  title: Less code to review
-  description: Ask your coding agent to build a storefront. Nuxt imports your Vue components automatically and infers product types from your API handlers.
+  title: Building with AI?
+  description: Nuxt’s conventions help coding agents navigate your project. To build your own agent, use Nuxt UI for chat and Nuxt MCP Toolkit to turn your API routes into tools.
   cta:
     label: Nuxt for agents
     to: /agents

@@ -9,18 +9,24 @@ const lattice = ['app/', 'pages/', 'server/', 'api/', 'useFetch()', 'nuxt.config
 const scenes = {
   build: {
     a: [
-      '~Your agent writes~',
-      '├─ app/components/^ProductCard.vue^',
-      '├─ app/composables/^useProducts.ts^',
-      '└─ server/api/^products.get.ts^'
+      '^>^ Build a ^chatbot^ for our release notes',
+      '',
+      '~app/components/ReleaseChat.vue~',
+      '<template>',
+      '  <^UChatMessages^ :messages />',
+      '  <^UChatPrompt^ v-model="input" />',
+      '</template>'
     ],
     b: [
-      '~Nuxt provides~',
-      '├─ ^<ProductCard />^    auto-import',
-      '├─ ^useProducts()^      auto-import',
-      '└─ ^GET /api/products^  inferred types'
+      '^>^ Build a chatbot for our ^release notes^',
+      '',
+      '~server/mcp/tools/list-releases.ts~',
+      'export default ^defineMcpTool^({',
+      '  description: \'List recent releases\',',
+      '  handler: () => $fetch(^\'/api/releases\'^)',
+      '})'
     ],
-    lattice: ['<NuxtPage />', 'useProducts()', 'useFetch()', 'defineProps()', 'useState()', '$fetch()', 'ProductCard', 'index.vue']
+    lattice: ['server/mcp/', 'tools/', 'defineMcpTool()', '$fetch()', 'handler', '/mcp', 'releases.get.ts', '/api/releases', 'tools/call', 'inputSchema']
   },
   visit: {
     a: ['~you write~', '├─ app/pages/products.vue', '├─ server/api/products.get.ts', '└─ server/mcp/tools/search-products.ts'],
@@ -49,7 +55,10 @@ const live = ref(false)
       :class="live ? 'opacity-100' : 'opacity-0'"
       @ready="live = true"
     />
-    <UContainer class="relative flex items-start pt-10 pb-52 sm:h-full sm:pt-14 sm:pb-0 lg:items-center lg:pt-0">
+    <UContainer
+      class="relative flex items-start pt-10 sm:h-full sm:pt-14 sm:pb-0 lg:items-center lg:pt-0"
+      :class="scene === 'build' ? 'pb-68' : 'pb-52'"
+    >
       <div data-calm class="max-w-[420px]">
         <h2 id="interlude-title" class="font-heading text-[32px]/[1.1] font-medium tracking-[-0.02em] text-balance text-highlighted sm:text-[40px]/[1.1]">
           {{ title }}
@@ -85,6 +94,10 @@ const live = ref(false)
 @media (min-width: 640px) {
   .interlude { height: 560px; }
   .example { top: 66%; bottom: auto; }
+}
+
+@media (640px <= width < 1024px) {
+  .build .example { left: 24px; top: 60%; }
 }
 
 @media (min-width: 1024px) {
