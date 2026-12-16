@@ -39,7 +39,7 @@ provide('searchShas', searchShas)
     <div :class="[(route.path.startsWith('/docs/') || route.path.startsWith('/deploy')) && 'root']">
       <Header />
 
-      <ErrorNotFound v-if="error.statusCode === 404" />
+      <LazyErrorNotFound v-if="error.statusCode === 404" />
       <UError v-else :error="error" />
 
       <AppFooter />
