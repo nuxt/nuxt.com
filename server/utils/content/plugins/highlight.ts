@@ -1,4 +1,4 @@
-import rangi from 'comark/plugins/rangi'
+import rangi from '@comark/plugin-rangi'
 import { CODE_THEME } from '../../../../shared/utils/code-theme'
 
 /**
