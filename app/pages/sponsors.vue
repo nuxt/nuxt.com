@@ -13,6 +13,7 @@ if (!page.value) {
 }
 
 const pageData = computed(() => page.value!.data)
+const partners = computed(() => pageData.value.partners as OssPartnersSection | undefined)
 
 const { data: pastSponsors } = useFetch<PastSponsor[]>('/api/sponsors/past', { key: 'sponsors-past', lazy: true })
 
@@ -76,6 +77,25 @@ defineOgImage('Docs.takumi', {
                 />
               </NuxtLink>
             </div>
+          </div>
+        </div>
+
+        <div v-if="partners?.items?.length" id="oss-partners" class="relative grid lg:grid-cols-5 gap-8 py-16 scroll-mt-(--ui-header-height)">
+          <div class="lg:self-start lg:sticky lg:top-0 lg:pt-16 lg:-mt-16">
+            <h2 class="font-bold text-2xl text-highlighted">
+              {{ partners.title }}
+            </h2>
+          </div>
+
+          <div class="lg:col-span-4">
+            <p v-if="partners.description" class="text-muted mb-8">
+              {{ partners.description }}
+            </p>
+            <OssPartnersGrid
+              :partners="partners.items"
+              show-description
+              class="border border-default rounded-lg overflow-hidden"
+            />
           </div>
         </div>
 

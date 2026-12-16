@@ -12,3 +12,19 @@ links:
     color: 'neutral'
     size: 'md'
     target: '_blank'
+partners:
+  title: OSS Partners
+  description: Companies supporting Nuxt with open-source tooling and infrastructure.
+  items:
+    - name: CodSpeed
+      description: Continuous performance benchmarking for pull requests.
+      url: 'https://codspeed.io/?utm_source=oss-sponsorship&utm_medium=nuxt'
+      logo:
+        light: /assets/partners/codspeed-light.svg
+        dark: /assets/partners/codspeed-dark.svg
+    - name: CodeRabbit
+      description: AI-powered code reviews for pull requests.
+      url: 'https://www.coderabbit.ai'
+      logo:
+        light: /assets/partners/coderabbit-light.svg
+        dark: /assets/partners/coderabbit-dark.svg
