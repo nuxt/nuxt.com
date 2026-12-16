@@ -528,6 +528,21 @@ useNuxtBirthday()
       />
     </LazyUPageSection>
 
+    <LazyLandingAgentsInterlude
+      id="agents"
+      scene="build"
+      :hydrate-on-visible="{ rootMargin: '400px 0px' }"
+      :title="pageData.agents.title"
+      :description="pageData.agents.description"
+      class="scroll-mt-20"
+    >
+      <UButton
+        v-bind="pickLink(pageData.agents.cta)"
+        class="group mt-6 min-h-11 bg-primary-400 text-neutral-950 hover:bg-primary-400 active:bg-primary-500"
+        :ui="{ trailingIcon: 'motion-safe:transition-transform motion-safe:group-hover:translate-x-0.5' }"
+      />
+    </LazyLandingAgentsInterlude>
+
     <LazyUPageSection
       hydrate-on-visible
       :title="pageData.contributors.title"

@@ -51,6 +51,7 @@ npm run dev
 - Modules: <${rawUrl(event, '/modules')}>
 - Templates: <${domain}/templates>
 - Showcase: <${domain}/showcase>
+- Nuxt for agents: <${domain}/raw/agents.md>
 - Deploy: <${domain}/deploy>
 - Blog: <${domain}/blog/rss.xml>
 - Changelog: <${domain}/changelog/rss.xml>

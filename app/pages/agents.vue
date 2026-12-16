@@ -104,7 +104,12 @@ function revealBenchmark(event: Event) {
     </UContainer>
 
     <div class="mt-12 sm:mt-20 lg:mt-28">
-      <LazyLandingAgentsInterlude :hydrate-on-visible="{ rootMargin: '1000px 0px' }" />
+      <LazyLandingAgentsInterlude
+        scene="visit"
+        :hydrate-on-visible="{ rootMargin: '1000px 0px' }"
+        title="What happens when an agent visits your app?"
+        description="Your coding agent had the whole repo. A visitor’s agent starts with a URL. You can give it a page to read and a set of actions it can take."
+      />
     </div>
 
     <UContainer>
@@ -182,12 +187,6 @@ code {
   --seam-img-2: #e4e4e7;
   --seam-shape: #ffffff;
   --seam-dot: rgb(161 161 170 / 0.35);
-  --f-noise: #9aa2ae;
-  --f-dot: #d3d8de;
-  --f-dim: #6b7280;
-  --f-ink: #111418;
-  --f-pri: #00a862;
-  --f-noise-k: 0.38;
   --hair: color-mix(in oklab, var(--ui-border) 70%, transparent);
   overflow-x: clip;
 }
@@ -209,12 +208,6 @@ code {
   --seam-img-2: #27272a;
   --seam-shape: #3f3f46;
   --seam-dot: rgb(82 82 91 / 0.5);
-  --f-noise: #6b7380;
-  --f-dot: #2b3038;
-  --f-dim: #7a838f;
-  --f-ink: #e8ebef;
-  --f-pri: #00dc82;
-  --f-noise-k: 0.25;
   --hair: color-mix(in oklab, var(--ui-border) 75%, transparent);
 }
 </style>

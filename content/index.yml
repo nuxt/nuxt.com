@@ -447,6 +447,14 @@ foundation:
       link:
         label: nitro.build
         to: https://nitro.build
+agents:
+  title: Less code to review
+  description: Ask your coding agent to build a storefront. Nuxt imports your Vue components automatically and infers product types from your API handlers.
+  cta:
+    label: Nuxt for agents
+    to: /agents
+    trailingIcon: i-lucide-arrow-right
+    size: lg
 modules:
   title: Extend Nuxt with plug & play modules
   description: Nuxt has a rich module ecosystem, with both official and community-driven modules. This accelerates development by providing ready-to-use solutions for common needs.

@@ -580,3 +580,23 @@ onMounted(async () => {
 <template>
   <canvas ref="canvas" aria-hidden="true" />
 </template>
+
+<style>
+.agents-field {
+  --f-noise: #9aa2ae;
+  --f-dot: #d3d8de;
+  --f-dim: #6b7280;
+  --f-ink: #111418;
+  --f-pri: #00a862;
+  --f-noise-k: 0.38;
+}
+
+.dark .agents-field {
+  --f-noise: #6b7380;
+  --f-dot: #2b3038;
+  --f-dim: #7a838f;
+  --f-ink: #e8ebef;
+  --f-pri: #00dc82;
+  --f-noise-k: 0.25;
+}
+</style>

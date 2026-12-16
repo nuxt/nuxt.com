@@ -55,7 +55,7 @@ const matches = computed(() => scene.value.context.map(row => row.match))
 </script>
 
 <template>
-  <section class="hero relative isolate overflow-hidden bg-default" :class="{ 'poster-b': !live && active === 1 }">
+  <section class="hero agents-field relative isolate overflow-hidden bg-default" :class="{ 'poster-b': !live && active === 1 }">
     <svg v-if="!live" aria-hidden="true" class="poster absolute inset-0 size-full font-mono text-xs">
       <pattern id="agent-glyphs" width="432" height="144" patternUnits="userSpaceOnUse" fill="var(--f-dot)">
         <text x="0" y="12">· : / . + · · : · . : · ./ : · } . : - · . · : ... = · . ·</text>
