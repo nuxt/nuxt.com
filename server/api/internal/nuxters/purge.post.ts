@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { isNuxtersPeriod } from '#shared/utils/nuxters'
-import { defineHandler, getRequestHost, getRequestProtocol, readValidatedBody, useRuntimeConfig } from 'nuxt/server'
+import { defineHandler, getRequestHost, getRequestProtocol, readValidatedBody } from 'nuxt/server'
 
 /**
  * Called by `syncNuxtersWorkflow` after an import: regenerate the ISR entries of the leaderboards it changed.
@@ -20,8 +20,7 @@ export default defineHandler(async (event) => {
 
   // `/nuxters` without a query shows the default period.
   const pages = ['/nuxters', ...periods.map(period => `/nuxters?period=${period}`)]
-  const buildId = useRuntimeConfig().app.buildId
-  const paths = [...pages, payloadUrlForPage('/nuxters', buildId)]
+  const paths = [...pages, ...pages.map(payloadUrlForPage)]
   const baseURL = `${getRequestProtocol(event, { xForwardedProto: true })}://${getRequestHost(event, { xForwardedHost: true })}`
   const headers: Record<string, string> = { 'x-prerender-revalidate': bypassToken }
   if (process.env.VERCEL_AUTOMATION_BYPASS_SECRET) {

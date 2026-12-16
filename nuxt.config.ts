@@ -36,6 +36,7 @@ export default defineNuxtConfig({
   modules: [
     // TODO: Revisit this explicit registration and dependency once Nuxt UI ships @nuxt/fonts >=1.0, required for OG font extraction.
     '@nuxt/fonts',
+    '@nuxt/content',
     '@nuxt/ui',
     '@nuxt/test-utils',
     '@comark/vue',
@@ -56,7 +57,6 @@ export default defineNuxtConfig({
     '@vercel/analytics',
     '@vercel/speed-insights',
     'evlog/nuxt',
-    'nuxt-workers',
     'workflow/nuxt',
     ...(nuxiEnabled ? ['eve/nuxt'] : [])
   ],
@@ -128,6 +128,8 @@ export default defineNuxtConfig({
   colorMode: {
     preference: 'dark'
   },
+
+  content: { compatibilityVersion: 4 },
   ui: {
     theme: {
       colors: ['primary', 'secondary', 'info', 'success', 'warning', 'error', 'important']
@@ -284,8 +286,6 @@ export default defineNuxtConfig({
     // `sha` fetches a page past the cache once the editor sees a save served.
     '/api/l10n/*/get/**': { isr: { expiration: CONTENT_ISR, allowQuery: ['sha'] } },
     '/api/l10n/indexable': { isr: CONTENT_ISR },
-    '/api/content/blob/**': { isr: true },
-    '/api/content/pull/*/*/blob/**': { isr: true },
     '/pull/**': { isr: CONTENT_ISR, robots: 'noindex, nofollow' },
     // Redirects
     '/docs': { redirect: '/docs/getting-started/introduction', prerender: false },
@@ -618,8 +618,6 @@ export default defineNuxtConfig({
         // prefetchOn: { interaction: true }
       }
     },
-    // `nuxt-workers` breaks under the Vite environment API.
-    viteEnvironmentApi: false,
     // Builds the server route matcher once instead of on every request. Nothing here calls `router.addRoute()`.
     staticRoutes: true,
     // `staticRoutes` turns this on, but it 404s paths no page matches before the app runs: localised docs
@@ -680,8 +678,7 @@ export default defineNuxtConfig({
         'comark-content/client',
         'comark/plugins/security'
       ],
-      // Pre-bundling `@sqlite.org/sqlite-wasm` breaks the wasm asset it resolves against its own module URL.
-      exclude: ['shaders', '@sqlite.org/sqlite-wasm']
+      exclude: ['shaders']
     }
   },
   typescript: {
@@ -695,20 +692,6 @@ export default defineNuxtConfig({
       for (const component of components) {
         if (component.global && (component.filePath.includes('@nuxt/ui') || component.filePath.includes('@nuxt+ui'))) {
           component.global = false
-        }
-      }
-    },
-    'build:manifest': (manifest) => {
-      // `nuxt-workers` starts workers with `new Worker(new URL(…))`, which Vite lists as a script asset of
-      // the chunk that does it. The renderer then preloads it on every page: the 270 KB search worker,
-      // only needed once the palette opens, at a priority Lighthouse counts as render-blocking.
-      for (const chunk of Object.values(manifest)) {
-        for (const asset of chunk.assets ?? []) {
-          const resource = manifest[asset]
-          if (resource?.resourceType === 'script') {
-            resource.preload = false
-            resource.prefetch = false
-          }
         }
       }
     },

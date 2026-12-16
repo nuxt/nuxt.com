@@ -1,5 +1,7 @@
 shamefullyHoist: true
 strictPeerDependencies: false
+# Nuxt Content v4 is a pkg.pr.new tarball until it ships on npm.
+blockExoticSubdeps: false
 
 overrides:
   # TODO: drop once @diglot/comark accepts comark 0.10 (it requires `^0.8.1`).
@@ -33,7 +35,7 @@ minimumReleaseAgeExclude:
   - nuxt-nightly
   - vue
   - '@vue/*'
-  - nuxt-agent-discovery@0.8.1
+  - nuxt-agent-discovery@0.9.0
   - '@diglot/*'
   - '@github-tools/*'
   - '@comark/vue@0.9.0 || 0.9.1'
@@ -53,6 +55,8 @@ permissions:
     skills: false
 
 patchedDependencies:
+  # v4's type generator needs the field registry for markdownField() in the site schema.
+  '@nuxt/content@4.0.0': patches/@nuxt__content@4.0.0.patch
   # Redraw once the map texture loads, and free it on destroy: https://github.com/shuding/cobe/pull/125
   cobe@2.0.1: patches/cobe@2.0.1.patch
 

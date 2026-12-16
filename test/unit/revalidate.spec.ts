@@ -1,139 +1,114 @@
-import { describe, expect, it, vi } from 'vitest'
+import { createHmac } from 'node:crypto'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { invalidateByTag, waitUntil } from '@vercel/functions'
+import handler from '../../server/api/revalidate.post'
+import { content } from '../../server/content'
+import { instanceSource } from '../../server/utils/content/instances'
+import { impactedInstances, payloadUrlForPage } from '../../server/utils/content/webhook'
+import { isTranslationsPush, rebuiltLocales } from '../../server/utils/l10n/webhook'
+import { requestEvent } from '../utils/request-event'
 
-/**
- * `impactedInstances`/`changesForSource` live in `server/utils/content/`, where Nitro auto-imports
- * `instanceSource`. Vitest has no auto-imports, so the module is loaded with that binding stubbed
- * on `globalThis` — the same shape `instances.ts` exports.
- */
-const instanceSource = (key: string) => {
-  if (key === 'site') {
-    return { name: 'site', source: { repo: 'nuxt/nuxt.com', branch: 'main', contentDir: 'content', prefix: '/' } }
-  }
-  if (key === 'examples') {
-    return { name: 'examples', source: { repo: 'nuxt/examples', branch: 'main', contentDir: '.docs/', prefix: '/docs/examples' } }
-  }
-  if (key.startsWith('cli:')) {
-    const version = key.slice('cli:'.length)
-    return {
-      name: 'cli',
-      source: {
-        // 3.x and 4.x both pin the released CLI; 5.x follows `main`.
-        repo: 'nuxt/cli',
-        branch: version === '5.x' ? 'main' : '3.x',
-        contentDir: 'docs',
-        prefix: `/docs/${version}/api/commands`
-      }
-    }
-  }
+vi.mock('@vercel/functions', () => ({ invalidateByTag: vi.fn(), waitUntil: vi.fn() }))
+vi.mock('../../server/content', () => ({ content: { from: vi.fn() } }))
+vi.mock('nuxt/server', async importOriginal => ({
+  ...await importOriginal<typeof import('nuxt/server')>(),
+  useRuntimeConfig: () => ({ webhookSecret: 'test' })
+}))
 
-  const version = key.slice('docs:'.length)
-  return {
-    name: 'docs',
-    source: {
-      repo: 'nuxt/nuxt',
-      branch: version === '5.x' ? 'main' : version,
-      contentDir: 'docs',
-      prefix: `/docs/${version}`
-    }
-  }
+function deliver(repo: string, ref = 'refs/heads/main', event = 'push', secret = 'test') {
+  const body = { repository: { full_name: repo }, ref, commits: [{ modified: ['fr/locale.yml'] }] }
+  const signature = createHmac('sha256', secret).update(JSON.stringify(body)).digest('hex')
+  return handler(requestEvent('/api/revalidate', {
+    method: 'POST', body, headers: { 'x-github-event': event, 'x-hub-signature-256': `sha256=${signature}` }
+  }))
 }
 
-vi.stubGlobal('instanceSource', instanceSource)
+describe('GitHub revalidation webhook', () => {
+  const from = vi.mocked(content.from)
+  const refreshL10nBundles = vi.fn()
+  const warm = vi.fn()
+  const purge = vi.fn().mockResolvedValue(undefined)
 
-const { changesForSource, impactedInstances, payloadUrlForPage } = await import('../../server/utils/content/webhook')
-
-describe('impactedInstances', () => {
-  it('maps each content repo/branch to the instances reading it', () => {
-    expect(impactedInstances('nuxt/nuxt.com', 'main')).toEqual(['site'])
-    expect(impactedInstances('nuxt/examples', 'main')).toEqual(['examples'])
-    expect(impactedInstances('nuxt/nuxt', '2.x')).toEqual(['docs:2.x'])
-    expect(impactedInstances('nuxt/nuxt', '4.x')).toEqual(['docs:4.x'])
-    expect(impactedInstances('nuxt/nuxt', 'main')).toEqual(['docs:5.x'])
+  beforeEach(() => {
+    vi.stubEnv('VERCEL_BYPASS_TOKEN', undefined)
+    vi.stubEnv('NUXT_CLI_BRANCH', undefined)
+    vi.stubGlobal('fetch', warm)
+    vi.stubGlobal('$fetch', purge)
+    vi.stubGlobal('instanceSource', instanceSource)
+    vi.stubGlobal('impactedInstances', impactedInstances)
+    vi.stubGlobal('payloadUrlForPage', payloadUrlForPage)
+    vi.stubGlobal('isTranslationsPush', isTranslationsPush)
+    vi.stubGlobal('rebuiltLocales', rebuiltLocales)
+    vi.stubGlobal('refreshL10nBundles', refreshL10nBundles)
   })
 
-  it('fans a `nuxt/cli` push out to every version pinning that ref', () => {
-    // The regression this guards: 3.x and 4.x share the released CLI, so one push has to purge both.
-    expect(impactedInstances('nuxt/cli', '3.x')).toEqual(['cli:3.x', 'cli:4.x'])
-    expect(impactedInstances('nuxt/cli', 'main')).toEqual(['cli:5.x'])
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+    vi.clearAllMocks()
   })
 
-  it('ignores refs no source reads', () => {
-    expect(impactedInstances('nuxt/nuxt', 'some-feature-branch')).toEqual([])
-    expect(impactedInstances('nuxt/ui', 'main')).toEqual([])
+  it('rejects an invalid signature before refreshing', async () => {
+    await expect(deliver('nuxt/cli', 'refs/heads/main', 'push', 'wrong')).rejects.toMatchObject({ status: 401 })
+    expect(from).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['nuxt/cli', 'refs/heads/main', 'ping'],
+    ['nuxt/cli', 'refs/tags/main', 'push'],
+    ['nuxt/cli', 'refs/heads/untracked', 'push'],
+    ['other/cli', 'refs/heads/main', 'push']
+  ])('ignores %s %s %s', async (repo, ref, event) => {
+    await deliver(repo, ref, event)
+    expect(from).not.toHaveBeenCalled()
+    expect(refreshL10nBundles).not.toHaveBeenCalled()
+  })
+
+  it('refreshes every instance sharing the ref regardless of commit paths, then uses only the returned tags and warm URLs', async () => {
+    vi.stubEnv('VERCEL_AUTOMATION_BYPASS_SECRET', 'preview')
+    const tags = Array.from({ length: 16 }, (_, i) => `tag-${i}`)
+    from.mockImplementation((key: string) => ({
+      refresh: async () => ({
+        from: 'old', to: 'new', changed: ['/ignored'], removed: [],
+        tags: key === 'cli_4_x' ? tags : ['tag-0', 'extra'],
+        urls: { warm: ['/search', `/${key}/_payload.json`] }
+      })
+    }))
+    await deliver('nuxt/cli')
+    expect(from.mock.calls).toEqual([['cli_4_x'], ['cli_5_x']])
+    expect(vi.mocked(invalidateByTag).mock.calls).toEqual([[tags], [['extra']]])
+    expect(waitUntil).toHaveBeenCalledOnce()
+    expect(warm.mock.calls).toEqual(['/search', '/cli_4_x/_payload.json', '/cli_5_x/_payload.json'].map(path => [
+      new URL(path, 'https://nuxt.com'), { headers: { 'x-vercel-protection-bypass': 'preview' } }
+    ]))
+    expect(purge).not.toHaveBeenCalled()
+  })
+
+  it('does not invalidate or warm an unchanged head', async () => {
+    from.mockReturnValue({ refresh: async () => ({ from: 'same', to: 'same', tags: ['tag'], urls: { warm: ['/'] } }) })
+    await deliver('nuxt/cli', 'refs/heads/3.x')
+    expect(from).toHaveBeenCalledWith('cli_3_x')
+    expect(invalidateByTag).not.toHaveBeenCalled()
+    expect(waitUntil).not.toHaveBeenCalled()
+  })
+
+  it('uses the original commit files for translations and purges their ISR entries separately', async () => {
+    vi.stubEnv('VERCEL_BYPASS_TOKEN', 'isr')
+    const path = '/docs/4.x/guide'
+    refreshL10nBundles.mockResolvedValue([{ locale: 'fr', pages: [path], content: [path], indexableChanged: [path] }])
+    await deliver('nuxt/translations')
+    await vi.mocked(waitUntil).mock.calls[0]![0]
+    expect(refreshL10nBundles).toHaveBeenCalledWith(['fr'])
+    expect(from).not.toHaveBeenCalled()
+    expect(invalidateByTag).not.toHaveBeenCalled()
+    expect(purge.mock.calls.map(([url]) => url)).toEqual(expect.arrayContaining([
+      `/fr${path}`, `/api/l10n/fr/get${path}`, '/api/l10n/fr/navigation/4.x', path, `${path}/_payload.json`,
+      '/sitemap.xml', '/api/l10n/indexable', '/translations', '/translations/_payload.json'
+    ]))
+    expect(purge.mock.calls[0]![1].headers['x-prerender-revalidate']).toBe('isr')
   })
 })
 
-describe('changesForSource', () => {
-  it('returns manifest keys, letting comark own file → URL resolution', () => {
-    const changes = changesForSource('docs', 'docs', [
-      { added: ['docs/1.getting-started/01.introduction.md'], modified: ['docs/4.api/1.components/1.client-only.md'] }
-    ])
-
-    expect(changes.upserted).toEqual([
-      'docs/1.getting-started/01.introduction.md',
-      'docs/4.api/1.components/1.client-only.md'
-    ])
-    expect(changes.removed).toEqual([])
-    expect(changes.navTouched).toBe(false)
-  })
-
-  it('keys a cli push under the `cli` source, not the repo directory', () => {
-    // Both sources read a directory called `docs`; only the source name disambiguates them.
-    expect(changesForSource('cli', 'docs', [{ modified: ['docs/dev.md'] }]).upserted).toEqual(['cli/dev.md'])
-  })
-
-  it('ignores files outside the content directory and non-content extensions', () => {
-    const changes = changesForSource('docs', 'docs', [
-      { modified: ['packages/nuxt/src/index.ts', 'README.md', 'docs/image.png'] }
-    ])
-
-    expect(changes).toEqual({ upserted: [], removed: [], navTouched: false })
-  })
-
-  it('flags navigation config separately from pages', () => {
-    const changes = changesForSource('docs', 'docs', [{ modified: ['docs/3.guide/.navigation.yml'] }])
-
-    expect(changes.navTouched).toBe(true)
-    expect(changes.upserted).toEqual([])
-  })
-
-  it('collapses a file touched across several commits of one push', () => {
-    const changes = changesForSource('docs', 'docs', [
-      { added: ['docs/2.guide/new.md'] },
-      { modified: ['docs/2.guide/new.md'] }
-    ])
-
-    expect(changes.upserted).toEqual(['docs/2.guide/new.md'])
-  })
-
-  it('treats a removed-then-re-added path as an upsert', () => {
-    const changes = changesForSource('docs', 'docs', [
-      { removed: ['docs/2.guide/moved.md'] },
-      { added: ['docs/2.guide/moved.md'] }
-    ])
-
-    expect(changes.upserted).toEqual(['docs/2.guide/moved.md'])
-    expect(changes.removed).toEqual([])
-  })
-
-  it('reports removals, whose URLs only the previous manifest knows', () => {
-    const changes = changesForSource('docs', 'docs', [{ removed: ['docs/2.guide/gone.md'] }])
-
-    expect(changes.removed).toEqual(['docs/2.guide/gone.md'])
-    expect(changes.upserted).toEqual([])
-  })
-})
-
-describe('payloadUrlForPage', () => {
-  it('matches the URL Nuxt requests on client-side navigation', () => {
-    // `experimental.payloadExtraction` is on, so this is a second ISR entry per page. If the shape
-    // drifts from Nuxt's, purges silently miss it and in-app navigation serves stale content.
-    expect(payloadUrlForPage('/docs/4.x/getting-started/introduction', 'abc123'))
-      .toBe('/docs/4.x/getting-started/introduction/_payload.json?_b=abc123')
-    expect(payloadUrlForPage('/', 'abc123')).toBe('/_payload.json?_b=abc123')
-  })
-
-  it('omits the build id when there is none', () => {
-    expect(payloadUrlForPage('/blog/v4', '')).toBe('/blog/v4/_payload.json')
-  })
+it('keeps the selected leaderboard period in the cached payload URL', () => {
+  expect(payloadUrlForPage('/nuxters?period=30d')).toBe('/nuxters/_payload.json?period=30d')
 })

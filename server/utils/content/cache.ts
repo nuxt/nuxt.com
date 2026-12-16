@@ -14,22 +14,11 @@ function cacheAvailable(): boolean {
   return !import.meta.dev && Boolean(process.env.VERCEL)
 }
 
-/**
- * Bump when content parser/plugin changes (TODO: automate this)
- */
-export const CONTENT_PARSER_VERSION = 'v15'
-
-/**
- * Driver backing one instance's manifest, parsed bodies and snapshot artifacts.
- *
- * Per instance and per parser version.
- *
- * (`withRef(sha)` namespaces every key it stores with the ref it pins)
- */
+/** Each deployment may parse differently and follows its own live content head. */
 export function contentCacheDriver(instanceKey: string): Driver {
   if (!cacheAvailable()) return memoryDriver()
   return vercelRuntimeCache({
-    base: `content:${CONTENT_PARSER_VERSION}:${instanceKey}`,
+    base: `content:${process.env.VERCEL_DEPLOYMENT_ID}:${instanceKey}`,
     ttl: TTL
   })
 }

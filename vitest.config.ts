@@ -10,8 +10,7 @@ export default defineConfig({
         resolve: {
           alias: {
             '#shared': fileURLToPath(new URL('./shared', import.meta.url)),
-            '#server': fileURLToPath(new URL('./server', import.meta.url)),
-            '#agent-discovery': fileURLToPath(new URL('./test/stubs/agent-discovery.ts', import.meta.url))
+            '#server': fileURLToPath(new URL('./server', import.meta.url))
           }
         },
         test: {
@@ -39,8 +38,11 @@ export default defineConfig({
           environmentOptions: {
             nuxt: {
               overrides: {
+                // Skip the production snapshot build during test discovery.
+                dev: true,
+                content: { watch: false },
                 ogImage: { enabled: false },
-                experimental: { viteEnvironmentApi: false }
+                experimental: { viteEnvironmentApi: false, appManifest: false }
               }
             }
           }

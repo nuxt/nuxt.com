@@ -17,7 +17,9 @@ describe('instanceSource', () => {
     }
   })
 
-  it('names every instance with a valid comark-content identifier', () => {
+  it('gives every instance a unique identifier in the content hub', () => {
+    const names = CONTENT_INSTANCE_KEYS.map(key => instanceSource(key).name)
+    expect(new Set(names).size).toBe(names.length)
     for (const key of CONTENT_INSTANCE_KEYS) {
       expect(instanceSource(key).name, key).toMatch(INSTANCE_NAME)
     }

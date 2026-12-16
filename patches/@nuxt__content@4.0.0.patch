@@ -1,0 +1,12 @@
+diff --git a/dist/module.mjs b/dist/module.mjs
+--- a/dist/module.mjs
++++ b/dist/module.mjs
+@@ -483,7 +483,7 @@ async function generateContentTypes(content, { readContent, declaredSchema, hooks:
+       const schema = declaredSchema?.(instance.name) ?? { type: "object", properties: {} };
+       manifest = { sources: [instance.name], items: {}, time: 0, schemas: { [instance.name]: schema } };
+     }
+-    return { name: instance.name, hooks: wrapHooks(instance.hooks), init: async () => {
++    return { name: instance.name, fieldTypes: instance.fieldTypes, logger: instance.logger, hooks: wrapHooks(instance.hooks), init: async () => {
+     }, manifest: async () => manifest };
+   }));
+   try {

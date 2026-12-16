@@ -1,9 +1,13 @@
-import { createContentClient, type ContentFetch } from 'comark-content/client'
-import { instanceBasePath, type ContentInstanceKey } from '#shared/utils/content'
+import type { ContentFile } from 'comark-content'
+import { createContentClient, type ContentClient, type ContentFetch } from 'comark-content/client'
+import { instanceName, type ContentInstanceKey } from '#shared/utils/content'
 import { instancePullPath, instanceRepo } from '#shared/utils/pull'
 import { l10nContentBasePath } from '#shared/utils/l10n'
 
-type ContentClient = ReturnType<typeof createContentClient>
+// The site's schema marks embedded Markdown fields, not the frontmatter of every page.
+type PageClient = Pick<ContentClient, 'list' | 'navigation'> & {
+  get: (path: string) => Promise<ContentFile | null>
+}
 
 const clients = new Map<ContentInstanceKey, ContentClient>()
 
@@ -18,7 +22,7 @@ const contentFetch: ContentFetch = <T>(url: string, options?: Record<string, any
  *
  * Under a locale, the docs and their command reference are read localised.
  */
-export function useContent(key: ContentInstanceKey): ContentClient {
+export function useContent(key: ContentInstanceKey): PageClient {
   const locale = useDocsLocale().value
   if (locale && (key.startsWith('docs:') || key.startsWith('cli:'))) {
     return createContentClient({ basePath: l10nContentBasePath(locale), fetch: contentFetch })
@@ -31,7 +35,7 @@ export function useContent(key: ContentInstanceKey): ContentClient {
 
   let client = clients.get(key)
   if (!client) {
-    client = createContentClient({ basePath: instanceBasePath(key), fetch: contentFetch })
+    client = createContentClient(instanceName(key), { basePath: '/__nuxt_content', fetch: contentFetch })
     clients.set(key, client)
   }
   return client

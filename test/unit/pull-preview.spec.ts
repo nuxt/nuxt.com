@@ -26,11 +26,11 @@ const pullNav = vi.fn<() => NavigationItem[]>(() => [])
 const headNavs = new Map<ContentInstanceKey, NavigationItem[]>()
 
 vi.mock('../../utils/factory', () => ({
-  createRuntimeInstance: () => ({
+  instanceSourceFor: () => ({}),
+  createStandaloneInstance: () => ({
     withRef: () => ({ init: async () => {}, stat: pageStat, navigation: async () => pullNav() })
   })
 }))
-vi.stubGlobal('instanceSourceFor', () => ({}))
 vi.stubGlobal('contentCacheDriver', () => undefined)
 vi.stubGlobal('recordDuration', () => 0)
 vi.stubGlobal('getInstanceAtHead', async (key: ContentInstanceKey) => ({ stat: headStat, navigation: async () => headNavs.get(key) ?? [] }))

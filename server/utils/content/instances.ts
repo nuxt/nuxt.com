@@ -105,7 +105,7 @@ export function instanceSource(key: ContentInstanceKey): { name: string, source:
   if (key === 'site') {
     return {
       name: 'site',
-      source: { repo: 'nuxt/nuxt.com', branch: siteRef(), contentDir: 'content', prefix: '/', local: true, schema: SITE_SCHEMA }
+      source: { repo: 'nuxt/nuxt.com', branch: siteRef(), contentDir: 'content', prefix: '/', envOverride: 'NUXT_COM_PATH', local: true, schema: SITE_SCHEMA }
     }
   }
   if (key === 'examples') {
@@ -128,7 +128,7 @@ export function instanceSource(key: ContentInstanceKey): { name: string, source:
       throw createError({ statusCode: 404, statusMessage: `Unknown content instance: ${key}` })
     }
     return {
-      name: 'cli',
+      name: instanceName(key),
       source: {
         repo: CLI_DOCS_REPO,
         branch: branchFor(key as `cli:${CliDocVersion}`, CLI_DOCS_REFS[version].branch),
@@ -166,7 +166,7 @@ export function instanceSource(key: ContentInstanceKey): { name: string, source:
     throw createError({ statusCode: 404, statusMessage: `Unknown content instance: ${key}` })
   }
   return {
-    name: 'docs',
+    name: instanceName(key),
     source: {
       repo: DOCS_REPO,
       branch: branchFor(key as `docs:${DocVersion}`, DOCS_REFS[version].branch),
@@ -202,19 +202,7 @@ export function instanceFromPagePath(path: string): ContentInstanceKey {
   return match?.[1] ?? 'site'
 }
 
-/**
- * The instance an `/api/content/…` path targets, from its leading segments — the inverse of
- * `instanceBasePath()`:
- * - `site/…` (nuxt.com's own content: blog, deploy, landing pages…)
- * - `examples/…` (the examples instance, code examples)
- * - `docs/<version>/…` (one instance per docs version)
- * - `cli/<version>/…` (one instance per docs version's command reference)
- * - `module/<name>/…` (one instance per module with hosted docs)
- *
- * Shared by the live, `head/` and `blob/<sha>/` routes, which must agree on where an instance's
- * prefix begins — they are the same path with different qualifiers in front. Unlike
- * `instanceFromPagePath()` there is no fallback: an unknown prefix is a bad URL, not site content.
- */
+/** Resolve a preview endpoint's instance prefix without falling back to site content. */
 export function instanceKeyFromSegments(segments: string[]): ContentInstanceKey {
   const [first, second] = segments
   const version = second as DocVersion

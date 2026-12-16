@@ -9,7 +9,7 @@ import { dryRunGit, type TranslationsGit } from '../../server/utils/l10n/git'
 import { createGitHubApp, githubTranslationsGit, isGitHubTeamMember } from '../../server/utils/l10n/github-app'
 import { commitChanges, L10nChangeError, L10nConflictError, pageSegments, planChanges, quoteNote, readRecordsAt, sanitiseNote, suggestChanges, suggestionBranch } from '../../server/utils/l10n/write'
 import { openSuggestions, suggestionsFor } from '../../server/utils/l10n/suggestions'
-import { createBuildInstance } from '../../utils/factory'
+import { createStandaloneInstance } from '../../utils/factory'
 import { L10N_NOTE_MAX_LENGTH, type L10nChange } from '../../shared/utils/l10n'
 import { createFakeGitHub, FAKE_BOT, FAKE_INSTALLATION_TOKEN } from '../utils/fake-github'
 
@@ -30,7 +30,7 @@ const FIRST_TEXT = 'Nuxt est un framework libre et {0}open source{/0} pour crée
 let segments: Map<string, Segment>
 
 beforeAll(async () => {
-  const content = createBuildInstance('docs:4.x', { source: fs(`${FIXTURES}docs`, { prefix: '/docs/4.x' }) })
+  const content = createStandaloneInstance('docs:4.x', { source: fs(`${FIXTURES}docs`, { prefix: '/docs/4.x' }) })
   await content.init({ partial: false })
   segments = await pageSegments((await content.get(PAGE))!, defaultPolicy)
 })
