@@ -1,12 +1,11 @@
 <script setup lang="ts">
-/** Decorative: the three suites the evals cover. */
 const motion = useAgentsMotion()
 
-const suites = ['Nuxt', 'Nuxt UI', 'Nuxt Content']
+const suites = ['Nuxt', 'Nuxt UI']
 </script>
 
 <template>
-  <div aria-hidden="true" class="not-prose grid grid-cols-3 gap-2">
+  <div aria-hidden="true" class="not-prose grid grid-cols-2 gap-2">
     <div
       v-for="(suite, index) in suites"
       :key="suite"

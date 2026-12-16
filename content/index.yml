@@ -447,6 +447,14 @@ foundation:
       link:
         label: nitro.build
         to: https://nitro.build
+agents:
+  title: Building with AI?
+  description: Nuxt’s conventions help coding agents navigate your project. To build your own agent, use Nuxt UI for chat and Nuxt MCP Toolkit to turn your API routes into tools.
+  cta:
+    label: Nuxt for agents
+    to: /agents
+    trailingIcon: i-lucide-arrow-right
+    size: lg
 modules:
   title: Extend Nuxt with plug & play modules
   description: Nuxt has a rich module ecosystem, with both official and community-driven modules. This accelerates development by providing ready-to-use solutions for common needs.

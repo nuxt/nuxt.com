@@ -1,101 +1,10 @@
 <script setup lang="ts">
-import {
-  AgentsAside,
-  AgentsCard,
-  AgentsCaveat,
-  AgentsChatPreview,
-  AgentsCodeFrameVisual,
-  AgentsCodeGroup,
-  AgentsConfigCheckVisual,
-  AgentsConnect,
-  AgentsErrorCodeVisual,
-  AgentsEvalSuites,
-  AgentsFileTree,
-  AgentsHalfHeader,
-  AgentsLinkList,
-  AgentsLoopRing,
-  AgentsMcpLink,
-  AgentsMcpTools,
-  AgentsMcpTree,
-  AgentsNuxiCard,
-  AgentsProblemsPanel,
-  AgentsProsePre,
-  AgentsRelease,
-  AgentsSection,
-  AgentsSizeBar,
-  AgentsStat,
-  AgentsStatBand,
-  AgentsTabs,
-  AgentsTip,
-  AgentsTokenRange,
-  AgentsTypedCommand,
-  AgentsWebMcpDemo,
-  UInputCopy
-} from '#components'
-import { AGENTS_HALVES_KEY, type AgentsHalf } from '~/utils/agents'
+import mcp from '#build/mcp-tools.mjs'
 
-definePageMeta({
-  heroBackground: 'opacity-70 -z-10'
-})
+definePageMeta({ heroBackground: false })
 
-const markdownComponents = {
-  ...proseComponents,
-  AgentsAside,
-  AgentsCard,
-  AgentsCaveat,
-  AgentsChatPreview,
-  AgentsCodeFrameVisual,
-  AgentsConfigCheckVisual,
-  AgentsConnect,
-  AgentsErrorCodeVisual,
-  AgentsEvalSuites,
-  AgentsFileTree,
-  AgentsHalfHeader,
-  AgentsLinkList,
-  AgentsLoopRing,
-  AgentsMcpLink,
-  AgentsMcpTools,
-  AgentsMcpTree,
-  AgentsNuxiCard,
-  AgentsProblemsPanel,
-  AgentsRelease,
-  AgentsSection,
-  AgentsSizeBar,
-  AgentsStat,
-  AgentsStatBand,
-  AgentsTip,
-  AgentsTokenRange,
-  AgentsTypedCommand,
-  AgentsWebMcpDemo,
-  UInputCopy,
-  // Page-local overrides: pill tabs, code groups whose tabs clear the copy button,
-  // and code blocks with line numbers and diff marks.
-  ProseTabs: AgentsTabs,
-  ProseCodeGroup: AgentsCodeGroup,
-  ProsePre: AgentsProsePre
-}
-
-const { data: page } = await useAsyncData('agents', () => useContent('site').get('/agents'))
-if (!page.value) {
-  throw createError({ statusCode: 404, statusMessage: 'Page not found', fatal: true })
-}
-
-const pageData = computed(() => page.value!.data)
-const halves = computed(() => (pageData.value.halves ?? []) as AgentsHalf[])
-provide(AGENTS_HALVES_KEY, halves)
-
-// The hero title ends with the words in `highlight`, shown in primary.
-const titleParts = computed(() => {
-  const title: string = pageData.value.title
-  const highlight: string | undefined = pageData.value.highlight
-  if (!highlight || !title.endsWith(highlight)) return { start: title, highlight: '' }
-  return { start: title.slice(0, -highlight.length), highlight }
-})
-
-const motion = useAgentsMotion()
-
-const title = pageData.value.head?.title || pageData.value.title
-const description = pageData.value.head?.description || pageData.value.description
+const title = 'Nuxt for agents'
+const description = 'See how Nuxt auto-imports and inferred API types help coding agents write less code. Compare model costs and give agents tools to use your app with MCP and WebMCP.'
 
 useSeoMeta({
   titleTemplate: '%s',
@@ -105,61 +14,200 @@ useSeoMeta({
   ogTitle: title
 })
 useCanonical()
-defineOgImage('Docs.takumi', {
-  title,
-  description
-})
+defineOgImage('Docs.takumi', { title, description })
+
+const reducedMotion = usePreferredReducedMotion()
+
+function revealBenchmark(event: Event) {
+  const details = event.currentTarget as HTMLDetailsElement
+  if (details.open) details.scrollIntoView({ block: 'nearest', behavior: reducedMotion.value === 'reduce' ? 'instant' : 'smooth' })
+}
 </script>
 
 <template>
-  <div v-if="pageData">
-    <section class="border-b border-default">
-      <UContainer class="flex flex-col gap-8 lg:gap-14 pt-16 sm:pt-24 lg:pt-32 pb-14 sm:pb-20 lg:pb-24">
-        <p class="flex items-center gap-3 font-mono text-[13px]/none font-medium tracking-[0.08em] uppercase text-muted">
-          <span class="size-2 rounded-full bg-primary" :class="{ 'agents-ping': motion }" />
-          {{ title }}
-        </p>
+  <div class="seam-tokens">
+    <LandingAgentsHero />
 
-        <div class="flex flex-wrap items-end justify-between gap-x-16 gap-y-7">
-          <h1 class="-ms-[0.04em] font-heading font-medium text-[clamp(54px,10.8vw,164px)]/[0.9] tracking-[-0.05em] text-highlighted">
-            {{ titleParts.start }}<br><span class="text-primary">{{ titleParts.highlight }}</span>
-          </h1>
+    <UContainer>
+      <LandingAgentsHeading
+        id="development"
+        index="01"
+        title="Same agent."
+        sub="Less guesswork."
+      >
+        Your agent spends time and tokens finding files, writing setup code and fixing mistakes. Here’s what Nuxt handles out of the box.
+      </LandingAgentsHeading>
 
-          <div class="flex-[0_1_30rem] min-w-0 flex flex-col gap-6 lg:pb-3.5">
-            <p class="text-[clamp(17px,1.5vw,21px)]/[1.55] text-muted text-pretty">
-              {{ pageData.description }}
-            </p>
-            <div class="flex flex-wrap gap-3">
-              <UButton
-                v-for="(link, index) in pickLinks(pageData.links)"
-                :key="index"
-                v-bind="link"
-                class="flex-[1_1_200px] justify-center min-h-12 px-5 rounded-[10px] font-semibold"
-              />
-            </div>
-          </div>
-        </div>
+      <LazyLandingAgentsSceneBenefits :hydrate-on-visible="{ rootMargin: '400px' }" />
 
-        <AgentsHeroSplit class="mt-2 lg:mt-6" />
-      </UContainer>
-    </section>
+      <div class="mt-12 *:border-t *:border-default *:py-10 *:last:pb-0 sm:mt-16 sm:*:py-14 md:*:grid-cols-2 lg:mt-20">
+        <LandingAgentsFrame
+          id="connect-your-agent"
+          title="Connect your agent to the docs"
+          :description="`No need to paste the data fetching guide into chat. Add this URL to your agent’s MCP settings for ${mcp.tools.length} tools to look up docs, modules and releases.`"
+          to="#mcp-server"
+          link="Explore Nuxt MCP Toolkit"
+          class="scroll-mt-24"
+        >
+          <template #footer>
+            <UInputCopy value="https://nuxt.com/mcp" class="mt-4 block max-w-[460px] max-sm:[&_button]:size-11 max-sm:[&_input]:h-11" />
+          </template>
+          <LazyLandingAgentsSceneConnect hydrate-on-visible />
+        </LandingAgentsFrame>
 
-    <AgentsHalfOverview :halves="halves" />
+        <LandingAgentsFrame
+          title="The same guide, 96% smaller"
+          to="https://nuxt.com/raw/docs/4.x/getting-started/data-fetching.md"
+          link="Read the Markdown"
+        >
+          <template #description>
+            The agent reads Markdown without the navigation or scripts. In a terminal, <code>nuxt docs useFetch --no-open</code> searches the docs for your installed version.
+          </template>
+          <LazyLandingAgentsSceneMarkdown hydrate-on-visible />
+        </LandingAgentsFrame>
 
-    <div>
-      <AgentsHalfBar :halves="halves" />
-      <MarkdownDocument v-if="page" :value="page" :components="markdownComponents" />
+        <LandingAgentsFrame
+          title="Types from the API to the page"
+          to="https://github.com/nuxt/nuxt/pull/36238"
+          link="View the benchmark"
+        >
+          <template #description>
+            Rename <code>price</code> in the API and <code>nuxt typecheck</code> flags the old name in Vue. The faster that check runs, the sooner your agent can fix the page.
+          </template>
+          <LazyLandingAgentsSceneTypecheck hydrate-on-visible />
+        </LandingAgentsFrame>
+
+        <LandingAgentsFrame
+          title="Trace a failed request to the source"
+          to="/docs/errors/e1001"
+          link="Read the error docs"
+        >
+          <template #description>
+            If a product fails to load, <code>nuxt curl /api/products/42</code> finds the running server. Nuxt points to the exact line in your code and lets you copy the error as a prompt.
+          </template>
+          <LazyLandingAgentsSceneErrors hydrate-on-visible />
+        </LandingAgentsFrame>
+      </div>
+
+      <LazyLandingAgentsSceneEvals hydrate-on-visible />
+
+      <LazyLandingAgentsCostBudget hydrate-on-visible />
+
+      <LandingAgentsFrame
+        id="shop-benchmark"
+        title="What about a whole app?"
+        description="In a separate test, Claude built the same storefront in seven frameworks, from catalog to checkout. Nuxt had the second-lowest API cost with Sonnet and the third-lowest with Opus."
+        class="mt-12 scroll-mt-24 sm:mt-16 lg:mt-24 lg:grid-cols-[300px_minmax(0,1fr)]"
+      >
+        <LandingAgentsCostShop />
+      </LandingAgentsFrame>
+    </UContainer>
+
+    <div class="mt-12 sm:mt-20 lg:mt-28">
+      <LazyLandingAgentsInterlude
+        scene="visit"
+        :hydrate-on-visible="{ rootMargin: '1000px 0px' }"
+        title="What happens when an agent visits your app?"
+        description="Your coding agent had the whole repo. A visitor’s agent starts with a URL. You can give it a page to read and a set of actions it can take."
+      />
     </div>
+
+    <UContainer>
+      <LandingAgentsHeading
+        id="production"
+        index="04"
+        title="One page."
+        sub="Two ways to read it."
+      >
+        Here on nuxt.com, <NuxtLink to="/modules/agent-discovery" class="underline decoration-accented underline-offset-4 hover:text-primary">Nuxt Agent Discovery</NuxtLink> serves the docs as Markdown when an agent asks. Drag the slider to see how that works for a product page, then try the tools an agent can use.
+      </LandingAgentsHeading>
+
+      <div class="flex flex-col gap-12 sm:gap-16 lg:gap-20">
+        <LazyLandingAgentsStrip :hydrate-on-visible="{ rootMargin: '400px' }" />
+
+        <LazyLandingAgentsSceneMcp :hydrate-on-visible="{ rootMargin: '400px' }" />
+
+        <div id="webmcp" class="scroll-mt-24">
+          <LandingAgentsFrame
+            title="Share a button’s action with WebMCP"
+            to="/docs/guide/ai/webmcp"
+            link="Read the WebMCP docs"
+            class="lg:grid-cols-[300px_minmax(0,1fr)]"
+          >
+            <template #description>
+              With experimental WebMCP enabled in Nuxt 4.7, mark a Vue click handler with <code>@tool</code>. A browser agent can call it only when the button is enabled. Pick a size, then run the simulated agent.
+            </template>
+            <LazyLandingAgentsSceneWebmcp hydrate-on-visible />
+          </LandingAgentsFrame>
+
+          <details class="group mt-8 scroll-mt-20 scroll-mb-6 border-y border-(--hair) text-sm text-muted" @toggle="revealBenchmark">
+            <summary class="flex min-h-14 cursor-pointer list-none items-center gap-3 rounded-sm py-3 font-medium text-highlighted hover:text-green-700 focus-visible:outline-primary dark:hover:text-primary [&::-webkit-details-marker]:hidden">
+              <span class="me-auto text-balance">How quickly does Nuxt respond to a click?</span>
+              <span class="shrink-0 font-mono text-xs text-muted">~10 ms</span>
+              <UIcon name="i-lucide-chevron-down" class="size-4 shrink-0 group-open:rotate-180 motion-safe:transition-transform" />
+            </summary>
+            <div class="grid gap-4 pb-6 md:grid-cols-[1fr_1.5fr] md:gap-12">
+              <p class="max-w-prose text-pretty leading-6">
+                In <a href="https://frameworks.e18e.dev/run-time/" class="text-default underline decoration-accented underline-offset-4 hover:text-primary">e18e’s interaction benchmark</a>, Nuxt 4.7 ranked second out of ten frameworks for both server-rendered and client-rendered pages.
+              </p>
+              <LandingAgentsSceneSpeed />
+            </div>
+          </details>
+        </div>
+      </div>
+
+      <LandingAgentsHeading
+        id="build-ai"
+        index="05"
+        title="Building AI features with Nuxt"
+      >
+        We built Nuxi, the assistant on this site, with Nuxt and Nuxt UI. If you’re looking to add something similar to your app, here’s a good place to start.
+      </LandingAgentsHeading>
+      <LandingAgentsBuildAi class="pb-12 sm:pb-20 lg:pb-28" />
+    </UContainer>
   </div>
 </template>
 
-<style>
-.agents-ping {
-  animation: agents-ping 2.4s ease-out infinite;
+<style scoped>
+code {
+  color: var(--ui-text-highlighted);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
 }
 
-@keyframes agents-ping {
-  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--ui-primary) 50%, transparent) }
-  100% { box-shadow: 0 0 0 10px transparent }
+.seam-tokens {
+  --seam-surface: #ffffff;
+  --seam-line: #e4e4e7;
+  --seam-ink-1: #18181b;
+  --seam-ink-2: #52525b;
+  --seam-ink-3: #d4d4d8;
+  --seam-on-primary: #0a0a0a;
+  --seam-accent: #16a34a;
+  --seam-img-1: #f4f4f5;
+  --seam-img-2: #e4e4e7;
+  --seam-shape: #ffffff;
+  --seam-dot: rgb(161 161 170 / 0.35);
+  --hair: color-mix(in oklab, var(--ui-border) 70%, transparent);
+  overflow-x: clip;
+}
+
+.light .seam-tokens {
+  --ui-text-dimmed: var(--ui-color-neutral-500);
+  --ui-text-muted: var(--ui-color-neutral-600);
+}
+
+.dark .seam-tokens {
+  --seam-surface: #121214;
+  --seam-line: #26262b;
+  --seam-ink-1: #fafafa;
+  --seam-ink-2: #a1a1aa;
+  --seam-ink-3: #3f3f46;
+  --seam-on-primary: #0a0a0a;
+  --seam-accent: var(--ui-primary);
+  --seam-img-1: #1c1c20;
+  --seam-img-2: #27272a;
+  --seam-shape: #3f3f46;
+  --seam-dot: rgb(82 82 91 / 0.5);
+  --hair: color-mix(in oklab, var(--ui-border) 75%, transparent);
 }
 </style>
