@@ -1,4 +1,5 @@
 import { join } from 'node:path'
+import { Agent, RetryAgent } from 'undici'
 import { comarkContent, type Source, type CacheOptions } from 'comark-content'
 import fs from 'comark-content/sources/fs'
 import forge, { lastCommit } from 'comark-content/sources/forge'
@@ -11,6 +12,13 @@ import { comarkPlugins, instancePlugins, sanitizePlugin } from '../server/utils/
 import { instanceSource } from '../server/utils/content/instances'
 import type { ContentInstanceKey } from '../shared/utils/content'
 import { contentTracer } from '../server/utils/tracer'
+
+// Nuxt Content reads all sources in parallel, so share one connection budget per GitHub origin.
+const dispatcher = new RetryAgent(new Agent({ connections: 32 }), {
+  maxRetries: 2,
+  errorCodes: ['ETIMEDOUT', 'ECONNRESET', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_SOCKET'],
+  statusCodes: [] // forges handles rate limits.
+})
 
 export function instanceOptions(key: ContentInstanceKey) {
   const { name, source: { listingFields } } = instanceSource(key)
@@ -38,7 +46,13 @@ export function instanceSourceFor(key: ContentInstanceKey, remote = false) {
 
   const token = process.env.NUXT_GITHUB_TOKEN || process.env.GITHUB_TOKEN
   return forge({
-    provider: github(token ? { auth: { type: 'token', token } } : {}),
+    provider: github({
+      auth: token ? { type: 'token', token } : undefined,
+      fetch(url, init) {
+        const options = { ...init, dispatcher }
+        return fetch(url, options)
+      }
+    }),
     repo,
     path: contentDir,
     ref: lastCommit(branch, { checkEvery: process.env.VERCEL_ENV === 'production' ? 3600 : 600 }),
