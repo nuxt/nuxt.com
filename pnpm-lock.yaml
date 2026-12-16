@@ -183,6 +183,7 @@ settings:
 
 overrides:
   comark: 0.10.1
+  comark-content: https://pkg.pr.new/comark-content@c0286f6
   nostics: ^1.4.0
   chat>@workflow/serde: 4.1.2
   '@ai-sdk/provider-utils>@workflow/serde': 4.1.2
@@ -346,8 +347,8 @@ importers:
         specifier: 0.10.1
         version: 0.10.1
       comark-content:
-        specifier: ^0.8.0
-        version: 0.8.0(forges@0.4.1)(unstorage@1.17.6(@vercel/functions@3.12.0(@aws-sdk/credential-provider-web-identity@3.972.49)(ws@8.22.2))(db0@0.3.4(@libsql/client@0.18.0)(drizzle-orm@0.45.4(@cloudflare/workers-types@4.20260702.1)(@libsql/client@0.18.0)(@opentelemetry/api@1.10.0)(kysely@0.29.9)(sql.js@1.17.0)))(ioredis@5.11.1(supports-color@8.1.1)))
+        specifier: https://pkg.pr.new/comark-content@c0286f6
+        version: https://pkg.pr.new/comark-content@c0286f6(forges@0.4.1)(unstorage@1.17.6(@vercel/functions@3.12.0(@aws-sdk/credential-provider-web-identity@3.972.49)(ws@8.22.2))(db0@0.3.4(@libsql/client@0.18.0)(drizzle-orm@0.45.4(@cloudflare/workers-types@4.20260702.1)(@libsql/client@0.18.0)(@opentelemetry/api@1.10.0)(kysely@0.29.9)(sql.js@1.17.0)))(ioredis@5.11.1(supports-color@8.1.1)))
       date-fns:
         specifier: ^4.4.0
         version: 4.4.0
@@ -6249,8 +6250,9 @@ packages:
   colortranslator@5.0.0:
     resolution: {integrity: sha512-Z3UPUKasUVDFCDYAjP2fmlVRf1jFHJv1izAmPjiOa0OCIw1W7iC8PZ2GsoDa8uZv+mKyWopxxStT9q05+27h7w==}
 
-  comark-content@0.8.0:
-    resolution: {integrity: sha512-sB9Ac+GZrY6Hb7X34b+MbgmzmoGrKZB4eVF1IBNjztX5fIHVWwiIjMdmgwRBKzjRHo1RyYYTJzMpNGxeBNHHng==}
+  comark-content@https://pkg.pr.new/comark-content@c0286f6:
+    resolution: {integrity: sha512-3nVMU0SwohpTta+/3weczNl2QLdCSSP4MRWn+dO138Zvd0oU7YGcVpANXpZ7FQUoc+mWxKAdYh24TtVJAn/zEg==, tarball: https://pkg.pr.new/comark-content@c0286f6}
+    version: 0.8.0
     engines: {node: '>=22.18.0'}
     hasBin: true
     peerDependencies:
@@ -13081,7 +13083,7 @@ snapshots:
       '@nuxt/kit': 4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@17.4.2)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.155.0)(rolldown@1.3.4)(unplugin@3.7.0(esbuild@0.28.2)(rolldown@1.3.4)(rollup@4.68.8)(vite@8.4.0(@types/node@26.6.6)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.2)(tsx@4.23.15)(yaml@2.9.1)))
       '@sqlite.org/sqlite-wasm': 3.54.1-build1
       comark: 0.10.1
-      comark-content: 0.8.0(forges@0.4.1)(unstorage@1.17.6(@vercel/functions@3.12.0(@aws-sdk/credential-provider-web-identity@3.972.49)(ws@8.22.2))(db0@0.3.4(@libsql/client@0.18.0)(drizzle-orm@0.45.4(@cloudflare/workers-types@4.20260702.1)(@libsql/client@0.18.0)(@opentelemetry/api@1.10.0)(kysely@0.29.9)(sql.js@1.17.0)))(ioredis@5.11.1(supports-color@8.1.1)))
+      comark-content: https://pkg.pr.new/comark-content@c0286f6(forges@0.4.1)(unstorage@1.17.6(@vercel/functions@3.12.0(@aws-sdk/credential-provider-web-identity@3.972.49)(ws@8.22.2))(db0@0.3.4(@libsql/client@0.18.0)(drizzle-orm@0.45.4(@cloudflare/workers-types@4.20260702.1)(@libsql/client@0.18.0)(@opentelemetry/api@1.10.0)(kysely@0.29.9)(sql.js@1.17.0)))(ioredis@5.11.1(supports-color@8.1.1)))
       defu: 6.1.7
       forges: 0.4.1
       jiti: 2.7.0
@@ -17711,7 +17713,7 @@ snapshots:
 
   colortranslator@5.0.0: {}
 
-  comark-content@0.8.0(forges@0.4.1)(unstorage@1.17.6(@vercel/functions@3.12.0(@aws-sdk/credential-provider-web-identity@3.972.49)(ws@8.22.2))(db0@0.3.4(@libsql/client@0.18.0)(drizzle-orm@0.45.4(@cloudflare/workers-types@4.20260702.1)(@libsql/client@0.18.0)(@opentelemetry/api@1.10.0)(kysely@0.29.9)(sql.js@1.17.0)))(ioredis@5.11.1(supports-color@8.1.1))):
+  comark-content@https://pkg.pr.new/comark-content@c0286f6(forges@0.4.1)(unstorage@1.17.6(@vercel/functions@3.12.0(@aws-sdk/credential-provider-web-identity@3.972.49)(ws@8.22.2))(db0@0.3.4(@libsql/client@0.18.0)(drizzle-orm@0.45.4(@cloudflare/workers-types@4.20260702.1)(@libsql/client@0.18.0)(@opentelemetry/api@1.10.0)(kysely@0.29.9)(sql.js@1.17.0)))(ioredis@5.11.1(supports-color@8.1.1))):
     dependencies:
       comark: 0.10.1
       hookable: 6.1.2

@@ -7,6 +7,9 @@ overrides:
   # TODO: drop once @diglot/comark accepts comark 0.10 (it requires `^0.8.1`).
   # One copy: comark-content's parser runs the plugins we build from comark.
   comark: 0.10.1
+  # TODO: drop once comark-content releases `content.from()` (comarkdown/comark-content#208).
+  # One copy, so Nuxt Content's `content` client has it too.
+  comark-content: https://pkg.pr.new/comark-content@c0286f6
   nostics: ^1.4.0
   # chat@4.34.0 pins the 4.1.0-beta.2 prerelease, flagged as a downgrade by check-provenance.
   # Scoped to `chat`: `workflow` needs its own `@workflow/serde` major.
