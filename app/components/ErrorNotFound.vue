@@ -29,16 +29,17 @@ onBeforeUnmount(() => {
 
 <template>
   <section class="relative isolate flex min-h-[calc(100dvh-var(--ui-header-height))] items-center justify-center overflow-hidden px-6">
+    <!-- Never narrower than 6:5, so phones crop the sides of the range instead of shrinking it. -->
     <canvas
       ref="canvas"
       aria-hidden="true"
-      class="pointer-events-none absolute inset-0 -z-10 size-full transition-opacity duration-400"
+      class="pointer-events-none absolute top-0 left-1/2 -z-10 h-full min-w-full aspect-[6/5] -translate-x-1/2 transition-opacity duration-400"
       :class="ready ? 'opacity-100' : 'opacity-0'"
     />
 
     <div class="relative flex flex-col items-center text-center">
-      <!-- The shader sizes its clearing from this element's height (about 1.2× as wide), so it spans most of the block. -->
-      <span ref="clearing" aria-hidden="true" class="pointer-events-none absolute top-1/2 left-1/2 h-[75%] w-px -translate-1/2" />
+      <!-- The shader sizes its clearing from this element's height (about 1.2× as wide). A fixed height, so wrapped copy on phones doesn't grow it. -->
+      <span ref="clearing" aria-hidden="true" class="pointer-events-none absolute top-1/2 left-1/2 h-40 w-px -translate-1/2 sm:h-52" />
       <span ref="numeral" aria-hidden="true" class="block cursor-default font-heading text-[min(22vw,112px)] leading-[0.8] font-semibold tabular-nums tracking-tight text-primary">404</span>
 
       <h1 class="mt-10 text-3xl text-highlighted text-balance">
