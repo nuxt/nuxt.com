@@ -44,6 +44,7 @@ Paths are returned by the tools; don't guess them.`,
   // Agents report what they needed and couldn't find; scoped strictly to this Nuxt MCP server so agents
   // do not file local filesystem/bash/editor or other MCP server bugs here.
   feedback: feedback({
+    public: true,
     description: 'Report a missing Nuxt docs/ecosystem capability or a broken/confusing tool on this Nuxt MCP server (nuxt.com) only — never for local editor, filesystem, shell, or other MCP server issues. Records a report only; does not change tools. Call at most once per task when stuck on a Nuxt MCP gap; omit secrets and personal data.'
   }),
   observers: [posthog(mcpPostHogClient, { flush: true, serverBuild: process.env.VERCEL_GIT_COMMIT_SHA })]

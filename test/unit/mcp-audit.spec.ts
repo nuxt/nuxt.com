@@ -1,5 +1,5 @@
 import { createMcpHandler, createMcpOAuth, defineMcpPrompt, defineMcpResource, defineMcpTool } from '@nuxtjs/mcp-toolkit/server'
-import { auditMcpHandler, textOf, toAiSdkTools } from '@nuxtjs/mcp-toolkit/testing'
+import { auditMcpHandler, createMcpTestClient, textOf, toAiSdkTools } from '@nuxtjs/mcp-toolkit/testing'
 import { generateText } from 'ai'
 import { MockLanguageModelV3 } from 'ai/test'
 import { createError } from 'h3'
@@ -160,5 +160,33 @@ describe('toAiSdkTools bridge', () => {
       npm: '@nuxtjs/i18n',
       url: 'https://nuxt.com/modules/i18n'
     })
+  })
+
+  it('allows anonymous send-feedback calls and delivers reports to observers', async () => {
+    const reports: unknown[] = []
+    const handler = createMcpHandler({
+      ...publicServer,
+      oauth: createMcpOAuth({
+        resource: 'http://localhost/mcp',
+        issuer: 'http://localhost',
+        verify: () => false
+      }),
+      tools: publicTools as never,
+      prompts: publicPrompts as never,
+      observers: [{ name: 'test-feedback', feedback: report => void reports.push(report) }]
+    })
+
+    const client = await createMcpTestClient(handler)
+    const result = await client.callTool({
+      name: 'send-feedback',
+      arguments: {
+        kind: 'missing',
+        summary: 'Anonymous feedback check'
+      }
+    })
+
+    expect(result.isError).not.toBe(true)
+    expect(reports).toHaveLength(1)
+    expect(reports[0]).toMatchObject({ kind: 'missing', summary: 'Anonymous feedback check' })
   })
 })
