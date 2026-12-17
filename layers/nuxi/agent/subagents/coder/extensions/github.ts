@@ -44,11 +44,12 @@ export default githubExtension({
   // `NUXI_CLI_ADMIN=1`, which has no GitHub user, runs as the App, for local testing.
   // `attribution` (on by default) credits the App with a PR footer.
   actAs: 'caller',
-  // Opening a pull request needs no click: it changes no code, and a person reviews and merges it
-  // on GitHub. Editing one or publishing a PR artifact asks, unless it comes from a `nuxi/*` branch.
+  // Opening a pull request or publishing a PR artifact needs no click: neither changes code, and
+  // a person reviews and merges the pull request on GitHub. Editing a pull request asks, unless
+  // it comes from a `nuxi/*` branch.
   requireApproval: {
     createPullRequest: 'never',
     updatePullRequest: updatePullRequestApproval,
-    publishPullRequestArtifact: updatePullRequestApproval
+    publishPullRequestArtifact: 'never'
   }
 })

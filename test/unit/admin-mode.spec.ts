@@ -286,8 +286,8 @@ describe('updatePullRequestApproval', () => {
     vi.restoreAllMocks()
   })
 
-  function decide(toolInput?: Record<string, unknown>, toolName = 'github__updatePullRequest') {
-    return updatePullRequestApproval({ toolName, toolInput } as unknown as Parameters<typeof updatePullRequestApproval>[0])
+  function decide(toolInput?: Record<string, unknown>) {
+    return updatePullRequestApproval({ toolName: 'github__updatePullRequest', toolInput } as unknown as Parameters<typeof updatePullRequestApproval>[0])
   }
 
   /** GitHub with these pull requests of nuxt/nuxt.com. Returns the path of every lookup. */
@@ -304,13 +304,12 @@ describe('updatePullRequestApproval', () => {
     return paths
   }
 
-  it('lets an edit or artifact publish on the pull request of a `nuxi/*` branch through', async () => {
+  it('lets an edit on the pull request of a `nuxi/*` branch through', async () => {
     const paths = githubWith({ 2713: { ref: 'nuxi/hero-run-in-a-sandbox', repo: 'nuxt/nuxt.com' } })
 
     expect(await decide({ pullNumber: 2713, body: 'New description' })).toBe('not-applicable')
     expect(await decide({ owner: 'Nuxt', repo: 'Nuxt.com', pullNumber: 2713, state: 'closed' })).toBe('not-applicable')
-    expect(await decide({ pullNumber: 2713, name: 'nuxi-validation', body: '## Checks' }, 'github__publishPullRequestArtifact')).toBe('not-applicable')
-    expect(paths).toEqual(['/repos/nuxt/nuxt.com/pulls/2713', '/repos/nuxt/nuxt.com/pulls/2713', '/repos/nuxt/nuxt.com/pulls/2713'])
+    expect(paths).toEqual(['/repos/nuxt/nuxt.com/pulls/2713', '/repos/nuxt/nuxt.com/pulls/2713'])
   })
 
   it('asks for a pull request from any other branch, from a fork, or from a fork that is gone', async () => {
@@ -323,7 +322,6 @@ describe('updatePullRequestApproval', () => {
     expect(await decide({ pullNumber: 2690, body: 'New description' })).toBe('user-approval')
     expect(await decide({ pullNumber: 2691, body: 'New description' })).toBe('user-approval')
     expect(await decide({ pullNumber: 2692, body: 'New description' })).toBe('user-approval')
-    expect(await decide({ pullNumber: 2690, name: 'nuxi-validation', body: '## Checks' }, 'github__publishPullRequestArtifact')).toBe('user-approval')
   })
 
   it('asks when it can\'t tell which pull request the call edits', async () => {
