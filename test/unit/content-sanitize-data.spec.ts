@@ -19,12 +19,20 @@ describe('stripUnsafeData', () => {
       'title': 'Page',
       'innerHTML': '<b>x</b>',
       '^onclick': 'x()',
-      'links': [{ label: 'Docs', labelHtml: '<b>x</b>', to: 'javascript:void(0)' }],
+      'links': [{ label: 'Docs', to: 'javascript:void(0)' }],
       'hero': { as: 'script', card: { is: 'object' } }
     })).toEqual({
       data: { title: 'Page', links: [{ label: 'Docs' }], hero: { card: {} } },
-      removed: ['innerHTML', '^onclick', 'links.0.labelHtml', 'links.0.to', 'hero.as', 'hero.card.is']
+      removed: ['innerHTML', '^onclick', 'links.0.to', 'hero.as', 'hero.card.is']
     })
+  })
+
+  it('drops keys ending in `Html`, which comark keeps as data', () => {
+    expect(strip({ links: [{ label: 'Docs', labelHtml: '<b>x</b>' }], hero: { descriptionHtml: '<i>x</i>' } }))
+      .toEqual({
+        data: { links: [{ label: 'Docs' }], hero: {} },
+        removed: ['links.0.labelHtml', 'hero.descriptionHtml']
+      })
   })
 
   it('drops script URLs under any key, which comark leaves to URL keys', () => {

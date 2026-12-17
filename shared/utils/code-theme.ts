@@ -1,4 +1,4 @@
-import type { RangiTheme, RangiThemePair } from 'comark/plugins/rangi'
+import type { RangiTheme, RangiThemePair } from '@comark/plugin-rangi'
 
 /**
  * nuxt.com's code-block palette, ported from the `material-theme-lighter` / `material-theme-palenight`

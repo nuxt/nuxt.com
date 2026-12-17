@@ -1,3 +1,8 @@
+import linkify from 'comark/plugins/linkify'
+import html from 'comark/plugins/html'
+import alert from 'comark/plugins/alert'
+import components from 'comark/plugins/components'
+import attributes from 'comark/plugins/attributes'
 import toc from 'comark/plugins/toc'
 import emoji from 'comark/plugins/emoji'
 import security from 'comark/plugins/security'
@@ -36,8 +41,16 @@ export const sanitizePlugin = sanitizeData(SECURITY_OPTIONS)
 /**
  * The comark plugin chain every instance parses markdown with.
  * Bump `CONTENT_PARSER_VERSION` when it changes: cached bodies keep the old output.
+ *
+ * `markdown()` only installs `frontmatter()`, so the syntax plugins are listed here, `security` last.
+ * `task-list` is left out: no page uses it.
  */
 export const comarkPlugins = [
+  linkify(),
+  html(),
+  alert(),
+  components(),
+  attributes(),
   codeblockFilename(),
   highlightPlugin,
   toc({ depth: 3 }),
