@@ -40,7 +40,14 @@ const instanceSource = (key: string) => {
 
 vi.stubGlobal('instanceSource', instanceSource)
 
-const { changesForSource, impactedInstances, payloadUrlForPage } = await import('../../server/utils/content/webhook')
+const {
+  changesForSource,
+  findNewlyPublishedBlogPosts,
+  impactedInstances,
+  isCommitSha,
+  isZeroSha,
+  payloadUrlForPage
+} = await import('../../server/utils/content/webhook')
 
 describe('impactedInstances', () => {
   it('maps each content repo/branch to the instances reading it', () => {
@@ -135,5 +142,44 @@ describe('payloadUrlForPage', () => {
 
   it('omits the build id when there is none', () => {
     expect(payloadUrlForPage('/blog/v4', '')).toBe('/blog/v4/_payload.json')
+  })
+})
+
+describe('commit SHA helpers and newly published blog detection', () => {
+  it('distinguishes real 40-char commit SHAs from GitHub zero SHA and missing values', () => {
+    expect(isCommitSha('a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2')).toBe(true)
+    expect(isCommitSha('0000000000000000000000000000000000000000')).toBe(false)
+    expect(isCommitSha('main')).toBe(false)
+    expect(isCommitSha(undefined)).toBe(false)
+    expect(isZeroSha('0000000000000000000000000000000000000000')).toBe(true)
+    expect(isZeroSha('a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2')).toBe(false)
+  })
+
+  it('detects brand-new public blog posts and draft-to-public transitions while skipping edits and drafts', () => {
+    const file = (path: string, data: Record<string, unknown>) => ({
+      path,
+      data,
+      meta: { key: `site${path}.md`, kind: 'document' as const }
+    }) as never
+
+    const before = {
+      '/blog/existing': file('/blog/existing', { title: 'Existing', draft: false }),
+      '/blog/was-draft': file('/blog/was-draft', { title: 'Draft', draft: true })
+    }
+    const after = {
+      '/blog/existing': file('/blog/existing', { title: 'Existing (edited)', draft: false }),
+      '/blog/was-draft': file('/blog/was-draft', { title: 'Now Public', draft: false }),
+      '/blog/brand-new': file('/blog/brand-new', { title: 'Nuxt 5.0', category: 'Release' }),
+      '/blog/still-draft': file('/blog/still-draft', { title: 'WIP', draft: true }),
+      '/docs/4.x/guide': file('/docs/4.x/guide', { title: 'Guide' })
+    }
+
+    const published = findNewlyPublishedBlogPosts(
+      ['/blog/existing', '/blog/was-draft', '/blog/brand-new', '/blog/still-draft', '/docs/4.x/guide'],
+      before,
+      after
+    )
+
+    expect(published.map(p => p.path)).toEqual(['/blog/was-draft', '/blog/brand-new'])
   })
 })

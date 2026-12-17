@@ -1,0 +1,256 @@
+import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
+import { createMcpHandler, createMcpOAuth, defineMcpEvent } from '@nuxtjs/mcp-toolkit/server'
+import { listMcpEvents } from '@nuxtjs/mcp-toolkit/testing'
+import { createStorage } from 'unstorage'
+import { afterAll, describe, expect, it, vi } from 'vitest'
+
+vi.mock('nitropack/runtime', () => ({ defineCachedFunction: <T>(fn: T) => fn }))
+
+import type {
+  BlogPublishedPayload,
+  ReleasePublishedPayload
+} from '../../server/utils/mcp-events'
+
+vi.stubGlobal('defineMcpEvent', defineMcpEvent)
+afterAll(() => vi.unstubAllGlobals())
+
+const { default: releasePublished, emitNuxtReleasePublished } = await import('../../server/mcp/events/release-published')
+const { default: blogPublished, emitNuxtBlogPublished } = await import('../../server/mcp/events/blog-published')
+
+const MCP_MODERN_PROTOCOL_VERSION = '2026-07-28'
+
+const testOAuth = createMcpOAuth({
+  resource: 'http://localhost/mcp',
+  issuer: 'https://nuxt.com',
+  verify: (token, event) => {
+    if (token !== 'agent-token') return false
+    event.context.oauth = { sub: 'agent-user' }
+    return true
+  }
+})
+
+function verifyStandardWebhookSignature(input: {
+  secret: string
+  webhookId: string
+  webhookTimestamp: string
+  webhookSignature: string
+  rawBody: string
+}): boolean {
+  if (!input.secret.startsWith('whsec_')) return false
+  const key = Buffer.from(input.secret.slice(6), 'base64')
+  const expected = createHmac('sha256', key)
+    .update(`${input.webhookId}.${input.webhookTimestamp}.${input.rawBody}`)
+    .digest('base64')
+  return input.webhookSignature
+    .split(/\s+/)
+    .filter(token => token.startsWith('v1,'))
+    .some((token) => {
+      const provided = Buffer.from(token.slice(3))
+      const target = Buffer.from(expected)
+      return provided.length === target.length && timingSafeEqual(provided, target)
+    })
+}
+
+async function subscribeRpc(
+  handler: ReturnType<typeof createMcpHandler>,
+  params: Record<string, unknown>,
+  headers: Record<string, string> = {}
+) {
+  const response = await handler.fetch(new Request('http://localhost/mcp', {
+    method: 'POST',
+    headers: {
+      'content-type': 'application/json',
+      'accept': 'application/json, text/event-stream',
+      'mcp-protocol-version': MCP_MODERN_PROTOCOL_VERSION,
+      'mcp-method': 'events/subscribe',
+      ...headers
+    },
+    body: JSON.stringify({
+      jsonrpc: '2.0',
+      id: 1,
+      method: 'events/subscribe',
+      params: {
+        ...params,
+        _meta: {
+          'io.modelcontextprotocol/protocolVersion': MCP_MODERN_PROTOCOL_VERSION,
+          'io.modelcontextprotocol/clientCapabilities': { extensions: { 'io.modelcontextprotocol/events': {} } },
+          'io.modelcontextprotocol/clientInfo': { name: 'vitest-mcp-agent', version: '1.0.0' }
+        }
+      }
+    })
+  }))
+  return await response.json() as { result?: { id: string }, error?: { code: number, message: string } }
+}
+
+describe('Nuxt MCP Events (webhook-only)', () => {
+  it('advertises webhook-only delivery, validates filters, verifies HMAC challenge, and delivers filtered releases', async () => {
+    const secret = `whsec_${randomBytes(32).toString('base64')}`
+    const callbackUrl = 'https://agent-nuxt5.example/webhook'
+    const received: Array<{ webhookId: string, data: ReleasePublishedPayload }> = []
+    let challenges = 0
+
+    const fakeFetch: typeof fetch = async (_input, init) => {
+      const rawBody = String(init?.body ?? '')
+      const headers = new Headers(init?.headers)
+      expect(verifyStandardWebhookSignature({
+        secret,
+        webhookId: headers.get('webhook-id') ?? '',
+        webhookTimestamp: headers.get('webhook-timestamp') ?? '',
+        webhookSignature: headers.get('webhook-signature') ?? '',
+        rawBody
+      })).toBe(true)
+
+      const envelope = JSON.parse(rawBody) as { type?: string, challenge?: string, data?: ReleasePublishedPayload }
+      if (envelope.type === 'verification') {
+        challenges++
+        return new Response(JSON.stringify({ challenge: envelope.challenge }), { status: 200 })
+      }
+      if (envelope.data) {
+        received.push({ webhookId: headers.get('webhook-id') ?? '', data: envelope.data })
+      }
+      return new Response(JSON.stringify({ ok: true }), { status: 200 })
+    }
+
+    const handler = createMcpHandler({
+      name: 'Nuxt',
+      oauth: testOAuth,
+      anonymous: true,
+      events: [releasePublished, blogPublished],
+      eventsOptions: {
+        chatgpt: true,
+        webhook: {
+          storage: createStorage(),
+          fetch: fakeFetch
+        }
+      }
+    })
+
+    const listed = await listMcpEvents(handler)
+    expect(listed.map(event => [event.name, event.delivery])).toEqual([
+      ['nuxt.release.published', ['webhook']],
+      ['nuxt.blog.published', ['webhook']]
+    ])
+
+    // Unauthenticated callers cannot subscribe via webhook (requires OAuth sub)
+    const unauth = await subscribeRpc(handler, {
+      name: 'nuxt.release.published',
+      arguments: { repos: ['nuxt/nuxt'] },
+      delivery: { mode: 'webhook', url: callbackUrl, secret }
+    })
+    expect(unauth.error?.message).toMatch(/authenticated caller/)
+
+    // Strict filter schema rejects unknown keys
+    const invalid = await subscribeRpc(handler, {
+      name: 'nuxt.release.published',
+      arguments: { repo: 'nuxt/nuxt' },
+      delivery: { mode: 'webhook', url: callbackUrl, secret }
+    }, { authorization: 'Bearer agent-token' })
+    expect(invalid.error).toBeDefined()
+
+    const sub = await subscribeRpc(handler, {
+      name: 'nuxt.release.published',
+      arguments: { repos: ['nuxt/nuxt'], kinds: ['major'], minMajor: 5 },
+      delivery: { mode: 'webhook', url: callbackUrl, secret }
+    }, { authorization: 'Bearer agent-token' })
+    expect(sub.result?.id).toMatch(/^sub_/)
+    expect(challenges).toBe(1)
+
+    // Non-matching minor module release is skipped; matching Nuxt 5 major release is delivered
+    await emitNuxtReleasePublished({
+      repo: 'nuxt/ui',
+      tag: 'v4.12.0',
+      publishedAt: '2026-12-10T10:00:00.000Z',
+      url: 'https://github.com/nuxt/ui/releases/tag/v4.12.0',
+      body: 'Minor enhancements.'
+    })
+    await emitNuxtReleasePublished({
+      repo: 'nuxt/nuxt',
+      tag: 'v5.0.0',
+      publishedAt: '2026-12-14T12:00:00.000Z',
+      url: 'https://github.com/nuxt/nuxt/releases/tag/v5.0.0',
+      body: '### Breaking Changes\n- Requires Nitro v3 and Vite 8.'
+    })
+
+    expect(received).toHaveLength(1)
+    expect(received[0]!.webhookId).toBe('nuxt-release:nuxt/nuxt:v5.0.0')
+    expect(received[0]!.data.version).toBe('5.0.0')
+    expect(received[0]!.data.kind).toBe('major')
+    expect(received[0]!.data.upgradeGuideUrl).toBe('https://nuxt.com/docs/5.x/getting-started/upgrade')
+    expect(received[0]!.data.body).toContain('Nitro v3')
+  })
+
+  it('filters nuxt.blog.published by category and tags and retries failed webhook deliveries', async () => {
+    const storage = createStorage()
+    const secret = `whsec_${randomBytes(32).toString('base64')}`
+    const callbackUrl = 'https://connectors.api.openai.com/webhook/mcp-events/test123'
+    let attempts = 0
+    const received: BlogPublishedPayload[] = []
+
+    const fakeFetch: typeof fetch = async (_input, init) => {
+      const envelope = JSON.parse(String(init?.body ?? '{}')) as { type?: string, challenge?: string, data?: BlogPublishedPayload }
+      if (envelope.type === 'verification') {
+        return new Response(JSON.stringify({ challenge: envelope.challenge }), { status: 200 })
+      }
+      attempts++
+      if (attempts === 1) return new Response('unavailable', { status: 503 })
+      if (envelope.data) received.push(envelope.data)
+      return new Response(JSON.stringify({ ok: true }), { status: 200 })
+    }
+
+    const handler = createMcpHandler({
+      name: 'Nuxt',
+      oauth: testOAuth,
+      anonymous: true,
+      events: [blogPublished],
+      eventsOptions: {
+        chatgpt: true,
+        webhook: {
+          storage,
+          fetch: fakeFetch
+        }
+      }
+    })
+
+    const sub = await subscribeRpc(handler, {
+      name: 'nuxt.blog.published',
+      arguments: { categories: ['Release'], tags: ['nuxt'] },
+      delivery: { mode: 'webhook', url: callbackUrl, secret }
+    }, { authorization: 'Bearer agent-token' })
+    expect(sub.result?.id).toMatch(/^sub_/)
+
+    await emitNuxtBlogPublished({
+      path: '/blog/article-note',
+      title: 'Community Update',
+      description: 'Monthly roundup.',
+      date: '2026-12-12T00:00:00.000Z',
+      category: 'Article',
+      tags: ['community']
+    })
+    await emitNuxtBlogPublished({
+      path: '/blog/v5',
+      title: 'Announcing Nuxt 5.0',
+      description: 'Nitro v3 and Vite 8.',
+      date: '2026-12-14T12:00:00.000Z',
+      category: 'Release',
+      tags: ['nuxt', 'release']
+    })
+
+    expect(attempts).toBe(1)
+    expect(received).toHaveLength(0)
+
+    vi.useFakeTimers()
+    let retrySummary: Awaited<ReturnType<typeof handler.retryEvents>>
+    try {
+      vi.advanceTimersByTime(120_000)
+      retrySummary = await handler.retryEvents()
+    } finally {
+      vi.useRealTimers()
+    }
+
+    expect(retrySummary).toEqual({ retried: 1, delivered: 1, failed: 0, expired: 0 })
+    expect(attempts).toBe(2)
+    expect(received).toHaveLength(1)
+    expect(received[0]!.url).toBe('https://nuxt.com/blog/v5')
+    expect(received[0]!.rawUrl).toBe('https://nuxt.com/raw/blog/v5.md')
+  })
+})

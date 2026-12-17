@@ -29,7 +29,8 @@ const CAN: Record<McpOAuthScope, string> = {
 }
 
 const PUBLIC_CAN = [
-  { scope: 'public:docs', text: 'Read Nuxt docs, modules, deployment guides, blog posts and releases', tools: [] as string[] }
+  { scope: 'public:docs', text: 'Read Nuxt docs, modules, deployment guides, blog posts and releases', tools: [] as string[] },
+  { scope: 'public:events', text: 'Subscribe to Nuxt release and blog events (MCP Events)', tools: [] as string[] }
 ]
 
 /** Limits that hold whatever scopes are granted. */

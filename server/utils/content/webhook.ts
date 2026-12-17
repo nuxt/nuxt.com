@@ -132,3 +132,40 @@ function sameListing(a: ContentListFile, b: ContentListFile): boolean {
   // and purge every page of the instance.
   return a.path === b.path && hashManifestItem(a) === hashManifestItem(b)
 }
+
+const ZERO_SHA = '0000000000000000000000000000000000000000'
+const COMMIT_SHA_RE = /^[0-9a-f]{40}$/i
+
+/** True when `sha` is a valid non-zero 40-character Git commit SHA. */
+export function isCommitSha(sha?: string): sha is string {
+  return Boolean(sha && COMMIT_SHA_RE.test(sha) && sha !== ZERO_SHA)
+}
+
+/** True when `sha` is GitHub's all-zero ref creation/deletion sentinel. */
+export function isZeroSha(sha?: string): boolean {
+  return sha === ZERO_SHA
+}
+
+/**
+ * Blog posts in `pagePaths` that are now public (non-draft) and were not public in `previousItems`.
+ * Comparing against the pre-push manifest ensures brand-new posts and draft→public transitions emit
+ * once, while edits to already-published posts do not re-fire.
+ */
+export function findNewlyPublishedBlogPosts(
+  pagePaths: string[],
+  previousItems: Record<string, ContentListFile>,
+  newItems: Record<string, ContentListFile>
+): Array<{ path: string, data: Record<string, unknown> }> {
+  const published: Array<{ path: string, data: Record<string, unknown> }> = []
+  for (const path of pagePaths) {
+    if (!path.startsWith('/blog/')) continue
+    const previous = previousItems[path]
+    const wasPublic = Boolean(previous && !(previous.data as Record<string, unknown> | undefined)?.draft)
+    if (wasPublic) continue
+    const item = newItems[path]
+    const data = (item?.data ?? {}) as Record<string, unknown>
+    if (!item || data.draft) continue
+    published.push({ path, data })
+  }
+  return published
+}

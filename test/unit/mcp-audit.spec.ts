@@ -1,8 +1,9 @@
-import { createMcpHandler, createMcpOAuth, defineMcpPrompt, defineMcpResource, defineMcpTool } from '@nuxtjs/mcp-toolkit/server'
+import { createMcpHandler, createMcpOAuth, defineMcpEvent, defineMcpPrompt, defineMcpResource, defineMcpTool } from '@nuxtjs/mcp-toolkit/server'
 import { auditMcpHandler, createMcpTestClient, textOf, toAiSdkTools } from '@nuxtjs/mcp-toolkit/testing'
 import { generateText } from 'ai'
 import { MockLanguageModelV3 } from 'ai/test'
 import { createError } from 'h3'
+import { createStorage } from 'unstorage'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { FEEDBACK_RATINGS } from '../../shared/types/feedback'
 
@@ -21,8 +22,10 @@ vi.stubGlobal('createError', createError)
 vi.stubGlobal('defineMcpTool', defineMcpTool)
 vi.stubGlobal('defineMcpPrompt', defineMcpPrompt)
 vi.stubGlobal('defineMcpResource', defineMcpResource)
+vi.stubGlobal('defineMcpEvent', defineMcpEvent)
 vi.stubGlobal('FEEDBACK_RATINGS', FEEDBACK_RATINGS)
 vi.stubGlobal('useEvent', () => ({}))
+vi.stubGlobal('useStorage', () => createStorage())
 vi.stubGlobal('listInstancePages', async () => [])
 vi.stubGlobal('mcpPostHogClient', { capture: () => {} })
 vi.stubGlobal('fetchModules', async () => [{ name: 'i18n', npm: '@nuxtjs/i18n', description: 'i18n features', category: 'Extensions', type: 'community' }])
@@ -43,13 +46,15 @@ async function loadDefinitions(glob: Record<string, () => Promise<DefinitionModu
 
 const publicToolGlobs = import.meta.glob<DefinitionModule>('../../server/mcp/tools/**/*.ts')
 const publicPromptGlobs = import.meta.glob<DefinitionModule>('../../server/mcp/prompts/**/*.ts')
+const publicEventGlobs = import.meta.glob<DefinitionModule>('../../server/mcp/events/**/*.ts')
 const adminToolGlobs = import.meta.glob<DefinitionModule>('../../server/mcp-admin/tools/**/*.ts')
 const adminPromptGlobs = import.meta.glob<DefinitionModule>('../../server/mcp-admin/prompts/**/*.ts')
 
-const [publicServer, publicTools, publicPrompts, adminServer, adminTools, adminPrompts] = await Promise.all([
+const [publicServer, publicTools, publicPrompts, publicEvents, adminServer, adminTools, adminPrompts] = await Promise.all([
   import('../../server/mcp/index').then(m => m.default),
   loadDefinitions(publicToolGlobs),
   loadDefinitions(publicPromptGlobs),
+  loadDefinitions(publicEventGlobs),
   import('../../server/mcp-admin/index').then(m => m.default),
   loadDefinitions(adminToolGlobs),
   loadDefinitions(adminPromptGlobs)
@@ -63,7 +68,8 @@ const publicHandler = createMcpHandler({
     verify: () => false
   }),
   tools: publicTools as never,
-  prompts: publicPrompts as never
+  prompts: publicPrompts as never,
+  events: publicEvents as never
 })
 
 const adminHandler = createMcpHandler({

@@ -22,6 +22,23 @@ export interface GitHubPushCommit {
 
 export interface GitHubPushPayload {
   ref?: string
+  before?: string
+  after?: string
   repository?: { full_name?: string }
   commits?: GitHubPushCommit[]
+}
+
+/** The subset of GitHub's release webhook payload used to emit `nuxt.release.published`. */
+export interface GitHubReleaseWebhookPayload {
+  action?: string
+  repository?: { full_name?: string }
+  release?: {
+    tag_name?: string
+    name?: string | null
+    body?: string | null
+    draft?: boolean
+    prerelease?: boolean
+    published_at?: string | null
+    html_url?: string
+  }
 }
