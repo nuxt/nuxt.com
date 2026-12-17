@@ -53,6 +53,7 @@ const getResult = defineCachedFunction(async (event: H3Event, { path, sections }
 })
 
 export default defineMcpTool({
+  public: true,
   description: `Retrieves the deployment guide for one hosting provider by path or slug (e.g. "/deploy/vercel", "cloudflare", "netlify", "aws-amplify", "docker"). Use list-deploy-providers to compare options.`,
   inputSchema: inputSchema.meta({ examples: [
     { path: '/deploy/vercel' },

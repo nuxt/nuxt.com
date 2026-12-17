@@ -1,8 +1,9 @@
-import { createMcpHandler, createMcpOAuth, defineMcpPrompt, defineMcpResource, defineMcpTool } from '@nuxtjs/mcp-toolkit/server'
-import { auditMcpHandler, textOf, toAiSdkTools } from '@nuxtjs/mcp-toolkit/testing'
+import { createMcpHandler, createMcpOAuth, defineMcpEvent, defineMcpPrompt, defineMcpResource, defineMcpTool } from '@nuxtjs/mcp-toolkit/server'
+import { auditMcpHandler, createMcpTestClient, textOf, toAiSdkTools } from '@nuxtjs/mcp-toolkit/testing'
 import { generateText } from 'ai'
 import { MockLanguageModelV3 } from 'ai/test'
 import { createError } from 'h3'
+import { createStorage } from 'unstorage'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 import { FEEDBACK_RATINGS } from '../../shared/types/feedback'
 
@@ -21,8 +22,10 @@ vi.stubGlobal('createError', createError)
 vi.stubGlobal('defineMcpTool', defineMcpTool)
 vi.stubGlobal('defineMcpPrompt', defineMcpPrompt)
 vi.stubGlobal('defineMcpResource', defineMcpResource)
+vi.stubGlobal('defineMcpEvent', defineMcpEvent)
 vi.stubGlobal('FEEDBACK_RATINGS', FEEDBACK_RATINGS)
 vi.stubGlobal('useEvent', () => ({}))
+vi.stubGlobal('useStorage', () => createStorage())
 vi.stubGlobal('listInstancePages', async () => [])
 vi.stubGlobal('mcpPostHogClient', { capture: () => {} })
 vi.stubGlobal('fetchModules', async () => [{ name: 'i18n', npm: '@nuxtjs/i18n', description: 'i18n features', category: 'Extensions', type: 'community' }])
@@ -43,13 +46,15 @@ async function loadDefinitions(glob: Record<string, () => Promise<DefinitionModu
 
 const publicToolGlobs = import.meta.glob<DefinitionModule>('../../server/mcp/tools/**/*.ts')
 const publicPromptGlobs = import.meta.glob<DefinitionModule>('../../server/mcp/prompts/**/*.ts')
+const publicEventGlobs = import.meta.glob<DefinitionModule>('../../server/mcp/events/**/*.ts')
 const adminToolGlobs = import.meta.glob<DefinitionModule>('../../server/mcp-admin/tools/**/*.ts')
 const adminPromptGlobs = import.meta.glob<DefinitionModule>('../../server/mcp-admin/prompts/**/*.ts')
 
-const [publicServer, publicTools, publicPrompts, adminServer, adminTools, adminPrompts] = await Promise.all([
+const [publicServer, publicTools, publicPrompts, publicEvents, adminServer, adminTools, adminPrompts] = await Promise.all([
   import('../../server/mcp/index').then(m => m.default),
   loadDefinitions(publicToolGlobs),
   loadDefinitions(publicPromptGlobs),
+  loadDefinitions(publicEventGlobs),
   import('../../server/mcp-admin/index').then(m => m.default),
   loadDefinitions(adminToolGlobs),
   loadDefinitions(adminPromptGlobs)
@@ -57,8 +62,14 @@ const [publicServer, publicTools, publicPrompts, adminServer, adminTools, adminP
 
 const publicHandler = createMcpHandler({
   ...publicServer,
+  oauth: createMcpOAuth({
+    resource: 'http://localhost/mcp',
+    issuer: 'http://localhost',
+    verify: () => false
+  }),
   tools: publicTools as never,
-  prompts: publicPrompts as never
+  prompts: publicPrompts as never,
+  events: publicEvents as never
 })
 
 const adminHandler = createMcpHandler({
@@ -80,7 +91,8 @@ describe('MCP catalog audit', () => {
   it('passes strict contract and token-budget checks on the public /mcp server', async () => {
     const report = await auditMcpHandler(publicHandler, {
       strict: true,
-      maxCatalogTokens: 6700,
+      // `anonymous: true` adds OAuth `securitySchemes` metadata to each public tool entry.
+      maxCatalogTokens: 7000,
       maxDescriptionLength: 1600
     })
 
@@ -154,5 +166,33 @@ describe('toAiSdkTools bridge', () => {
       npm: '@nuxtjs/i18n',
       url: 'https://nuxt.com/modules/i18n'
     })
+  })
+
+  it('allows anonymous send-feedback calls and delivers reports to observers', async () => {
+    const reports: unknown[] = []
+    const handler = createMcpHandler({
+      ...publicServer,
+      oauth: createMcpOAuth({
+        resource: 'http://localhost/mcp',
+        issuer: 'http://localhost',
+        verify: () => false
+      }),
+      tools: publicTools as never,
+      prompts: publicPrompts as never,
+      observers: [{ name: 'test-feedback', feedback: report => void reports.push(report) }]
+    })
+
+    const client = await createMcpTestClient(handler)
+    const result = await client.callTool({
+      name: 'send-feedback',
+      arguments: {
+        kind: 'missing',
+        summary: 'Anonymous feedback check'
+      }
+    })
+
+    expect(result.isError).not.toBe(true)
+    expect(reports).toHaveLength(1)
+    expect(reports[0]).toMatchObject({ kind: 'missing', summary: 'Anonymous feedback check' })
   })
 })

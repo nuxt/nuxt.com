@@ -131,6 +131,7 @@ async function auditProject(event: H3Event, { dependencies, target = '4.x' }: z.
 }
 
 export default defineMcpTool({
+  public: true,
   description: `Audits a Nuxt project's package.json dependencies against Nuxt 4.x or 5.x in one call. Checks installed Nuxt modules against the live registry and nuxt.care health, flags deprecated packages, and lists dedicated MCP servers for installed modules.`,
   inputSchema: inputSchema.meta({ examples: [
     { dependencies: { 'nuxt': '^4.6.4', '@nuxt/ui': '^4.11.0', '@nuxtjs/google-fonts': '^3.2.0' }, target: '4.x' }

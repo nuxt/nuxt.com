@@ -20,6 +20,7 @@ function scopePrefix(scope: z.output<typeof inputSchema>['scope'], version: CliD
 }
 
 export default defineMcpTool({
+  public: true,
   description: `Full-text search across Nuxt docs (v3/v4/v5, including Nostics error codes and CLI), runnable examples, deploy guides, hosted module docs (/modules/<slug>), and release blog posts. Returns top matching sections with paths and anchors.
 
 Use first for Nuxt how-to questions, composables, config options, SSR/hydration, Nitro/routeRules, testing, or upgrading. Use keywords, not full sentences. For a known page path (e.g. /docs/4.x/directory-structure/server for server/api naming), call get-documentation-page directly.`,

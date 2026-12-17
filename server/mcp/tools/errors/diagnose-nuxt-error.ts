@@ -116,6 +116,7 @@ const getResult = defineCachedFunction(async (event: H3Event, { query, version =
 })
 
 export default defineMcpTool({
+  public: true,
   description: `Diagnoses a Nuxt error code (Nostics NUXT_E*/NUXT_B*) or build/runtime error message by looking up official /docs/<version>/errors/* pages and searching recent GitHub issues across nuxt, nuxt-modules, and nuxt-content.`,
   inputSchema: inputSchema.meta({ examples: [
     { query: 'NUXT_E1001' },

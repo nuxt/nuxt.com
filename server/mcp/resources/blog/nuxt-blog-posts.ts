@@ -45,6 +45,7 @@ const getResult = defineCachedFunction(async (event: H3Event, uri: URL) => {
 })
 
 export default defineMcpResource({
+  public: true,
   uri: 'resource://nuxt-com/blog-posts',
   description: 'Complete list of Nuxt blog posts including releases, tutorials, and announcements',
   handler: uri => getResult(useEvent(), uri)
