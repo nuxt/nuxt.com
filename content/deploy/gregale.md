@@ -18,15 +18,17 @@ Nuxt supports deploying to [Gregale](https://gregale.dev) with zero configuratio
    gregale login
    ```
 
-2. Deploy from your project directory:
+2. Deploy from your project directory. If your repository has an `origin` remote, this command uploads the committed `HEAD`. Otherwise, it uploads the files on disk:
 
    ```bash [Terminal]
    gregale deploy
    ```
 
-   If your Git repository has an `origin` remote, Gregale deploys the committed `HEAD`. Otherwise, it uses the files on disk. To include uncommitted changes, run `gregale deploy --source=worktree`.
+   To include uncommitted changes in a repository with an `origin` remote, use `gregale deploy --source=worktree` instead.
 
-   Gregale uses your lockfile to choose a package manager, installs dependencies and runs the `build` script in `package.json` (usually `nuxt build`). If you have no `start` script, the default command is `node .output/server/index.mjs`. A `hosting.start` setting in `gregale.yaml` overrides the start command.
+   For a standard Nuxt starter without a Dockerfile, Gregale selects the package manager from your lockfile, installs dependencies and runs the `build` script in `package.json` (usually `nuxt build`).
+
+   Gregale uses `hosting.start` in `gregale.yaml` first, then the `web:` entry in a `Procfile`, then the command detected by the build (such as a `start` script). If none is set, the Nuxt default is `node .output/server/index.mjs`.
 
 3. On paid plans, a new app's URL requires a Gregale API key. To make it public:
 
