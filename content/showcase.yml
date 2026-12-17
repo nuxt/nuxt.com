@@ -604,3 +604,11 @@ websites:
       height: 42
     screenshotOptions:
       delay: 4
+  - name: Forza
+    url: https://forza.net/
+    industry: Travel & Leisure
+    logo:
+      width: 97
+      height: 58
+    screenshotOptions:
+      delay: 4
