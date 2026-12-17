@@ -38,11 +38,14 @@ Paths are returned by the tools; don't guess them.`,
     }
   }),
   anonymous: true,
-  // MCP Events (SEP-3415 + ChatGPT webhook dialect) for reactive release & blog notifications.
+  // MCP Events (SEP-3415 poll + ChatGPT webhook dialect) for reactive release & blog notifications.
   eventsOptions: {
-    webhook: {
-      storage: 'upstash'
-    }
+    storage: 'upstash',
+    poll: {
+      maxEntries: 100,
+      intervalMs: 3_600_000
+    },
+    webhook: true
   },
   // Agents may say why they call a tool; evlog records it as `mcp.tool.intent`, so the docs team sees what they looked for.
   intent: true,

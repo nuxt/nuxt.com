@@ -2,28 +2,22 @@ import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { createMcpHandler, createMcpOAuth, defineMcpEvent } from '@nuxtjs/mcp-toolkit/server'
 import { listMcpEvents, pollMcpEvent } from '@nuxtjs/mcp-toolkit/testing'
 import { createStorage } from 'unstorage'
-import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 
 vi.mock('nitropack/runtime', () => ({ defineCachedFunction: <T>(fn: T) => fn }))
 
-import {
-  createUpstashEventLogStorage,
-  type BlogPublishedPayload,
-  type ReleasePublishedPayload
+import type {
+  BlogPublishedPayload,
+  ReleasePublishedPayload
 } from '../../server/utils/mcp-events'
 
 vi.stubGlobal('defineMcpEvent', defineMcpEvent)
-vi.stubEnv('UPSTASH_REDIS_REST_URL', '')
-vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', '')
-vi.stubEnv('KV_REST_API_URL', '')
-vi.stubEnv('KV_REST_API_TOKEN', '')
 afterAll(() => {
   vi.unstubAllGlobals()
-  vi.unstubAllEnvs()
 })
 
-const { default: releasePublished, emitNuxtReleasePublished, releaseEventLog } = await import('../../server/mcp/events/release-published')
-const { default: blogPublished, emitNuxtBlogPublished, blogEventLog } = await import('../../server/mcp/events/blog-published')
+const { default: releasePublished, emitNuxtReleasePublished } = await import('../../server/mcp/events/release-published')
+const { default: blogPublished, emitNuxtBlogPublished } = await import('../../server/mcp/events/blog-published')
 
 const MCP_MODERN_PROTOCOL_VERSION = '2026-07-28'
 
@@ -91,11 +85,6 @@ async function subscribeRpc(
 }
 
 describe('Nuxt MCP Events (poll and webhook)', () => {
-  beforeEach(async () => {
-    await releaseEventLog.clear()
-    await blogEventLog.clear()
-  })
-
   it('advertises poll and webhook delivery, validates filters, verifies HMAC challenge, and delivers filtered releases', async () => {
     const secret = `whsec_${randomBytes(32).toString('base64')}`
     const callbackUrl = 'https://agent-nuxt5.example/webhook'
@@ -131,8 +120,12 @@ describe('Nuxt MCP Events (poll and webhook)', () => {
       events: [releasePublished, blogPublished],
       eventsOptions: {
         chatgpt: true,
+        storage: createStorage(),
+        poll: {
+          maxEntries: 100,
+          intervalMs: 3_600_000
+        },
         webhook: {
-          storage: createStorage(),
           fetch: fakeFetch
         }
       }
@@ -275,9 +268,12 @@ describe('Nuxt MCP Events (poll and webhook)', () => {
       events: [releasePublished, blogPublished],
       eventsOptions: {
         chatgpt: true,
-        webhook: {
-          storage: createStorage()
-        }
+        storage: createStorage(),
+        poll: {
+          maxEntries: 100,
+          intervalMs: 3_600_000
+        },
+        webhook: true
       }
     })
 
@@ -296,7 +292,7 @@ describe('Nuxt MCP Events (poll and webhook)', () => {
     })
     expect(releaseBoot.events).toEqual([])
     expect(releaseBoot.cursor).toBe('1')
-    expect(releaseBoot.nextPollMs).toBe(60_000)
+    expect(releaseBoot.nextPollMs).toBe(3_600_000)
 
     await emitNuxtReleasePublished({
       repo: 'nuxt/ui',
@@ -374,37 +370,6 @@ describe('Nuxt MCP Events (poll and webhook)', () => {
     expect(blogPoll.events[0]!.data.rawUrl).toBe('https://nuxt.com/raw/blog/v5.md')
   })
 
-  it('persists event log entries through Upstash REST commands under the mcp-events namespace', async () => {
-    const kv = new Map<string, string>()
-    const commands: string[][] = []
-    const fakeFetch: typeof fetch = async (input, init) => {
-      expect(String(input)).toBe('https://example.upstash.io')
-      expect(new Headers(init?.headers).get('authorization')).toBe('Bearer test-token')
-      const cmd = JSON.parse(String(init?.body ?? '[]')) as string[]
-      commands.push(cmd)
-      if (cmd[0] === 'GET') {
-        return new Response(JSON.stringify({ result: kv.get(cmd[1]!) ?? null }), { status: 200 })
-      }
-      if (cmd[0] === 'SET') {
-        kv.set(cmd[1]!, cmd[2]!)
-        return new Response(JSON.stringify({ result: 'OK' }), { status: 200 })
-      }
-      if (cmd[0] === 'UNLINK') {
-        kv.delete(cmd[1]!)
-        return new Response(JSON.stringify({ result: 1 }), { status: 200 })
-      }
-      throw new Error(`Unexpected command: ${cmd[0]}`)
-    }
-
-    const storage = createUpstashEventLogStorage('https://example.upstash.io/', 'test-token', fakeFetch)
-    await storage.setItem('log:nuxt.release.published:state', { headSeq: 1, trimmedBefore: 0, entries: [] })
-    expect(kv.has('mcp-events:log:nuxt.release.published:state')).toBe(true)
-    expect(await storage.getItem('log:nuxt.release.published:state')).toEqual({ headSeq: 1, trimmedBefore: 0, entries: [] })
-    await storage.removeItem('log:nuxt.release.published:state')
-    expect(await storage.getItem('log:nuxt.release.published:state')).toBeNull()
-    expect(commands.map(c => c[0])).toEqual(['SET', 'GET', 'UNLINK', 'GET'])
-  })
-
   it('still delivers webhook notifications if appending to the poll log fails', async () => {
     const secret = `whsec_${randomBytes(32).toString('base64')}`
     const callbackUrl = 'https://agent-nuxt5.example/webhook-resilience'
@@ -419,6 +384,23 @@ describe('Nuxt MCP Events (poll and webhook)', () => {
       return new Response(JSON.stringify({ ok: true }), { status: 200 })
     }
 
+    let failLog = false
+    const pollStore = new Map<string, unknown>()
+    const failingPollStorage = {
+      getItem: async (key: string) => {
+        if (failLog) throw new Error('Upstash timeout')
+        return pollStore.get(key) ?? null
+      },
+      setItem: async (key: string, value: unknown) => {
+        if (failLog) throw new Error('Upstash timeout')
+        pollStore.set(key, value)
+      },
+      removeItem: async (key: string) => {
+        pollStore.delete(key)
+      },
+      getKeys: async (base: string) => [...pollStore.keys()].filter(key => key.startsWith(base))
+    }
+
     const handler = createMcpHandler({
       name: 'Nuxt',
       oauth: testOAuth,
@@ -426,6 +408,9 @@ describe('Nuxt MCP Events (poll and webhook)', () => {
       events: [releasePublished],
       eventsOptions: {
         chatgpt: true,
+        poll: {
+          storage: failingPollStorage
+        },
         webhook: {
           storage: createStorage(),
           fetch: fakeFetch
@@ -440,7 +425,7 @@ describe('Nuxt MCP Events (poll and webhook)', () => {
     }, { authorization: 'Bearer agent-token' })
     expect(sub.result?.id).toMatch(/^sub_/)
 
-    const appendSpy = vi.spyOn(releaseEventLog, 'append').mockRejectedValueOnce(new Error('Upstash timeout'))
+    failLog = true
     const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
     try {
       await emitNuxtReleasePublished({
@@ -451,7 +436,6 @@ describe('Nuxt MCP Events (poll and webhook)', () => {
         body: 'Resilience check.'
       })
     } finally {
-      appendSpy.mockRestore()
       errorSpy.mockRestore()
     }
 
