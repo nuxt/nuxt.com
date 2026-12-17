@@ -48,7 +48,7 @@ export default defineHandler(async (event) => {
     return { key, ...await instance.refresh() }
   }))
   const updated = results.filter(({ from, to }) => from !== to)
-  const invalidated = [...new Set(updated.flatMap(result => result.tags.filter(isPurgedTag)))]
+  const invalidated = [...new Set(updated.flatMap(result => result.tags))]
   const warmed = [...new Set(updated.flatMap(result => result.urls.warm.filter(isWarmedUrl)))]
   const site = updated.find(({ key }) => key === 'site')
   const posts = site?.changed.some(path => path.startsWith('/blog/')) ? await newlyPublishedBlogPosts(site.from, site.changed) : []
