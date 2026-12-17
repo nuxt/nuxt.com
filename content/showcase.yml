@@ -153,8 +153,6 @@ websites:
       width: 295
       height: 73
       scale: 1.2
-  # - name: BackMarket
-  #   url: https://www.backmarket.com/
   - name: Mc Donalds France
     url: https://www.mcdonalds.fr/
     industry: Retail & Food
@@ -580,4 +578,29 @@ websites:
       hideElements: ['.age-gate', '#onetrust-consent-sdk', '.popin-push-1829']
       removeElements: ['.age-gate', '#onetrust-consent-sdk', '.popin-push-1829']
       scripts: ["document.body.classList.remove('age-gate--open'); document.getElementById('main').style.filter = 'none'"]
+      delay: 4
+  - name: Back Market
+    url: https://www.backmarket.com/
+    industry: Retail & Food
+    logo:
+      width: 1500.45
+      height: 168.72
+    screenshotOptions:
+      delay: 3
+  - name: Metacritic
+    url: https://www.metacritic.com/
+    industry: Travel & Leisure
+    logo:
+      width: 176
+      height: 40
+    screenshotOptions:
+      removeElements: ['#onetrust-consent-sdk', '.fandom-ad-sticky-container', '.fandom-ad-wrapper', 'output.absolute']
+      delay: 4
+  - name: FOX Sports
+    url: https://www.foxsports.com/
+    industry: Travel & Leisure
+    logo:
+      width: 69
+      height: 42
+    screenshotOptions:
       delay: 4
