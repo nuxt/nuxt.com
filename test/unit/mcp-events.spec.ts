@@ -1,21 +1,22 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto'
 import { createMcpHandler, createMcpOAuth, defineMcpEvent } from '@nuxtjs/mcp-toolkit/server'
-import { listMcpEvents } from '@nuxtjs/mcp-toolkit/testing'
+import { listMcpEvents, pollMcpEvent } from '@nuxtjs/mcp-toolkit/testing'
 import { createStorage } from 'unstorage'
-import { afterAll, describe, expect, it, vi } from 'vitest'
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('nitropack/runtime', () => ({ defineCachedFunction: <T>(fn: T) => fn }))
 
-import type {
-  BlogPublishedPayload,
-  ReleasePublishedPayload
+import {
+  createUpstashEventLogStorage,
+  type BlogPublishedPayload,
+  type ReleasePublishedPayload
 } from '../../server/utils/mcp-events'
 
 vi.stubGlobal('defineMcpEvent', defineMcpEvent)
 afterAll(() => vi.unstubAllGlobals())
 
-const { default: releasePublished, emitNuxtReleasePublished } = await import('../../server/mcp/events/release-published')
-const { default: blogPublished, emitNuxtBlogPublished } = await import('../../server/mcp/events/blog-published')
+const { default: releasePublished, emitNuxtReleasePublished, releaseEventLog } = await import('../../server/mcp/events/release-published')
+const { default: blogPublished, emitNuxtBlogPublished, blogEventLog } = await import('../../server/mcp/events/blog-published')
 
 const MCP_MODERN_PROTOCOL_VERSION = '2026-07-28'
 
@@ -82,8 +83,13 @@ async function subscribeRpc(
   return await response.json() as { result?: { id: string }, error?: { code: number, message: string } }
 }
 
-describe('Nuxt MCP Events (webhook-only)', () => {
-  it('advertises webhook-only delivery, validates filters, verifies HMAC challenge, and delivers filtered releases', async () => {
+describe('Nuxt MCP Events (poll and webhook)', () => {
+  beforeEach(async () => {
+    await releaseEventLog.clear()
+    await blogEventLog.clear()
+  })
+
+  it('advertises poll and webhook delivery, validates filters, verifies HMAC challenge, and delivers filtered releases', async () => {
     const secret = `whsec_${randomBytes(32).toString('base64')}`
     const callbackUrl = 'https://agent-nuxt5.example/webhook'
     const received: Array<{ webhookId: string, data: ReleasePublishedPayload }> = []
@@ -127,8 +133,8 @@ describe('Nuxt MCP Events (webhook-only)', () => {
 
     const listed = await listMcpEvents(handler)
     expect(listed.map(event => [event.name, event.delivery])).toEqual([
-      ['nuxt.release.published', ['webhook']],
-      ['nuxt.blog.published', ['webhook']]
+      ['nuxt.release.published', ['poll', 'webhook']],
+      ['nuxt.blog.published', ['poll', 'webhook']]
     ])
 
     // Unauthenticated callers cannot subscribe via webhook (requires OAuth sub)
@@ -252,5 +258,143 @@ describe('Nuxt MCP Events (webhook-only)', () => {
     expect(received).toHaveLength(1)
     expect(received[0]!.url).toBe('https://nuxt.com/blog/v5')
     expect(received[0]!.rawUrl).toBe('https://nuxt.com/raw/blog/v5.md')
+  })
+
+  it('serves anonymous events/poll with bootstrap cursors, filtering, and eventId deduplication', async () => {
+    const handler = createMcpHandler({
+      name: 'Nuxt',
+      oauth: testOAuth,
+      anonymous: true,
+      events: [releasePublished, blogPublished],
+      eventsOptions: {
+        chatgpt: true,
+        webhook: {
+          storage: createStorage()
+        }
+      }
+    })
+
+    // Historical event emitted before client subscribes is not replayed on bootstrap poll
+    await emitNuxtReleasePublished({
+      repo: 'nuxt/nuxt',
+      tag: 'v4.7.0',
+      publishedAt: '2026-12-01T10:00:00.000Z',
+      url: 'https://github.com/nuxt/nuxt/releases/tag/v4.7.0',
+      body: 'Older minor release.'
+    })
+
+    const releaseBoot = await pollMcpEvent<ReleasePublishedPayload>(handler, {
+      name: 'nuxt.release.published',
+      arguments: { repos: ['nuxt/nuxt'], kinds: ['major'], minMajor: 5 }
+    })
+    expect(releaseBoot.events).toEqual([])
+    expect(releaseBoot.cursor).toBe('1')
+    expect(releaseBoot.nextPollMs).toBe(60_000)
+
+    await emitNuxtReleasePublished({
+      repo: 'nuxt/ui',
+      tag: 'v5.0.0',
+      publishedAt: '2026-12-14T10:00:00.000Z',
+      url: 'https://github.com/nuxt/ui/releases/tag/v5.0.0',
+      body: 'Different repo.'
+    })
+    await emitNuxtReleasePublished({
+      repo: 'nuxt/nuxt',
+      tag: 'v5.0.0',
+      publishedAt: '2026-12-14T12:00:00.000Z',
+      url: 'https://github.com/nuxt/nuxt/releases/tag/v5.0.0',
+      body: '### Breaking Changes\n- Nitro v3.'
+    })
+    // Duplicate release emission with the same repo+tag does not add a second entry
+    await emitNuxtReleasePublished({
+      repo: 'nuxt/nuxt',
+      tag: 'v5.0.0',
+      publishedAt: '2026-12-14T12:00:00.000Z',
+      url: 'https://github.com/nuxt/nuxt/releases/tag/v5.0.0',
+      body: '### Breaking Changes\n- Nitro v3.'
+    })
+
+    const releasePoll = await pollMcpEvent<ReleasePublishedPayload>(handler, {
+      name: 'nuxt.release.published',
+      arguments: { repos: ['nuxt/nuxt'], kinds: ['major'], minMajor: 5 },
+      cursor: releaseBoot.cursor
+    })
+    expect(releasePoll.events).toHaveLength(1)
+    expect(releasePoll.events[0]!.eventId).toBe('nuxt-release:nuxt/nuxt:v5.0.0')
+    expect(releasePoll.events[0]!.data.upgradeGuideUrl).toBe('https://nuxt.com/docs/5.x/getting-started/upgrade')
+    expect(releasePoll.cursor).toBe('3')
+
+    const releaseIdle = await pollMcpEvent<ReleasePublishedPayload>(handler, {
+      name: 'nuxt.release.published',
+      arguments: { repos: ['nuxt/nuxt'], kinds: ['major'], minMajor: 5 },
+      cursor: releasePoll.cursor
+    })
+    expect(releaseIdle.events).toEqual([])
+    expect(releaseIdle.cursor).toBe('3')
+
+    // Blog poll filters by category and tags
+    const blogBoot = await pollMcpEvent<BlogPublishedPayload>(handler, {
+      name: 'nuxt.blog.published',
+      arguments: { categories: ['Release'], tags: ['nuxt'] }
+    })
+    expect(blogBoot.events).toEqual([])
+    expect(blogBoot.cursor).toBe('0')
+
+    await emitNuxtBlogPublished({
+      path: '/blog/other-note',
+      title: 'Community Notes',
+      description: 'Monthly digest.',
+      date: '2026-12-13T00:00:00.000Z',
+      category: 'Article',
+      tags: ['community']
+    })
+    await emitNuxtBlogPublished({
+      path: '/blog/v5',
+      title: 'Announcing Nuxt 5.0',
+      description: 'Nitro v3 and Vite 8.',
+      date: '2026-12-14T12:00:00.000Z',
+      category: 'Release',
+      tags: ['nuxt', 'release']
+    })
+
+    const blogPoll = await pollMcpEvent<BlogPublishedPayload>(handler, {
+      name: 'nuxt.blog.published',
+      arguments: { categories: ['Release'], tags: ['nuxt'] },
+      cursor: blogBoot.cursor
+    })
+    expect(blogPoll.events).toHaveLength(1)
+    expect(blogPoll.events[0]!.data.url).toBe('https://nuxt.com/blog/v5')
+    expect(blogPoll.events[0]!.data.rawUrl).toBe('https://nuxt.com/raw/blog/v5.md')
+  })
+
+  it('persists event log entries through Upstash REST commands under the mcp-events namespace', async () => {
+    const kv = new Map<string, string>()
+    const commands: string[][] = []
+    const fakeFetch: typeof fetch = async (input, init) => {
+      expect(String(input)).toBe('https://example.upstash.io')
+      expect(new Headers(init?.headers).get('authorization')).toBe('Bearer test-token')
+      const cmd = JSON.parse(String(init?.body ?? '[]')) as string[]
+      commands.push(cmd)
+      if (cmd[0] === 'GET') {
+        return new Response(JSON.stringify({ result: kv.get(cmd[1]!) ?? null }), { status: 200 })
+      }
+      if (cmd[0] === 'SET') {
+        kv.set(cmd[1]!, cmd[2]!)
+        return new Response(JSON.stringify({ result: 'OK' }), { status: 200 })
+      }
+      if (cmd[0] === 'UNLINK') {
+        kv.delete(cmd[1]!)
+        return new Response(JSON.stringify({ result: 1 }), { status: 200 })
+      }
+      throw new Error(`Unexpected command: ${cmd[0]}`)
+    }
+
+    const storage = createUpstashEventLogStorage('https://example.upstash.io/', 'test-token', fakeFetch)
+    await storage.setItem('log:nuxt.release.published:state', { headSeq: 1, trimmedBefore: 0, entries: [] })
+    expect(kv.has('mcp-events:log:nuxt.release.published:state')).toBe(true)
+    expect(await storage.getItem('log:nuxt.release.published:state')).toEqual({ headSeq: 1, trimmedBefore: 0, entries: [] })
+    await storage.removeItem('log:nuxt.release.published:state')
+    expect(await storage.getItem('log:nuxt.release.published:state')).toBeNull()
+    expect(commands.map(c => c[0])).toEqual(['SET', 'GET', 'UNLINK', 'GET'])
   })
 })

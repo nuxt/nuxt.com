@@ -1,5 +1,7 @@
+import { createMcpEventLog } from '@nuxtjs/mcp-toolkit/server'
 import {
   buildReleaseEventPayload,
+  createMcpEventLogStorage,
   matchesReleaseFilter,
   releasePublishedInputSchema,
   releasePublishedPayloadSchema,
@@ -7,16 +9,25 @@ import {
   type ReleasePublishedPayload
 } from '../../utils/mcp-events'
 
+export const releaseEventLog = createMcpEventLog<ReleasePublishedPayload>({
+  storage: createMcpEventLogStorage(),
+  prefix: 'log:nuxt.release.published',
+  // Each release body can be up to 16 KB, so cap the single-key log at 50 entries.
+  maxEntries: 50
+})
+
 const releasePublished = defineMcpEvent({
   name: 'nuxt.release.published',
   title: 'Nuxt Release Published',
-  description: 'Fires via webhook when a Nuxt core or official module GitHub release is published, including release notes and upgrade guide links.',
+  description: 'Fires when a Nuxt core or official module GitHub release is published, including release notes and upgrade guide links.',
   group: 'releases',
   tags: ['nuxt', 'releases', 'changelog'],
   public: true,
+  pollIntervalMs: 60_000,
   inputSchema: releasePublishedInputSchema,
   payloadSchema: releasePublishedPayloadSchema,
   authorize: () => true,
+  check: (args, position) => releaseEventLog.poll(position, occurrence => matchesReleaseFilter(args, occurrence.data)),
   match: (args, occurrence) => matchesReleaseFilter(args, occurrence.data)
 })
 
@@ -28,6 +39,7 @@ export async function emitNuxtReleasePublished(
 ): Promise<{ eventId: string, data: ReleasePublishedPayload }> {
   const data = buildReleaseEventPayload(source)
   const eventId = options?.eventId ?? `nuxt-release:${data.repo}:${data.tag}`
-  await releasePublished.emit({ eventId, timestamp: data.publishedAt, data })
+  const recorded = await releaseEventLog.append({ eventId, timestamp: data.publishedAt, data })
+  await releasePublished.emit(recorded)
   return { eventId, data }
 }

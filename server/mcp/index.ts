@@ -20,7 +20,7 @@ export default defineMcpServer({
 - Modules: \`list-modules\` (multi-word search + \`compatibility\` filter), \`get-module\` for details and compatibility.
 - Deployment: \`list-deploy-providers\`, \`get-deploy-provider\`.
 - Releases & dependency bumps: \`get-changelog\` (pass \`from\`/\`to\` versions for compact upgrade deltas), release posts via \`list-blog-posts\` and \`get-blog-post\`.
-- Monitoring new releases & blog posts (MCP Events, SEP-3415 webhooks): subscribe to \`nuxt.release.published\` (filter by \`repos\`, \`kinds\`, \`minMajor\`) and \`nuxt.blog.published\` (\`categories\`, \`tags\`).
+- Monitoring new releases & blog posts (MCP Events, SEP-3415 poll and webhooks): subscribe to \`nuxt.release.published\` (filter by \`repos\`, \`kinds\`, \`minMajor\`) and \`nuxt.blog.published\` (\`categories\`, \`tags\`).
 - Reproductions: \`create-reproduction\` returns a play.nuxt.com link.
 
 Paths are returned by the tools; don't guess them.`,
