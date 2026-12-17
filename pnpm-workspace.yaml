@@ -7,9 +7,9 @@ overrides:
   # TODO: drop once @diglot/comark accepts comark 0.10 (it requires `^0.8.1`).
   # One copy: comark-content's parser runs the plugins we build from comark.
   comark: 0.10.1
-  # TODO: drop once comark-content releases scoped cache tags (comarkdown/comark-content#211).
+  # TODO: drop once comark-content releases `content.from()` and scoped cache tags (on main, not yet on npm).
   # One copy, so Nuxt Content's `content` client has it too.
-  comark-content: https://pkg.pr.new/comark-content@f673931
+  comark-content: https://pkg.pr.new/comark-content@5c1b36f
   nostics: ^1.4.0
   # chat@4.34.0 pins the 4.1.0-beta.2 prerelease, flagged as a downgrade by check-provenance.
   # Scoped to `chat`: `workflow` needs its own `@workflow/serde` major.
@@ -58,8 +58,6 @@ permissions:
     skills: false
 
 patchedDependencies:
-  # v4's type generator needs the field registry for markdownField() in the site schema.
-  '@nuxt/content@4.0.0': patches/@nuxt__content@4.0.0.patch
   # Redraw once the map texture loads, and free it on destroy: https://github.com/shuding/cobe/pull/125
   cobe@2.0.1: patches/cobe@2.0.1.patch
 
