@@ -91,6 +91,22 @@ describe('GitHub revalidation webhook', () => {
     expect(purge).not.toHaveBeenCalled()
   })
 
+  it('warms at most 8 URLs at a time, so a navigation change does not flood the deployment', async () => {
+    const urls = Array.from({ length: 20 }, (_, i) => `/docs/4.x/page-${i}`)
+    from.mockReturnValue({ refresh: async () => ({ from: 'old', to: 'new', changed: [], removed: [], tags: [], urls: { warm: urls } }) })
+    let active = 0
+    let peak = 0
+    warm.mockImplementation(async () => {
+      peak = Math.max(peak, ++active)
+      await new Promise(resolve => setTimeout(resolve, 1))
+      active--
+    })
+    await deliver('nuxt/nuxt', 'refs/heads/4.x')
+    await vi.mocked(waitUntil).mock.calls[0]![0]
+    expect(warm).toHaveBeenCalledTimes(20)
+    expect(peak).toBe(8)
+  })
+
   it('purges older docs versions without warming them', async () => {
     from.mockReturnValue({
       refresh: async () => ({

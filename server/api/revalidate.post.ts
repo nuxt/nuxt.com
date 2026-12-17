@@ -1,5 +1,5 @@
 import { invalidateByTag, waitUntil } from '@vercel/functions'
-import { repoSlug, WebhookVerificationError } from 'forges'
+import { repoSlug, WebhookVerificationError, type ForgeEvent } from 'forges'
 import { github } from 'forges/github'
 import { content } from '../content'
 import { instanceName } from '#shared/utils/content'
@@ -9,8 +9,23 @@ import type { GitHubPushPayload, GitHubReleaseWebhookPayload } from '../types/gi
 import { CHANGELOG_REPOS, type ChangelogRepo } from '../utils/changelog'
 import { emitNuxtBlogPublished } from '../mcp/events/blog-published'
 import { emitNuxtReleasePublished } from '../mcp/events/release-published'
-import { createError, defineHandler, getRequestHeader, getRequestURL, useRuntimeConfig } from 'nuxt/server'
+import { createError, defineHandler, getRequestURL, useRuntimeConfig } from 'nuxt/server'
 
+/** Each request renders a page on this deployment: limit how many run at once. */
+const CONCURRENCY = 8
+
+/** Requests to this deployment, past Vercel Authentication on previews. */
+interface Origin {
+  baseURL: string
+  headers: Record<string, string>
+}
+
+/**
+ * GitHub webhook for content pushes and releases:
+ * - a release refreshes the changelog and notifies MCP subscribers
+ * - a push to `nuxt/translations` refreshes its locale bundles
+ * - a push to a content repository refreshes the instances reading it
+ */
 export default defineHandler(async (event) => {
   const secret = useRuntimeConfig().webhookSecret || process.env.WEBHOOK_SECRET
   if (!secret) {
@@ -20,28 +35,36 @@ export default defineHandler(async (event) => {
   const events = await github({ webhookSecret: secret }).webhooks.ingest({ headers: event.req.headers, body: await event.req.text() }).catch((error) => {
     throw error instanceof WebhookVerificationError ? createError({ status: 401, statusText: 'Invalid signature' }) : error
   })
-  const { origin } = getRequestURL(event, { xForwardedHost: true, xForwardedProto: true })
   const bypass = process.env.VERCEL_AUTOMATION_BYPASS_SECRET
-  const headers: Record<string, string> = bypass ? { 'x-vercel-protection-bypass': bypass } : {}
-
-  if (getRequestHeader(event, 'x-github-event') === 'release') {
-    return publishRelease(events[0]?.payload as GitHubReleaseWebhookPayload, origin, headers)
+  const origin: Origin = {
+    baseURL: getRequestURL(event, { xForwardedHost: true, xForwardedProto: true }).origin,
+    headers: bypass ? { 'x-vercel-protection-bypass': bypass } : {}
   }
 
-  const push = events.find(({ detail }) => detail?.type === 'push')
-  if (!push?.repo || push.detail?.type !== 'push' || !push.detail.ref.startsWith('refs/heads/')) return { skipped: true }
+  const release = events.find(({ detail }) => detail?.type === 'release')
+  if (release) return publishRelease(release.payload as GitHubReleaseWebhookPayload, origin)
 
+  const push = events.find(({ detail }) => detail?.type === 'push')
+  if (!push) return { skipped: true }
+  return refreshPush(push, origin)
+})
+
+/** A push to a branch: refresh the translations or the content instances reading it. */
+async function refreshPush(push: ForgeEvent, origin: Origin) {
+  if (!push.repo || push.detail?.type !== 'push' || !push.detail.ref.startsWith('refs/heads/')) return { skipped: true }
   const repo = repoSlug(push.repo)
   const branch = push.detail.ref.slice('refs/heads/'.length)
 
-  if (isTranslationsPush(repo, branch)) {
-    // Only the original GitHub commits include file lists for translation bundles.
-    return refreshTranslations(push.payload as GitHubPushPayload, origin, headers)
-  }
+  // Only the original GitHub commits include file lists for translation bundles.
+  if (isTranslationsPush(repo, branch)) return refreshTranslations(push.payload as GitHubPushPayload, origin)
 
   const keys = impactedInstances(repo, branch)
   if (!keys.length) return { skipped: true }
+  return refreshContent(keys, origin)
+}
 
+/** Move each instance to its new head, purge what it served, and warm the affected pages. */
+async function refreshContent(keys: ContentInstanceKey[], origin: Origin) {
   const results = await Promise.all(keys.map(async (key) => {
     // refresh() needs the stored pre-push head, even when its TTL has expired.
     const instance = content.from(instanceName(key))
@@ -57,7 +80,7 @@ export default defineHandler(async (event) => {
   for (let i = 0; i < invalidated.length; i += 16) await invalidateByTag(invalidated.slice(i, i + 16))
   if (warmed.length || posts.length) {
     waitUntil((async () => {
-      await Promise.allSettled(warmed.map(url => fetch(new URL(url, origin), { headers })))
+      await requestAll(warmed, url => fetch(new URL(url, origin.baseURL), { headers: origin.headers }))
       // After warming, so subscribers opening the post get the new page.
       for (const post of posts) {
         await emitNuxtBlogPublished(post).catch(error => console.error(`[revalidate] mcp blog event failed for ${post.path}`, error))
@@ -67,10 +90,10 @@ export default defineHandler(async (event) => {
 
   const instances = Object.fromEntries(results.map(({ key, from, to, changed, removed }) => [key, { from, to, changed, removed }]))
   return { instances, invalidated, warmed, published: posts.map(post => post.path) }
-})
+}
 
 /** A published Nuxt or official module release: refresh the changelog and notify MCP subscribers. */
-async function publishRelease(payload: GitHubReleaseWebhookPayload, baseURL: string, headers: Record<string, string>) {
+async function publishRelease(payload: GitHubReleaseWebhookPayload, origin: Origin) {
   const repo = payload?.repository?.full_name
   const release = payload?.release
   if (payload?.action !== 'published' || !release?.tag_name || !release.html_url || release.draft || release.prerelease) {
@@ -94,16 +117,9 @@ async function publishRelease(payload: GitHubReleaseWebhookPayload, baseURL: str
     return { ok: true, event: 'release', repo, tag: release.tag_name, mcpEventId: emitted.eventId, dev: true }
   }
 
-  const token = process.env.VERCEL_BYPASS_TOKEN
   waitUntil((async () => {
     // Releases aren't content: their ISR routes need explicit purges.
-    if (token) {
-      await Promise.allSettled(['/changelog', '/raw/changelog.md'].map(path =>
-        $fetch(path, { baseURL, headers: { ...headers, 'x-prerender-revalidate': token } }).catch((error) => {
-          console.error(`[revalidate] release purge failed for ${path}`, error?.statusCode ?? error?.message ?? error)
-        })
-      ))
-    }
+    await purgeRoutes(['/changelog', '/raw/changelog.md'], origin)
     await emitNuxtReleasePublished(source).catch(error => console.error(`[revalidate] mcp release event failed for ${repo}@${release.tag_name}`, error))
   })())
 
@@ -134,12 +150,11 @@ async function newlyPublishedBlogPosts(before: string | undefined, changed: stri
 }
 
 /** Translation bundles live outside Nuxt Content, so their ISR routes still need explicit purges. */
-async function refreshTranslations(payload: GitHubPushPayload, baseURL: string, headers: Record<string, string>) {
+async function refreshTranslations(payload: GitHubPushPayload, origin: Origin) {
   const locales = rebuiltLocales(payload.commits ?? [])
   if (!locales.length) return { ok: true, skipped: 'no-bundle-changes' }
 
-  const token = process.env.VERCEL_BYPASS_TOKEN
-  if (!token && !import.meta.dev) {
+  if (!process.env.VERCEL_BYPASS_TOKEN && !import.meta.dev) {
     throw createError({ status: 501, statusText: 'Translation revalidation is not configured' })
   }
 
@@ -153,17 +168,22 @@ async function refreshTranslations(payload: GitHubPushPayload, baseURL: string, 
     for (const path of indexableChanged) paths.add(path).add(payloadUrlForPage(path))
   }
 
-  if (token && !import.meta.dev) {
-    const purgeHeaders = { ...headers, 'x-prerender-revalidate': token }
-    const routes = [...paths]
-    waitUntil((async () => {
-      // A navigation change can affect every translated page. Limit concurrent SSR renders.
-      for (let i = 0; i < routes.length; i += 8) {
-        await Promise.all(routes.slice(i, i + 8).map(path => $fetch(path, { baseURL, headers: purgeHeaders }).catch((error) => {
-          if (error?.statusCode !== 404) console.error(`[revalidate] ${path}`, error?.message ?? error)
-        })))
-      }
-    })())
-  }
+  if (!import.meta.dev) waitUntil(purgeRoutes([...paths], origin))
   return { ok: true, refreshed, routes: { total: paths.size } }
+}
+
+/** Regenerate ISR routes that no content tag covers. No-op without `VERCEL_BYPASS_TOKEN`. */
+async function purgeRoutes(paths: string[], { baseURL, headers }: Origin) {
+  const token = process.env.VERCEL_BYPASS_TOKEN
+  if (!token) return
+  await requestAll(paths, path => $fetch(path, { baseURL, headers: { ...headers, 'x-prerender-revalidate': token } }).catch((error) => {
+    if (error?.statusCode !== 404) console.error(`[revalidate] ${path}`, error?.statusCode ?? error?.message ?? error)
+  }))
+}
+
+/** Run `request` for every item, {@link CONCURRENCY} at a time, ignoring failures. */
+async function requestAll<T>(items: T[], request: (item: T) => Promise<unknown>) {
+  for (let i = 0; i < items.length; i += CONCURRENCY) {
+    await Promise.allSettled(items.slice(i, i + CONCURRENCY).map(request))
+  }
 }
