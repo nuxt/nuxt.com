@@ -4,8 +4,8 @@ import { instanceName, type ContentInstanceKey } from '#shared/utils/content'
 import { instancePullPath, instanceRepo } from '#shared/utils/pull'
 import { l10nContentBasePath } from '#shared/utils/l10n'
 
-// The site's schema marks embedded Markdown fields, not the frontmatter of every page.
-type PageClient = Pick<ContentClient, 'list' | 'navigation'> & {
+/** A content client whose pages are untyped: `site` only declares `hero.tabs`. */
+type PageClient = Omit<ContentClient, 'get'> & {
   get: (path: string) => Promise<ContentFile | null>
 }
 
