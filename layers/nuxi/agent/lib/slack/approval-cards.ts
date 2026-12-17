@@ -122,21 +122,6 @@ export function readableApproval(toolName: string, input: Input): Readable | und
     }
   }
 
-  // Asked only for pull requests that aren't from a `nuxi/*` branch (`updatePullRequestApproval`).
-  if (toolName.endsWith('__publishPullRequestArtifact')) {
-    const repository = text(input.owner) && text(input.repo) ? `${input.owner}/${input.repo}` : 'nuxt/nuxt.com'
-    const name = text(input.name) ?? 'artifact'
-    const fields: Record<string, string> = {
-      Type: input.type === 'embedded_html' ? 'Interactive HTML' : 'Markdown'
-    }
-    const commitSha = text(input.commitSha)
-    if (commitSha) fields.Commit = commitSha.slice(0, 8)
-    return {
-      prompt: `Publish artifact “${name}” to pull request ${repository}#${input.pullNumber ?? '?'}?`,
-      fields
-    }
-  }
-
   if (toolName.endsWith('__updatePullRequest')) {
     const repository = text(input.owner) && text(input.repo) ? `${input.owner}/${input.repo}` : 'nuxt/nuxt.com'
     const fields: Record<string, string> = {}
