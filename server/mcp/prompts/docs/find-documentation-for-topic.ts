@@ -8,6 +8,7 @@ const inputSchema = z.object({
 })
 
 export default defineMcpPrompt({
+  public: true,
   description: 'Find the best Nuxt documentation for a specific topic or feature',
   inputSchema,
   async handler({ topic, version = '4.x' }) {

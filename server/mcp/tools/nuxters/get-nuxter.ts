@@ -69,6 +69,7 @@ const getResult = defineCachedFunction(async (event: H3Event, { username, period
 })
 
 export default defineMcpTool({
+  public: true,
   description: `Retrieves one Nuxter's contribution stats, rank, modules, and blog posts by GitHub username for "all", "30d", "12m", or a year. Core repos (${NUXTERS_CORE_REPOS.join(', ')}) count ${NUXTERS_CORE_MULTIPLIER}x for merged PRs, helpful issues, and helpful comments. Use list-nuxters to rank or search contributors.`,
   inputSchema: inputSchema.meta({ examples: [
     { username: 'danielroe' },

@@ -153,6 +153,7 @@ const getResult = defineCachedFunction(async (_event: H3Event, { search, categor
 })
 
 export default defineMcpTool({
+  public: true,
   description: `Discovers and filters official and community Nuxt modules by keywords, category, or Nuxt compatibility (3.x/4.x/5.x). Returns compatibility ranges, nuxt.care health scores, dedicated module MCP URLs, and hosted docs paths. Prefer get-module when you already know the exact slug or npm name.`,
   inputSchema: inputSchema.meta({ examples: [
     { search: 'auth', compatibility: '4.x' },

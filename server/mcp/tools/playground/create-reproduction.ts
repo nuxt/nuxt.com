@@ -10,6 +10,7 @@ const inputSchema = z.object({
 })
 
 export default defineMcpTool({
+  public: true,
   description: `Creates a Nuxt Playground (play.nuxt.com) share link: a URL that opens a Nuxt project running in the browser, with an editor, a terminal and a live preview. Nothing is stored: the files are in the URL.
 
 WHEN TO USE: Use this tool when the user wants something runnable to share or open:

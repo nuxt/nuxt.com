@@ -6,6 +6,7 @@ const inputSchema = z.object({
 })
 
 export default defineMcpPrompt({
+  public: true,
   description: 'Get deployment instructions for a specific hosting provider',
   inputSchema,
   async handler({ provider }) {

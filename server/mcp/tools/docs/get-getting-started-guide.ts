@@ -28,6 +28,7 @@ const getResult = defineCachedFunction(async (event: H3Event, { version, section
 })
 
 export default defineMcpTool({
+  public: true,
   description: `Retrieves the official "Getting Started" introduction page for a given Nuxt major version.
 
 WHEN TO USE: When the user wants a high-level overview / setup guide for Nuxt without specifying a precise documentation page.

@@ -4,7 +4,7 @@ import type { McpConsentRequest } from '@nuxtjs/mcp-toolkit/oauth/accounts'
 import { MCP_OAUTH_SCOPES } from '#shared/utils/mcp-admin'
 import type { McpOAuthScope } from '#shared/utils/mcp-admin'
 
-// The admin MCP (`accounts()` in `server/mcp-admin/index.ts`) sends signed-in admins here with `?request=<id>`,
+// Both `/mcp` (`?server=mcp`) and `/mcp/admin` (default) send signed-in people here with `?request=<id>`,
 // after `login` and `authorize` have already let them through.
 definePageMeta({
   layout: false,
@@ -19,23 +19,36 @@ useSeoMeta({
 const route = useRoute()
 const { user } = useUserSession()
 
-/** What each scope lets the client do, in plain words. */
+const isPublicMcp = computed(() => route.query.server === 'mcp')
+
+/** What each admin scope lets the client do, in plain words. */
 const CAN: Record<McpOAuthScope, string> = {
   'admin:analytics': 'Read docs feedback, Nuxi usage, Search Console and Core Web Vitals',
   'admin:chats': 'Read Nuxi chats that were shared with admins or made public',
   'admin:templates': 'See template check results and start new checks on Vercel Sandbox'
 }
 
-/** Limits that hold whatever scopes are granted. */
-const CANNOT = [
-  'Read private chats',
-  'Change site content or anyone\'s account',
-  'Access your GitHub account'
+const PUBLIC_CAN = [
+  { scope: 'public:docs', text: 'Read Nuxt docs, modules, deployment guides, blog posts and releases', tools: [] as string[] }
 ]
 
-const requestId = computed(() => typeof route.query.request === 'string' ? route.query.request : '')
+/** Limits that hold whatever scopes are granted. */
+const CANNOT = computed(() => isPublicMcp.value
+  ? [
+      'Access admin analytics or private chats',
+      'Change site content or your account',
+      'Access your GitHub account'
+    ]
+  : [
+      'Read private chats',
+      'Change site content or anyone\'s account',
+      'Access your GitHub account'
+    ])
 
-const { data: consent, error } = await useFetch<McpConsentRequest>('/mcp/admin/oauth/consent', {
+const requestId = computed(() => typeof route.query.request === 'string' ? route.query.request : '')
+const consentEndpoint = computed(() => isPublicMcp.value ? '/mcp/oauth/consent' : '/mcp/admin/oauth/consent')
+
+const { data: consent, error } = await useFetch<McpConsentRequest>(consentEndpoint, {
   query: { request: requestId },
   server: false,
   immediate: Boolean(requestId.value)
@@ -44,7 +57,7 @@ const { data: consent, error } = await useFetch<McpConsentRequest>('/mcp/admin/o
 // The tools each scope unlocks, from the admin MCP itself.
 const { data: scopeTools } = await useFetch<Record<string, string[]>>('/api/admin/mcp-scopes', {
   server: false,
-  immediate: Boolean(requestId.value) && user.value?.role === 'admin'
+  immediate: !isPublicMcp.value && Boolean(requestId.value) && user.value?.role === 'admin'
 })
 
 const data = computed(() => {
@@ -52,6 +65,10 @@ const data = computed(() => {
   if (!consent.value) return null
   const name = consent.value.clientName
   const account = consent.value.account
+  const scopes = isPublicMcp.value
+    ? PUBLIC_CAN
+    : consent.value.scopes.filter((scope): scope is McpOAuthScope => scope in MCP_OAUTH_SCOPES)
+        .map(scope => ({ scope, text: CAN[scope], tools: scopeTools.value?.[scope] ?? [] }))
   return {
     status: 'consent' as const,
     client: {
@@ -65,12 +82,11 @@ const data = computed(() => {
     user: user.value?.id === account.sub
       ? { username: user.value.username, avatar: user.value.avatar }
       : { username: account.name, avatar: undefined },
-    scopes: consent.value.scopes.filter((scope): scope is McpOAuthScope => scope in MCP_OAUTH_SCOPES)
-      .map(scope => ({ scope, text: CAN[scope], tools: scopeTools.value?.[scope] ?? [] }))
+    scopes
   }
 })
 
-const openScope = ref<McpOAuthScope | null>(null)
+const openScope = ref<string | null>(null)
 const submitting = ref<'approve' | 'deny' | null>(null)
 const approved = ref(false)
 
@@ -147,7 +163,7 @@ const ease = [0.22, 1, 0.36, 1] as const
         </div>
 
         <h1 class="mt-6 text-xl md:text-2xl font-semibold text-highlighted text-balance tracking-[-0.01em]">
-          {{ data.client.name }} wants to access the Nuxt admin MCP
+          {{ data.client.name }} wants to access the {{ isPublicMcp ? 'Nuxt MCP' : 'Nuxt admin MCP' }}
         </h1>
         <p class="mt-2 flex items-center gap-1.5 text-sm text-muted">
           <UAvatar :src="data.user.avatar" :alt="data.user.username" size="3xs" />
@@ -263,7 +279,9 @@ const ease = [0.22, 1, 0.36, 1] as const
 
         <p class="mt-5 text-xs/5 text-dimmed text-center text-pretty md:order-first md:mt-0 md:mb-5 md:text-left">
           You'll return to <span class="font-mono text-muted">{{ data.client.redirectHost }}</span>.
-          It stays connected while you use it, until 30 days without use or until you leave the Nuxt admins.
+          {{ isPublicMcp
+            ? 'It stays connected while you use it, until 30 days without use.'
+            : 'It stays connected while you use it, until 30 days without use or until you leave the Nuxt admins.' }}
         </p>
       </div>
     </motion.div>

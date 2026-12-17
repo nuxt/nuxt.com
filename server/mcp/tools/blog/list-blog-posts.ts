@@ -52,6 +52,7 @@ const getResult = defineCachedFunction(async (_event: H3Event, { search, categor
 })
 
 export default defineMcpTool({
+  public: true,
   description: `Lists Nuxt blog posts newest-first with title, date, category, tags, and path (default 20; filter by search or category). Call get-blog-post for the full article.`,
   inputSchema: inputSchema.meta({ examples: [
     { limit: 10 },

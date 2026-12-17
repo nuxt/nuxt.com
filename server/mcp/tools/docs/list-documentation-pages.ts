@@ -84,6 +84,7 @@ const getResult = defineCachedFunction(async (event: H3Event, { version, search,
 })
 
 export default defineMcpTool({
+  public: true,
   description: `Lists Nuxt docs page titles and paths for a version (3.x, 4.x, 5.x, or all), optionally filtered by keywords. Prefer search-documentation for topic questions and get-documentation-page for known paths.`,
   inputSchema: inputSchema.meta({ examples: [
     { search: 'data fetching', version: '4.x' },
