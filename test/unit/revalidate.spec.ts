@@ -4,7 +4,7 @@ import { invalidateByTag, waitUntil } from '@vercel/functions'
 import handler from '../../server/api/revalidate.post'
 import { content } from '../../server/content'
 import { instanceSource } from '../../server/utils/content/instances'
-import { impactedInstances, payloadUrlForPage } from '../../server/utils/content/webhook'
+import { impactedInstances, isWarmedUrl, payloadUrlForPage } from '../../server/utils/content/webhook'
 import { isTranslationsPush, rebuiltLocales } from '../../server/utils/l10n/webhook'
 import { requestEvent } from '../utils/request-event'
 
@@ -37,6 +37,7 @@ describe('GitHub revalidation webhook', () => {
     vi.stubGlobal('instanceSource', instanceSource)
     vi.stubGlobal('impactedInstances', impactedInstances)
     vi.stubGlobal('payloadUrlForPage', payloadUrlForPage)
+    vi.stubGlobal('isWarmedUrl', isWarmedUrl)
     vi.stubGlobal('isTranslationsPush', isTranslationsPush)
     vi.stubGlobal('rebuiltLocales', rebuiltLocales)
     vi.stubGlobal('refreshL10nBundles', refreshL10nBundles)
@@ -82,6 +83,20 @@ describe('GitHub revalidation webhook', () => {
       new URL(path, 'https://nuxt.com'), { headers: { 'x-vercel-protection-bypass': 'preview' } }
     ]))
     expect(purge).not.toHaveBeenCalled()
+  })
+
+  it('purges older docs versions without warming them', async () => {
+    from.mockReturnValue({
+      refresh: async () => ({
+        from: 'old', to: 'new', changed: ['/docs/3.x/guide'], removed: [], navigation: true, tags: ['content:navigation:docs_3_x'],
+        urls: { warm: ['/docs/3.x/guide', '/docs/3.x/guide/_payload.json', '/docs/3.x/api', '/docs/3.x/api/_payload.json', '/docs/4.x/api', '/docs/5.x/api', '/docs/examples/hello', '/__nuxt_content/at/new/snapshot/docs_3_x.json'] }
+      })
+    })
+    await deliver('nuxt/nuxt', 'refs/heads/3.x')
+    expect(invalidateByTag).toHaveBeenCalledWith(['content:navigation:docs_3_x'])
+    expect(warm.mock.calls.map(([url]) => url.pathname)).toEqual([
+      '/docs/4.x/api', '/docs/5.x/api', '/docs/examples/hello', '/__nuxt_content/at/new/snapshot/docs_3_x.json'
+    ])
   })
 
   it('does not invalidate or warm an unchanged head', async () => {

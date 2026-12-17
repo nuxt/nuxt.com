@@ -41,7 +41,7 @@ export default defineHandler(async (event) => {
   }))
   const updated = results.filter(({ from, to }) => from !== to)
   const invalidated = [...new Set(updated.flatMap(result => result.tags))]
-  const warmed = [...new Set(updated.flatMap(result => result.urls.warm))]
+  const warmed = [...new Set(updated.flatMap(result => result.urls.warm.filter(isWarmedUrl)))]
 
   // The Vercel preset tags responses with their content reads. Vercel accepts 16 tags per call.
   for (let i = 0; i < invalidated.length; i += 16) await invalidateByTag(invalidated.slice(i, i + 16))
