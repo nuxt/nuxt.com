@@ -4,7 +4,7 @@ import { invalidateByTag, waitUntil } from '@vercel/functions'
 import handler from '../../server/api/revalidate.post'
 import { content } from '../../server/content'
 import { instanceSource } from '../../server/utils/content/instances'
-import { impactedInstances, isWarmedUrl, payloadUrlForPage } from '../../server/utils/content/webhook'
+import { impactedInstances, isPurgedTag, isWarmedUrl, payloadUrlForPage } from '../../server/utils/content/webhook'
 import { isTranslationsPush, rebuiltLocales } from '../../server/utils/l10n/webhook'
 import { requestEvent } from '../utils/request-event'
 
@@ -38,6 +38,7 @@ describe('GitHub revalidation webhook', () => {
     vi.stubGlobal('impactedInstances', impactedInstances)
     vi.stubGlobal('payloadUrlForPage', payloadUrlForPage)
     vi.stubGlobal('isWarmedUrl', isWarmedUrl)
+    vi.stubGlobal('isPurgedTag', isPurgedTag)
     vi.stubGlobal('isTranslationsPush', isTranslationsPush)
     vi.stubGlobal('rebuiltLocales', rebuiltLocales)
     vi.stubGlobal('refreshL10nBundles', refreshL10nBundles)
@@ -83,6 +84,23 @@ describe('GitHub revalidation webhook', () => {
       new URL(path, 'https://nuxt.com'), { headers: { 'x-vercel-protection-bypass': 'preview' } }
     ]))
     expect(purge).not.toHaveBeenCalled()
+  })
+
+  it('purges only the refreshed instance\'s set reads, not every page reading any instance', async () => {
+    from.mockReturnValue({
+      refresh: async () => ({
+        from: 'old', to: 'new', changed: ['/blog/v4'], removed: [], navigation: true, urls: { warm: [] },
+        tags: [
+          'content:path:/blog/v4',
+          'content:query', 'content:query:site', 'content:search', 'content:search:site',
+          'content:list', 'content:list:site', 'content:navigation', 'content:navigation:site'
+        ]
+      })
+    })
+    await deliver('nuxt/nuxt.com')
+    expect(invalidateByTag).toHaveBeenCalledWith([
+      'content:path:/blog/v4', 'content:query', 'content:query:site', 'content:search:site', 'content:list:site', 'content:navigation:site'
+    ])
   })
 
   it('purges older docs versions without warming them', async () => {
