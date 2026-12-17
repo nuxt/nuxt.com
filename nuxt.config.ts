@@ -648,8 +648,12 @@ export default defineNuxtConfig({
       config: {
         // Required for `x-prerender-revalidate` to purge an ISR route.
         bypassToken: process.env.VERCEL_BYPASS_TOKEN,
-        // Checks every template daily (server/workflows/check-templates.ts). Vercel sends `CRON_SECRET` as a bearer token.
-        crons: [{ path: '/api/cron/templates-check', schedule: '0 4 * * *' }]
+        // Checks every template daily (server/workflows/check-templates.ts) and retries failed MCP webhook deliveries.
+        // Vercel sends `CRON_SECRET` as a bearer token.
+        crons: [
+          { path: '/api/cron/templates-check', schedule: '0 4 * * *' },
+          { path: '/api/cron/mcp-events-retry', schedule: '*/5 * * * *' }
+        ]
       }
     }
   },

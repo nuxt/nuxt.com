@@ -1,11 +1,14 @@
 import { verify } from '@octokit/webhooks-methods'
 import { waitUntil } from '@vercel/functions'
-import type { ComarkContent } from 'comark-content'
+import type { ComarkContent, ContentListFile } from 'comark-content'
 import { instanceBlobPath, navPathsForInstance, SEARCH_INDEXED_KEYS } from '#shared/utils/content'
 import { DOC_VERSIONS, isDocVersion } from '#shared/utils/docs'
 import { isLocalisedDocVersion, isLocalisedPage, L10N_INDEXABLE_PATH, L10N_LOCALE_CODES, l10nNavigationPath, l10nPagePath, localisePath } from '#shared/utils/l10n'
-import type { GitHubPushPayload } from '../types/github'
-import type { ContentChanges } from '../utils/content/webhook'
+import type { GitHubPushPayload, GitHubReleaseWebhookPayload } from '../types/github'
+import { findNewlyPublishedBlogPosts, isCommitSha, isZeroSha, type ContentChanges } from '../utils/content/webhook'
+import { CHANGELOG_REPOS, type ChangelogRepo } from '../utils/changelog'
+import { emitNuxtBlogPublished } from '../mcp/events/blog-published'
+import { emitNuxtReleasePublished } from '../mcp/events/release-published'
 import { createError, defineHandler, getRequestHeader, getRequestHost, getRequestProtocol, useRuntimeConfig } from 'nuxt/server'
 
 /**
@@ -56,6 +59,52 @@ export default defineHandler(async (event) => {
   const timings = createTimings()
 
   const githubEvent = getRequestHeader(event, 'x-github-event')
+  if (githubEvent === 'release') {
+    const releasePayload = JSON.parse(raw) as GitHubReleaseWebhookPayload
+    const releaseRepo = releasePayload.repository?.full_name
+    const release = releasePayload.release
+
+    if (releasePayload.action !== 'published' || !release?.tag_name || !release.html_url || release.draft || release.prerelease) {
+      return { ok: true, skipped: 'ignored-release-action', action: releasePayload.action }
+    }
+    if (!releaseRepo || !(CHANGELOG_REPOS as readonly string[]).includes(releaseRepo)) {
+      return { ok: true, skipped: 'untracked-release-repo', repo: releaseRepo }
+    }
+
+    const source = {
+      repo: releaseRepo as ChangelogRepo,
+      tag: release.tag_name,
+      title: release.name,
+      publishedAt: release.published_at ?? new Date().toISOString(),
+      url: release.html_url,
+      body: release.body ?? ''
+    }
+
+    if (import.meta.dev) {
+      const emitted = await emitNuxtReleasePublished(source)
+      return { ok: true, requestId, deliveryId, event: 'release', repo: releaseRepo, tag: release.tag_name, mcpEventId: emitted.eventId, dev: true }
+    }
+
+    const releaseBaseURL = `${getRequestProtocol(event, { xForwardedProto: true })}://${getRequestHost(event, { xForwardedHost: true })}`
+    const releasePurgeHeaders: Record<string, string> = {
+      ...(process.env.VERCEL_AUTOMATION_BYPASS_SECRET ? { 'x-vercel-protection-bypass': process.env.VERCEL_AUTOMATION_BYPASS_SECRET } : {}),
+      'x-prerender-revalidate': bypassToken
+    }
+
+    waitUntil((async () => {
+      await Promise.allSettled(['/changelog', '/raw/changelog.md'].map(path =>
+        $fetch(path, { baseURL: releaseBaseURL, method: 'GET', headers: releasePurgeHeaders }).catch((error) => {
+          console.error(`${tag} release purge failed for ${path}`, error?.statusCode ?? error?.message ?? error)
+        })
+      ))
+      await emitNuxtReleasePublished(source).catch((error) => {
+        console.error(`${tag} mcp release event delivery failed for ${releaseRepo}@${release.tag_name}`, error)
+      })
+    })())
+
+    return { ok: true, requestId, deliveryId, event: 'release', repo: releaseRepo, tag: release.tag_name }
+  }
+
   if (githubEvent !== 'push') {
     console.log(`${tag} skipped: ${githubEvent ?? 'unknown'} event`)
     return { ok: true, skipped: 'not-a-push-event', event: githubEvent }
@@ -112,13 +161,34 @@ export default defineHandler(async (event) => {
 
   const artifactPaths = new Set<string>()
   const rebuiltInstances = new Map<ContentInstanceKey, ComarkContent>()
+  const publishedBlogPosts: Array<{ path: string, data: Record<string, unknown> }> = []
 
   for (const [instanceKey, changes] of changesByInstance) {
-    const { headSha, newItems, pagePaths, navChanged } = await timings.time(`rebuild:${instanceKey}`, async () => {
-      const outdatedInstance = await getInstanceAtHead(instanceKey)
-      await outdatedInstance.init()
-
-      const outdatedItems = { ...(await outdatedInstance.manifest()).items }
+    const { headSha, outdatedItems, newItems, pagePaths, navChanged } = await timings.time(`rebuild:${instanceKey}`, async () => {
+      // On a cold instance `getInstanceAtHead()` resolves the already-updated branch head (`after`),
+      // so `outdatedItems` would equal `newItems` and miss brand-new public blog posts. Pinning to
+      // GitHub's `payload.before` SHA establishes the true pre-push manifest when available.
+      let outdatedItems: Record<string, ContentListFile>
+      if (!import.meta.dev && isZeroSha(payload.before)) {
+        outdatedItems = {}
+      } else if (!import.meta.dev && isCommitSha(payload.before)) {
+        const beforeInstance = contentInstanceAt(instanceKey, payload.before)
+        try {
+          await beforeInstance.init()
+          outdatedItems = { ...(await beforeInstance.manifest()).items }
+        } catch (error) {
+          console.warn(`${tag} could not read pre-push manifest at ${payload.before} for ${instanceKey}, falling back to head`, error)
+          const fallbackInstance = await getInstanceAtHead(instanceKey)
+          await fallbackInstance.init()
+          outdatedItems = { ...(await fallbackInstance.manifest()).items }
+        } finally {
+          await beforeInstance.dispose().catch(() => {})
+        }
+      } else {
+        const outdatedInstance = await getInstanceAtHead(instanceKey)
+        await outdatedInstance.init()
+        outdatedItems = { ...(await outdatedInstance.manifest()).items }
+      }
 
       const headSha = await resolveInstanceSha(instanceKey, { refresh: true })
       const newInstance = contentInstanceAt(instanceKey, headSha)
@@ -127,8 +197,12 @@ export default defineHandler(async (event) => {
 
       rebuiltInstances.set(instanceKey, newInstance)
 
-      return { headSha, newItems, ...diffInstance(changes, outdatedItems, newItems) }
+      return { headSha, outdatedItems, newItems, ...diffInstance(changes, outdatedItems, newItems) }
     })
+
+    if (instanceKey === 'site') {
+      publishedBlogPosts.push(...findNewlyPublishedBlogPosts(pagePaths, outdatedItems, newItems))
+    }
 
     // Only purge the pages that are content routes
     // Also add their payload and raw URLs equivalent
@@ -217,13 +291,34 @@ export default defineHandler(async (event) => {
     addPath('global', 'global', path)
   }
 
+  const blogEvents = publishedBlogPosts.map(post => ({
+    path: post.path,
+    title: String(post.data.title ?? post.path),
+    description: String(post.data.description ?? ''),
+    date: String(post.data.date ?? new Date().toISOString()),
+    category: typeof post.data.category === 'string' ? post.data.category : 'Article',
+    tags: Array.isArray(post.data.tags) ? post.data.tags.map(String) : []
+  }))
+
   console.log(`${tag} ${repo}@${branch} → ${JSON.stringify(summary)} | ${pathsToPurge.size} route(s) | ${timings.format()}`)
   logBreakdown(tag, pathsByScope)
 
   // Dev has no ISR cache to purge, and a nav-wide change here is ~1000 local SSR renders against
   // a dev server, not a purge.
   if (import.meta.dev) {
-    return { ok: true, requestId, delivery: deliveryId, repo, branch, instances: summary, routes: routesBreakdown(pathsByScope), dev: true }
+    for (const post of blogEvents) {
+      await emitNuxtBlogPublished(post)
+    }
+    return {
+      ok: true,
+      requestId,
+      delivery: deliveryId,
+      repo,
+      branch,
+      instances: summary,
+      routes: routesBreakdown(pathsByScope),
+      dev: true
+    }
   }
 
   const baseURL = `${getRequestProtocol(event, { xForwardedProto: true })}://${getRequestHost(event, { xForwardedHost: true })}`
@@ -280,6 +375,12 @@ export default defineHandler(async (event) => {
     const failed = [...artifactResults, ...pageResults].filter(result => result.status === 'rejected').length
     console.log(`${tag} complete: ${warmed} warmed, ${purged} purged, ${absent.length} absent, ${failed} failed | ${timings.format()} | total=${timings.since()}ms`)
     logAbsent(tag, absent)
+
+    for (const post of blogEvents) {
+      await emitNuxtBlogPublished(post).catch((error) => {
+        console.error(`${tag} mcp blog event delivery failed for ${post.path}`, error)
+      })
+    }
   })())
 
   return {
