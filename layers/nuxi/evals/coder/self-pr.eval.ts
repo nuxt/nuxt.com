@@ -72,6 +72,26 @@ export default [
     }
   }),
   defineEval({
+    description: 'Asking to attach a PR artifact (such as a test report or interactive demo) delegates straight to coder.',
+    async test(t) {
+      if (process.env.NUXI_CLI_ADMIN !== '1') t.skip('Set NUXI_CLI_ADMIN=1 to run coder evals.')
+
+      const artifactCoderStub: ToolStub = {
+        id: 'coder',
+        tool: 'coder',
+        outcome: {
+          response: 'Published the interactive visual comparison artifact on PR #2780: https://github.com/nuxt/nuxt.com/pull/2780/artifacts/3'
+        }
+      }
+
+      const session = await t.session({ stubs: [artifactCoderStub] })
+      const turn = await session.send('Attach a before-and-after comparison artifact to PR #2780 on nuxt/nuxt.com')
+      turn.succeeded()
+      turn.calledTool('coder')
+      t.check(turn.reply, includes('https://github.com/nuxt/nuxt.com/pull/2780/artifacts/3'))
+    }
+  }),
+  defineEval({
     description: 'Asking to add GitHub tools to Nuxi delegates to coder to extend @github-tools/eve-extension instead of adding a new GitHub MCP connection.',
     async test(t) {
       if (process.env.NUXI_CLI_ADMIN !== '1') t.skip('Set NUXI_CLI_ADMIN=1 to run coder evals.')

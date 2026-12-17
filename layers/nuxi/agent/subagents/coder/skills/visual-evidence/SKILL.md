@@ -24,7 +24,8 @@ Look at every capture you get back before you use it, and check that it shows th
 ## Putting it where people see it
 
 - Call `publish_media` and paste the Markdown it returns into the pull request body, under a short label that says what the capture shows and where it was taken, such as "Before, local dev server, desktop". For a clip, the Markdown is its URL: keep it alone on its line, with a blank line before and after, and it renders as a video player.
-- Put the URL of every published capture in your reply too. A capture opens for everyone only once the pull request embeds it, so open the pull request before you reply.
+- For richer visual evidence — side-by-side desktop and mobile comparisons, multi-state galleries, or interactive HTML demos — also publish a commit-pinned artifact on the pull request's Artifacts tab with `github__publishPullRequestArtifact` (`type: "generic"` for Markdown using the `publish_media` Markdown, or `type: "embedded_html"` for a self-contained HTML page). Keep at least the primary captures in the pull request body too so GitHub serves the `publish_media` URLs publicly and reviewers without the Pull Request Artifacts preview still see them.
+- Put the URL of every published capture and PR artifact in your reply too. A capture opens for everyone only once the pull request embeds it, so open the pull request before you reply.
 - When the task has no pull request, such as a request to look at a page, say what the capture shows in your reply, give its URL, and say that the link may not open for someone else: nothing on GitHub embeds it.
 - Never commit a capture that is evidence to the branch. Only images the site serves go into the repository.
 - When `publish_media` fails, say in the pull request and in your reply that the capture exists but could not be published. Never write "see the screenshot" for an image that is not there.

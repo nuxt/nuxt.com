@@ -128,10 +128,11 @@ export const githubToolsApproval: ApprovalPolicy = async ({ toolName, toolInput,
 }
 
 /**
- * `updatePullRequest`'s own policy, with the rule of a commit: no click to edit the pull request
- * of a `nuxi/*` branch, and a click for any other, a fork's included. Not knowing asks.
+ * Policy for PR writes (`updatePullRequest` and `publishPullRequestArtifact`), with the rule of a
+ * commit: no click on the pull request of a `nuxi/*` branch, and a click for any other, a fork's
+ * included. Not knowing asks.
  */
-export const updatePullRequestApproval: ApprovalPolicy = async ({ toolInput }) => {
+export const updatePullRequestApproval: ApprovalPolicy = async ({ toolName, toolInput }) => {
   // Read like the GitHub tools read them: the default owner and name where the call gives none.
   const [owner, repo] = DEFAULT_REPOSITORY.split('/')
   const { pullNumber, ...named } = { owner, repo, ...toolInput }
@@ -141,7 +142,8 @@ export const updatePullRequestApproval: ApprovalPolicy = async ({ toolInput }) =
     const branch = await branchOfPullRequest({ repository, number: pullNumber, token: await appToken(repository) })
     return branch !== undefined && NUXI_BRANCH.test(branch) ? 'not-applicable' : 'user-approval'
   } catch (error) {
-    console.warn(`[nuxi] could not look up ${repository}#${pullNumber}, so editing it asks for approval`, error)
+    const action = toolName.endsWith('__publishPullRequestArtifact') ? 'publishing an artifact to it' : 'editing it'
+    console.warn(`[nuxi] could not look up ${repository}#${pullNumber}, so ${action} asks for approval`, error)
     return 'user-approval'
   }
 }

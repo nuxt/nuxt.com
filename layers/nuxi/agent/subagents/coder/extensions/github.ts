@@ -8,10 +8,15 @@ const [owner, repo] = DEFAULT_REPOSITORY.split('/')
 export default githubExtension({
   connector: GITHUB_CONNECTOR,
   preset: ['pr-author', 'ci-ops'],
-  // Reading a repository, its pull requests and its CI (Actions workflows, runs, jobs and logs,
-  // check runs and commit statuses), and opening a pull request. Files reach GitHub through
-  // `commit_changes` only, from a clone the coder could run: one way to commit, with one rule for
-  // the branch it goes to. CI stays read-only. Review-thread tools can come later.
+  // `pr-author` already includes `listPullRequestArtifacts` and `publishPullRequestArtifact`;
+  // add `getPullRequestArtifact` so the coder can also read existing PR artifacts during reviews.
+  // `deletePullRequestArtifact` stays out of reach.
+  include: ['getPullRequestArtifact'],
+  // Reading a repository, its pull requests, its pull request artifacts and its CI (Actions
+  // workflows, runs, jobs and logs, check runs and commit statuses), opening a pull request and
+  // publishing pull request artifacts. Files reach GitHub through `commit_changes` only, from a
+  // clone the coder could run: one way to commit, with one rule for the branch it goes to. CI
+  // stays read-only. Review-thread tools can come later.
   exclude: [
     'createBranch', // `commit_changes` creates the branch it commits to
     'editFiles',
@@ -40,6 +45,10 @@ export default githubExtension({
   // `attribution` (on by default) credits the App with a PR footer.
   actAs: 'caller',
   // Opening a pull request needs no click: it changes no code, and a person reviews and merges it
-  // on GitHub. Editing one asks, unless it comes from a `nuxi/*` branch.
-  requireApproval: { createPullRequest: 'never', updatePullRequest: updatePullRequestApproval }
+  // on GitHub. Editing one or publishing a PR artifact asks, unless it comes from a `nuxi/*` branch.
+  requireApproval: {
+    createPullRequest: 'never',
+    updatePullRequest: updatePullRequestApproval,
+    publishPullRequestArtifact: updatePullRequestApproval
+  }
 })
