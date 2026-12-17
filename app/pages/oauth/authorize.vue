@@ -4,8 +4,8 @@ import type { McpConsentRequest } from '@nuxtjs/mcp-toolkit/oauth/accounts'
 import { MCP_OAUTH_SCOPES } from '#shared/utils/mcp-admin'
 import type { McpOAuthScope } from '#shared/utils/mcp-admin'
 
-// The admin MCP (`accounts()` in `server/mcp-admin/index.ts`) sends people here with `?request=<id>`,
-// before or after they sign in, and only once `authorize` let a signed-in account through.
+// The admin MCP (`accounts()` in `server/mcp-admin/index.ts`) sends signed-in admins here with `?request=<id>`,
+// after `login` and `authorize` have already let them through.
 definePageMeta({
   layout: false,
   colorMode: 'dark'
@@ -41,8 +41,11 @@ const { data: consent, error } = await useFetch<McpConsentRequest>('/mcp/admin/o
   immediate: Boolean(requestId.value)
 })
 
-// The tools each scope unlocks, from the admin MCP itself. Admin only, so empty before sign-in.
-const { data: scopeTools } = await useFetch<Record<string, string[]>>('/api/admin/mcp-scopes', { server: false })
+// The tools each scope unlocks, from the admin MCP itself.
+const { data: scopeTools } = await useFetch<Record<string, string[]>>('/api/admin/mcp-scopes', {
+  server: false,
+  immediate: Boolean(requestId.value) && user.value?.role === 'admin'
+})
 
 const data = computed(() => {
   if (!requestId.value || error.value) return { status: 'error' as const, error: 'This authorization request is invalid or expired. Start again from your MCP client.' }
@@ -59,9 +62,9 @@ const data = computed(() => {
       redirectHost: consent.value.redirectHost,
       localOnly: consent.value.localOnly
     },
-    user: account && user.value?.id === account.sub
+    user: user.value?.id === account.sub
       ? { username: user.value.username, avatar: user.value.avatar }
-      : account && { username: account.name, avatar: undefined },
+      : { username: account.name, avatar: undefined },
     scopes: consent.value.scopes.filter((scope): scope is McpOAuthScope => scope in MCP_OAUTH_SCOPES)
       .map(scope => ({ scope, text: CAN[scope], tools: scopeTools.value?.[scope] ?? [] }))
   }
@@ -71,7 +74,7 @@ const openScope = ref<McpOAuthScope | null>(null)
 const submitting = ref<'approve' | 'deny' | null>(null)
 const approved = ref(false)
 
-/** Posts the decision as a form, so the browser follows the redirect to the client or to GitHub sign-in. */
+/** Posts the decision as a form, so the browser follows the redirect back to the client. */
 async function decide(approve: boolean) {
   const request = consent.value
   if (!request) return
@@ -146,12 +149,9 @@ const ease = [0.22, 1, 0.36, 1] as const
         <h1 class="mt-6 text-xl md:text-2xl font-semibold text-highlighted text-balance tracking-[-0.01em]">
           {{ data.client.name }} wants to access the Nuxt admin MCP
         </h1>
-        <p v-if="data.user" class="mt-2 flex items-center gap-1.5 text-sm text-muted">
+        <p class="mt-2 flex items-center gap-1.5 text-sm text-muted">
           <UAvatar :src="data.user.avatar" :alt="data.user.username" size="3xs" />
           as <span class="text-highlighted font-medium">@{{ data.user.username }}</span>
-        </p>
-        <p v-else class="mt-2 text-sm text-muted">
-          You'll sign in with GitHub next.
         </p>
         <p class="mt-1 text-xs text-dimmed">
           {{ data.client.host ? `Published by ${data.client.host}` : 'Registered itself: its name is not verified' }}
@@ -172,36 +172,42 @@ const ease = [0.22, 1, 0.36, 1] as const
                 :animate="{ opacity: 1, y: 0 }"
                 :transition="{ duration: 0.35, delay: 0.15 + i * 0.06, ease }"
               >
-                <button
-                  type="button"
-                  class="group w-full flex items-start gap-2.5 rounded-md -mx-1.5 px-1.5 py-1 text-left hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary"
-                  :aria-expanded="openScope === item.scope"
-                  @click="openScope = openScope === item.scope ? null : item.scope"
-                >
+                <template v-if="item.tools.length">
+                  <button
+                    type="button"
+                    class="group w-full flex items-start gap-2.5 rounded-md -mx-1.5 px-1.5 py-1 text-left hover:bg-elevated focus-visible:outline-2 focus-visible:outline-primary"
+                    :aria-expanded="openScope === item.scope"
+                    @click="openScope = openScope === item.scope ? null : item.scope"
+                  >
+                    <UIcon name="i-lucide-check" class="size-4 mt-0.5 shrink-0 text-primary" />
+                    <span class="flex-1 min-w-0 text-sm/5 text-default">{{ item.text }}</span>
+                    <UIcon
+                      name="i-lucide-chevron-down"
+                      class="size-3.5 mt-1 shrink-0 text-dimmed transition-transform duration-200"
+                      :class="openScope === item.scope && 'rotate-180'"
+                    />
+                  </button>
+                  <AnimatePresence>
+                    <motion.div
+                      v-if="openScope === item.scope"
+                      :initial="{ height: 0, opacity: 0 }"
+                      :animate="{ height: 'auto', opacity: 1 }"
+                      :exit="{ height: 0, opacity: 0 }"
+                      :transition="{ duration: 0.2, ease }"
+                      class="overflow-hidden"
+                    >
+                      <p class="pl-6.5 pt-1 pb-1.5 font-mono text-[0.6875rem]/5 text-dimmed">
+                        <template v-for="(tool, t) in item.tools" :key="tool">
+                          <span v-if="t" aria-hidden="true"> · </span><span class="whitespace-nowrap">{{ tool }}</span>
+                        </template>
+                      </p>
+                    </motion.div>
+                  </AnimatePresence>
+                </template>
+                <div v-else class="flex items-start gap-2.5 py-1">
                   <UIcon name="i-lucide-check" class="size-4 mt-0.5 shrink-0 text-primary" />
                   <span class="flex-1 min-w-0 text-sm/5 text-default">{{ item.text }}</span>
-                  <UIcon
-                    name="i-lucide-chevron-down"
-                    class="size-3.5 mt-1 shrink-0 text-dimmed transition-transform duration-200"
-                    :class="openScope === item.scope && 'rotate-180'"
-                  />
-                </button>
-                <AnimatePresence>
-                  <motion.div
-                    v-if="openScope === item.scope"
-                    :initial="{ height: 0, opacity: 0 }"
-                    :animate="{ height: 'auto', opacity: 1 }"
-                    :exit="{ height: 0, opacity: 0 }"
-                    :transition="{ duration: 0.2, ease }"
-                    class="overflow-hidden"
-                  >
-                    <p class="pl-6.5 pt-1 pb-1.5 font-mono text-[0.6875rem]/5 text-dimmed">
-                      <template v-for="(tool, t) in item.tools" :key="tool">
-                        <span v-if="t" aria-hidden="true"> · </span><span class="whitespace-nowrap">{{ tool }}</span>
-                      </template>
-                    </p>
-                  </motion.div>
-                </AnimatePresence>
+                </div>
               </motion.li>
             </ul>
           </div>
