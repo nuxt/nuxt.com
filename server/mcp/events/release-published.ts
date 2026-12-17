@@ -10,7 +10,7 @@ import {
 const releasePublished = defineMcpEvent({
   name: 'nuxt.release.published',
   title: 'Nuxt Release Published',
-  description: 'Fires via webhook when a Nuxt core or official module GitHub release is published, including release notes and upgrade guide links.',
+  description: 'Fires when a Nuxt core or official module GitHub release is published, including release notes and upgrade guide links.',
   group: 'releases',
   tags: ['nuxt', 'releases', 'changelog'],
   public: true,
