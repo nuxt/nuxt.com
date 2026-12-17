@@ -64,4 +64,21 @@ describe('readableApproval', () => {
       fields: { Draft: 'No, ready for review' }
     })
   })
+
+  it('renders a readable card for publishing a PR artifact on someone else\'s PR', () => {
+    expect(readableApproval('github__publishPullRequestArtifact', {
+      owner: 'nuxt',
+      repo: 'ui',
+      pullNumber: 42,
+      name: 'ui-comparison',
+      type: 'embedded_html',
+      commitSha: '1234567890abcdef1234567890abcdef12345678'
+    })).toEqual({
+      prompt: 'Publish artifact “ui-comparison” to pull request nuxt/ui#42?',
+      fields: {
+        Type: 'Interactive HTML',
+        Commit: '12345678'
+      }
+    })
+  })
 })

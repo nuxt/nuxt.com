@@ -222,8 +222,8 @@ importers:
         specifier: ^0.2.2
         version: 0.2.2
       '@github-tools/eve-extension':
-        specifier: ^0.15.0
-        version: 0.15.0(460a5beb43ed93ecb652e45758b328fa)
+        specifier: ^0.16.0
+        version: 0.16.0(460a5beb43ed93ecb652e45758b328fa)
       '@iconify-json/circle-flags':
         specifier: ^1.2.14
         version: 1.2.14
@@ -1598,8 +1598,8 @@ packages:
   '@ghostery/url-parser@1.3.1':
     resolution: {integrity: sha512-QKqGi+7aDQ4RcyHyCwgEk6B9vWnsBP4Q7htaN0zPJV3ATqTKEQDtSTb9c/AN586oJUDs24YXKcwFYwNweY/YjQ==}
 
-  '@github-tools/eve-extension@0.15.0':
-    resolution: {integrity: sha512-OwiGEDQTwSM2yXh5T4RTBIP3YKprFBIiySaAw55aKzbfa8o45wZeux299YZev4UkpyUU0fDzZtR/hRNz13dwRg==}
+  '@github-tools/eve-extension@0.16.0':
+    resolution: {integrity: sha512-xdbexi6n2ofgEVCJH9Pkf1VHrea7YBxqDOQJW611MLJErD3pKPpvzwDALK6RrKRT09Ix+/RgtCMIZnyB0ZcGZg==}
     engines: {node: '>=24'}
     peerDependencies:
       '@vercel/connect': '>=2.7.0'
@@ -1608,8 +1608,8 @@ packages:
       '@vercel/connect':
         optional: true
 
-  '@github-tools/sdk@1.24.0':
-    resolution: {integrity: sha512-U7tA9VfGmvg6gr8TSKLAN2+aa3zYg3t2oPYkWY89SmAsMUDArKYRl/6lQ7TrigBuZOLfWmnylGi54VLYEVDgdw==}
+  '@github-tools/sdk@1.25.0':
+    resolution: {integrity: sha512-eHzHOTzmfW/6T8bAwl5EK5K9L01K8G9HQErOPrYNuZeOgB8yUw1H8+2lR+yMj/GhzcSpCYbPkLjNiZK/3SH/zA==}
     peerDependencies:
       '@ai-sdk/workflow': ^1.0.16 || ^2.0.0
       '@tanstack/ai': ~0.64.0
@@ -12453,9 +12453,9 @@ snapshots:
     dependencies:
       tldts-experimental: 7.4.19
 
-  '@github-tools/eve-extension@0.15.0(460a5beb43ed93ecb652e45758b328fa)':
+  '@github-tools/eve-extension@0.16.0(460a5beb43ed93ecb652e45758b328fa)':
     dependencies:
-      '@github-tools/sdk': 1.24.0(4d11f8e8c34bf2a433a2d4f6177f0e2e)
+      '@github-tools/sdk': 1.25.0(4d11f8e8c34bf2a433a2d4f6177f0e2e)
       eve: 1.6.0(c9eefcd886822bbe0f679fc410e6ad68)
       zod: 4.6.7
     optionalDependencies:
@@ -12485,7 +12485,7 @@ snapshots:
       - vite
       - workflow
 
-  '@github-tools/sdk@1.24.0(4d11f8e8c34bf2a433a2d4f6177f0e2e)':
+  '@github-tools/sdk@1.25.0(4d11f8e8c34bf2a433a2d4f6177f0e2e)':
     dependencies:
       ai: 7.0.184(zod@4.6.7)
       evlog: 2.40.1(026b8d9cc75ac2f3025bbeb86c215d57)
