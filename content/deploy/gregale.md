@@ -30,7 +30,7 @@ Nuxt supports deploying to [Gregale](https://gregale.dev) with zero configuratio
 
    For this source build, Gregale uses `hosting.start` in `gregale.yaml` first, then the `web:` entry in a `Procfile`, then the command detected by the build (such as a `start` script). If none is set, the Nuxt default is `node .output/server/index.mjs`.
 
-   With a `Dockerfile` in the project root, Gregale builds that file instead. The image supplies the default start command, which you can override with `hosting.start`.
+   For a Dockerfile build, Gregale uses the root `Dockerfile` by default. Set `build.dockerfile` in `gregale.yaml` to select another path relative to the source root. The image supplies the default start command unless you set `hosting.start`.
 
 3. On paid plans, a new app's URL requires a Gregale API key. To make it public:
 
