@@ -24,7 +24,7 @@ Nuxt supports deploying to [Gregale](https://gregale.dev) with zero configuratio
    gregale deploy
    ```
 
-   Gregale installs dependencies with the package manager your lockfile names, runs `nuxt build`, and starts `node .output/server/index.mjs`. No `start` script is needed.
+   Gregale installs dependencies using the package manager specified by your lockfile and runs `nuxt build`. By default, it starts `node .output/server/index.mjs` without a `start` script. If you set `hosting.start` in `gregale.yaml`, Gregale runs that command instead.
 
 3. On paid plans, a new app's URL requires a Gregale API key. To make it public:
 
