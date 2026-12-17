@@ -10,7 +10,7 @@ import {
 const blogPublished = defineMcpEvent({
   name: 'nuxt.blog.published',
   title: 'Nuxt Blog Post Published',
-  description: 'Fires via webhook when a new blog post is published on nuxt.com/blog, with metadata and its raw Markdown URL.',
+  description: 'Fires when a new blog post is published on nuxt.com/blog, with metadata and its raw Markdown URL.',
   group: 'blog',
   tags: ['nuxt', 'blog', 'announcements'],
   public: true,
