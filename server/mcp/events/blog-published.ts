@@ -1,4 +1,4 @@
-import { createMcpEventLog } from '@nuxtjs/mcp-toolkit/server'
+import { createMcpEventLog, type McpEventOccurrence } from '@nuxtjs/mcp-toolkit/server'
 import {
   blogPublishedInputSchema,
   blogPublishedPayloadSchema,
@@ -38,7 +38,13 @@ export async function emitNuxtBlogPublished(
 ): Promise<{ eventId: string, data: BlogPublishedPayload }> {
   const data = buildBlogEventPayload(source)
   const eventId = options?.eventId ?? `nuxt-blog:${data.slug}`
-  const recorded = await blogEventLog.append({ eventId, timestamp: data.publishedAt, data })
+  const occurrence: McpEventOccurrence<BlogPublishedPayload> = { eventId, timestamp: data.publishedAt, data }
+  let recorded: McpEventOccurrence<BlogPublishedPayload> = occurrence
+  try {
+    recorded = await blogEventLog.append(occurrence)
+  } catch (error) {
+    console.error(`[mcp-events] failed to append ${eventId} to poll log:`, error)
+  }
   await blogPublished.emit(recorded)
   return { eventId, data }
 }

@@ -1,4 +1,4 @@
-import { createMcpEventLog } from '@nuxtjs/mcp-toolkit/server'
+import { createMcpEventLog, type McpEventOccurrence } from '@nuxtjs/mcp-toolkit/server'
 import {
   buildReleaseEventPayload,
   createMcpEventLogStorage,
@@ -39,7 +39,13 @@ export async function emitNuxtReleasePublished(
 ): Promise<{ eventId: string, data: ReleasePublishedPayload }> {
   const data = buildReleaseEventPayload(source)
   const eventId = options?.eventId ?? `nuxt-release:${data.repo}:${data.tag}`
-  const recorded = await releaseEventLog.append({ eventId, timestamp: data.publishedAt, data })
+  const occurrence: McpEventOccurrence<ReleasePublishedPayload> = { eventId, timestamp: data.publishedAt, data }
+  let recorded: McpEventOccurrence<ReleasePublishedPayload> = occurrence
+  try {
+    recorded = await releaseEventLog.append(occurrence)
+  } catch (error) {
+    console.error(`[mcp-events] failed to append ${eventId} to poll log:`, error)
+  }
   await releasePublished.emit(recorded)
   return { eventId, data }
 }

@@ -13,7 +13,14 @@ import {
 } from '../../server/utils/mcp-events'
 
 vi.stubGlobal('defineMcpEvent', defineMcpEvent)
-afterAll(() => vi.unstubAllGlobals())
+vi.stubEnv('UPSTASH_REDIS_REST_URL', '')
+vi.stubEnv('UPSTASH_REDIS_REST_TOKEN', '')
+vi.stubEnv('KV_REST_API_URL', '')
+vi.stubEnv('KV_REST_API_TOKEN', '')
+afterAll(() => {
+  vi.unstubAllGlobals()
+  vi.unstubAllEnvs()
+})
 
 const { default: releasePublished, emitNuxtReleasePublished, releaseEventLog } = await import('../../server/mcp/events/release-published')
 const { default: blogPublished, emitNuxtBlogPublished, blogEventLog } = await import('../../server/mcp/events/blog-published')
@@ -396,5 +403,59 @@ describe('Nuxt MCP Events (poll and webhook)', () => {
     await storage.removeItem('log:nuxt.release.published:state')
     expect(await storage.getItem('log:nuxt.release.published:state')).toBeNull()
     expect(commands.map(c => c[0])).toEqual(['SET', 'GET', 'UNLINK', 'GET'])
+  })
+
+  it('still delivers webhook notifications if appending to the poll log fails', async () => {
+    const secret = `whsec_${randomBytes(32).toString('base64')}`
+    const callbackUrl = 'https://agent-nuxt5.example/webhook-resilience'
+    const received: ReleasePublishedPayload[] = []
+
+    const fakeFetch: typeof fetch = async (_input, init) => {
+      const envelope = JSON.parse(String(init?.body ?? '{}')) as { type?: string, challenge?: string, data?: ReleasePublishedPayload }
+      if (envelope.type === 'verification') {
+        return new Response(JSON.stringify({ challenge: envelope.challenge }), { status: 200 })
+      }
+      if (envelope.data) received.push(envelope.data)
+      return new Response(JSON.stringify({ ok: true }), { status: 200 })
+    }
+
+    const handler = createMcpHandler({
+      name: 'Nuxt',
+      oauth: testOAuth,
+      anonymous: true,
+      events: [releasePublished],
+      eventsOptions: {
+        chatgpt: true,
+        webhook: {
+          storage: createStorage(),
+          fetch: fakeFetch
+        }
+      }
+    })
+
+    const sub = await subscribeRpc(handler, {
+      name: 'nuxt.release.published',
+      arguments: { repos: ['nuxt/nuxt'], kinds: ['major'], minMajor: 5 },
+      delivery: { mode: 'webhook', url: callbackUrl, secret }
+    }, { authorization: 'Bearer agent-token' })
+    expect(sub.result?.id).toMatch(/^sub_/)
+
+    const appendSpy = vi.spyOn(releaseEventLog, 'append').mockRejectedValueOnce(new Error('Upstash timeout'))
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      await emitNuxtReleasePublished({
+        repo: 'nuxt/nuxt',
+        tag: 'v5.0.0',
+        publishedAt: '2026-12-14T12:00:00.000Z',
+        url: 'https://github.com/nuxt/nuxt/releases/tag/v5.0.0',
+        body: 'Resilience check.'
+      })
+    } finally {
+      appendSpy.mockRestore()
+      errorSpy.mockRestore()
+    }
+
+    expect(received).toHaveLength(1)
+    expect(received[0]!.tag).toBe('v5.0.0')
   })
 })
