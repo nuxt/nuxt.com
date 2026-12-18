@@ -109,6 +109,11 @@ export function preloadWallpaper(img: ReturnType<typeof useImage>, wallpaper: Wa
   Object.assign(new Image(), window.matchMedia(portraitQuery).matches ? sources.phone : sources.desktop)
 }
 
+// useImage needs the Nuxt context, which an event handler does not have.
+export function preloadFirstWallpaper(nuxtApp: ReturnType<typeof useNuxtApp>) {
+  nuxtApp.runWithContext(() => preloadWallpaper(useImage(), wallpapers[0]!))
+}
+
 export function wallpaperLogo(wallpaper: Wallpaper, format = wallpaperFormats[0]!, style = wallpaper.logo, color = wallpaper.color, size = 100, position?: { x: number, y: number }) {
   if (style === 'No logo') return
   const full = style === 'Full logo'

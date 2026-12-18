@@ -2,14 +2,21 @@
 const { footerLinks } = useFooterLinks()
 const locale = useDocsLocale()
 const motion = usePreferredReducedMotion()
-let flight: ReturnType<typeof createWallpaperFlight>
+const nuxtApp = useNuxtApp()
+let flight: ReturnType<typeof import('~/utils/wallpaper-flight').createWallpaperFlight>
+let hovering = false
 
-function showParticles(event: Event) {
+// The footer is on every page, so the gallery code loads on the first hover or focus instead.
+async function showParticles(event: Event) {
   if (motion.value === 'reduce') return
-  flight ??= createWallpaperFlight(event.currentTarget as HTMLElement)
+  hovering = true
+  const anchor = event.currentTarget as HTMLElement
+  const { createWallpaperFlight } = await import('~/utils/wallpaper-flight')
+  if (hovering) flight ??= createWallpaperFlight(anchor)
 }
 
 function hideParticles() {
+  hovering = false
   flight?.fade()
   flight = undefined
 }
@@ -23,11 +30,9 @@ useRuntimeHook('page:view-transition:start', (transition) => {
 watch(motion, hideParticles)
 onBeforeUnmount(hideParticles)
 
-const img = useImage()
-const ridge = `url(${img('/assets/wallpapers/signal-thumb.webp', { width: 360 })})`
-
-function preloadSummit() {
-  preloadWallpaper(img, wallpapers[0]!)
+async function preloadSummit() {
+  const { preloadFirstWallpaper } = await import('~/utils/wallpapers')
+  preloadFirstWallpaper(nuxtApp)
 }
 </script>
 
@@ -134,7 +139,7 @@ function preloadSummit() {
     position: absolute;
     inset: 0;
     background: var(--ui-primary);
-    mask: v-bind(ridge) center / 100% 100% luminance;
+    mask: url('/assets/wallpapers/ridge.webp') center / 100% 100% luminance;
   }
 }
 
