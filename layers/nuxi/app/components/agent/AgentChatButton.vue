@@ -15,7 +15,7 @@ function handleToggle() {
   >
     <div
       v-if="!isOpen"
-      class="inline-flex items-center"
+      class="inline-flex items-center ai-off:hidden"
     >
       <UButton
         color="neutral"
