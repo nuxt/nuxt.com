@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { $fetch } from '#imports'
+
 const props = defineProps<{ slug: string }>()
 const emit = defineEmits<{ checked: [] }>()
 const toast = useToast()

@@ -10,14 +10,17 @@ const SHA = 'a'.repeat(40)
 const NEXT_SHA = 'b'.repeat(40)
 
 /** GitHub's answers, by URL and page. */
-const github = vi.fn<(url: string, page?: number) => unknown>()
+const github = vi.hoisted(() => vi.fn<(url: string, page?: number) => unknown>())
+
+vi.mock('ofetch', () => ({
+  $fetch: vi.fn(async (url: string, options?: { query?: { page?: number } }) => github(url, options?.query?.page))
+}))
 
 /** `pull.ts` reaches for these through Nitro's auto-imports. */
 vi.stubGlobal('createError', createError)
 vi.stubGlobal('githubRefCacheDriver', () => memoryDriver())
 vi.stubGlobal('contentGithubToken', () => 'tok')
 vi.stubGlobal('instanceSource', instanceSource)
-vi.stubGlobal('$fetch', vi.fn(async (url: string, options?: { query?: { page?: number } }) => github(url, options?.query?.page)))
 
 /** What the PR's pinned instance answers, and production's entries and navigation per instance. */
 const pageStat = vi.fn()

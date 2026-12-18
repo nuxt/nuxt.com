@@ -1,9 +1,10 @@
-import { defineCachedFunction } from 'nitropack/runtime'
+import { defineCachedFunction } from 'nitro/cache'
 import { hash } from 'ohash'
-import type { H3Event } from 'h3'
+import type { H3Event } from 'nitro/h3'
+import { serverFetch } from 'nuxt/server'
 import { z } from 'zod'
 import { isValidRange, rangesIntersect } from 'verkit'
-import type { Module, ModuleHealth, Stats } from '#shared/types'
+import type { Module, ModuleHealth } from '#shared/types'
 import { resolveModuleCategory } from '#shared/utils/modules'
 import { hasModuleDocs, moduleDocsPathPrefix } from '#shared/utils/module-docs'
 
@@ -30,11 +31,16 @@ const inputSchema = z.object({
   includeStats: z.boolean().optional().describe('Include full stats object. Defaults to true when sorting by publishedAt or createdAt.')
 })
 
-const getResult = defineCachedFunction(async (_event: H3Event, { search, category, compatibility, sort = 'downloads', order = 'desc', includeStats }: z.output<typeof inputSchema>) => {
+const getResult = defineCachedFunction(async (event: H3Event, { search, category, compatibility, sort = 'downloads', order = 'desc', includeStats }: z.output<typeof inputSchema>) => {
   const withStats = includeStats ?? (sort === 'publishedAt' || sort === 'createdAt')
   const [response, healthMap] = await Promise.all([
-    $fetch<{ modules: Module[], stats: Stats }>('/api/v1/modules'),
-    Promise.resolve($fetch<Record<string, ModuleHealth>>('/api/v1/modules/health')).catch(() => ({} as Record<string, ModuleHealth>))
+    serverFetch(event, '/api/v1/modules').then((res) => {
+      if (!res.ok) throw createError({ statusCode: res.status, statusMessage: res.statusText })
+      return (res as Response).json() as Promise<{ modules: Module[] }>
+    }),
+    serverFetch(event, '/api/v1/modules/health')
+      .then(res => res.ok ? res.json() as Promise<Record<string, ModuleHealth>> : {} as Record<string, ModuleHealth>)
+      .catch(() => ({} as Record<string, ModuleHealth>))
   ])
 
   let modules = response.modules || []

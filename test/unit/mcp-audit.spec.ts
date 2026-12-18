@@ -8,7 +8,24 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 import { FEEDBACK_RATINGS } from '../../shared/types/feedback'
 
 // Tools cache via Nitro storage and read content via #agent-discovery, neither of which boots in unit tests.
-vi.mock('nitropack/runtime', () => ({ defineCachedFunction: <T>(fn: T) => fn }))
+const fetchMock = vi.hoisted(() => vi.fn())
+vi.mock('nitro/cache', () => ({ defineCachedFunction: <T>(fn: T) => fn }))
+vi.mock('ofetch', () => ({ $fetch: fetchMock }))
+vi.mock('nuxt/server', async importOriginal => ({
+  ...await importOriginal<typeof import('nuxt/server')>(),
+  serverFetch: async (_event: unknown, path: string) => {
+    try {
+      const data = await fetchMock(path)
+      return new Response(JSON.stringify(data), { status: 200, headers: { 'content-type': 'application/json' } })
+    } catch (error: unknown) {
+      const err = error as { statusCode?: number, statusMessage?: string }
+      if (err?.statusCode) {
+        return new Response(null, { status: err.statusCode, statusText: err.statusMessage || '' })
+      }
+      throw error
+    }
+  }
+}))
 vi.mock('#agent-discovery', () => ({
   getAgentDocument: vi.fn(async () => ({ markdown: '# Stub', canonicalUrl: 'https://nuxt.com/docs/4.x' })),
   getAgentSiteUrl: vi.fn(() => 'https://nuxt.com'),
@@ -16,7 +33,6 @@ vi.mock('#agent-discovery', () => ({
   useAgentDiscoveryConfig: vi.fn(() => ({ rawPrefix: '/raw' }))
 }))
 
-const fetchMock = vi.fn()
 vi.stubGlobal('$fetch', fetchMock)
 vi.stubGlobal('createError', createError)
 vi.stubGlobal('defineMcpTool', defineMcpTool)

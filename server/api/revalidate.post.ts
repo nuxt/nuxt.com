@@ -1,5 +1,6 @@
 import { verify } from '@octokit/webhooks-methods'
 import { waitUntil } from '@vercel/functions'
+import { $fetch } from 'ofetch'
 import type { ComarkContent, ContentListFile } from 'comark-content'
 import { instanceBlobPath, navPathsForInstance, SEARCH_INDEXED_KEYS } from '#shared/utils/content'
 import { DOC_VERSIONS, isDocVersion } from '#shared/utils/docs'
