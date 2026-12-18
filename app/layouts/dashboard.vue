@@ -13,8 +13,11 @@ const showChats = computed(() => aiEnabled.value || route.path.startsWith('/dash
 const sidebarOpen = ref(false)
 
 watch(loggedIn, () => {
-  if (showChats.value) refreshChats()
   sidebarOpen.value = false
+})
+
+watch([loggedIn, showChats], () => {
+  if (showChats.value) refreshChats()
 }, { immediate: true })
 
 const items = computed(() => groups.value?.flatMap(group => [
