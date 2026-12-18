@@ -2,11 +2,11 @@ import { mkdir, stat } from 'node:fs/promises'
 import { defineNuxtModule, useLogger } from '@nuxt/kit'
 import { writeSnapshots } from 'comark-content/build'
 import { join } from 'pathe'
-import { createBuildInstance, createInstanceSource } from '../../utils/factory'
-import { instanceSource } from '../../server/utils/content/instances'
-import { instanceSnapshotDir, SNAPSHOT_ASSET_BASE } from '../../server/utils/content/snapshot'
-import { CONTENT_INSTANCE_KEYS, type ContentInstanceKey } from '../../shared/utils/content'
-import { resolveSnapshotSha } from './utils'
+import { createBuildInstance, createInstanceSource } from '../../utils/factory.ts'
+import { instanceSource } from '../../server/utils/content/instances.ts'
+import { instanceSnapshotDir, SNAPSHOT_ASSET_BASE } from '../../server/utils/content/snapshot.ts'
+import { CONTENT_INSTANCE_KEYS, type ContentInstanceKey } from '../../shared/utils/content.ts'
+import { resolveSnapshotSha } from './utils.ts'
 
 const logger = useLogger('snapshot')
 
