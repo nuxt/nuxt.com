@@ -13,8 +13,12 @@ const findLinked = (name: unknown) => wallpapers.findIndex(wallpaper => wallpape
 const linked = findLinked(route.query.w)
 const index = ref(Math.max(0, linked))
 // A router navigation to this same page, such as from search, keeps it mounted.
+// Its URL is already right, so the index watcher below must not rewrite it.
+let fromRoute = false
 watch(() => route.query.w, (name) => {
-  index.value = Math.max(0, findLinked(name))
+  const next = Math.max(0, findLinked(name))
+  fromRoute = next !== index.value
+  index.value = next
 })
 const current = computed(() => wallpapers[index.value]!)
 const img = useImage()
@@ -34,6 +38,7 @@ defineOgImage('Wallpaper.takumi', piece
 // Replace the URL without a router navigation, which would start a page view transition.
 // Vue Router rewrites the entry from state.current when it leaves, so keep that in step too.
 watch(index, (i) => {
+  if (fromRoute) return void (fromRoute = false)
   const url = new URL(location.href)
   url.searchParams.set('w', wallpapers[i]!.name.toLowerCase())
   history.replaceState({ ...history.state, current: url.pathname + url.search + url.hash }, '', url)
