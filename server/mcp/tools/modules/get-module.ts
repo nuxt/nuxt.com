@@ -96,7 +96,7 @@ const getResult = defineCachedFunction(async (event: H3Event, { slug, includeRea
     if (!res.ok) {
       throw createError({ statusCode: res.status, statusMessage: res.statusText })
     }
-    module = await res.json() as Module
+    module = await (res as Response).json() as Module
   } catch (error: unknown) {
     const err = error as Error & { statusMessage?: string, statusCode?: number }
     const statusCode = err.statusCode ?? 404
