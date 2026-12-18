@@ -30,6 +30,8 @@ export const useNuxtAgent = createSharedComposable(() => {
   const isOpen = ref(false)
 
   const isAgentEnabled = computed(() => aiEnabled.value && !AGENT_DISABLED_ROUTES.has(route.path))
+  // A chat opened from a link still works with AI features off, so it needs the current quota and history.
+  const isChatInUse = computed(() => aiEnabled.value || route.path.startsWith('/dashboard/chat'))
 
   const currentPage = computed(() => {
     const path = route.path
@@ -108,7 +110,7 @@ export const useNuxtAgent = createSharedComposable(() => {
   const { data: usage, execute: refreshUsage } = useFetch<AgentUsage>('/api/agent/usage', {
     server: false,
     lazy: false,
-    immediate: aiEnabled.value,
+    immediate: isChatInUse.value,
     default: () => ({ used: 0, remaining: DEFAULT_DAILY_LIMIT, limit: DEFAULT_DAILY_LIMIT })
   })
   const rateLimitReached = computed(() => (usage.value?.remaining ?? Infinity) <= 0)
@@ -124,10 +126,15 @@ export const useNuxtAgent = createSharedComposable(() => {
   const { chatList, refresh: refreshChats } = useChats()
 
   watch(loggedIn, (next) => {
-    if (!aiEnabled.value) return
+    if (!next && chatList.value) chatList.value = []
+    if (!isChatInUse.value) return
     refreshUsage()
     if (next) refreshChats()
-    else if (chatList.value) chatList.value = []
+  })
+
+  // Also replaces a quota left over from a session that changed while chat was not in use.
+  watch(isChatInUse, (inUse) => {
+    if (inUse) refreshUsage()
   })
 
   watch(isOpen, (next) => {

@@ -5,7 +5,6 @@ import { searchInstanceKeys } from '#shared/utils/content'
 const colorMode = useColorMode()
 const route = useRoute()
 const { isAgentEnabled } = useNuxtAgent()
-const { enabled: aiEnabled } = useAiFeatures()
 const isChatRoute = computed(() => route.path.startsWith('/dashboard/chat') || route.path.startsWith('/admin/analytics'))
 const showAgent = computed(() => isAgentEnabled.value && !isChatRoute.value)
 
@@ -63,16 +62,7 @@ useHead({
   titleTemplate: title => title ? `${title} · Nuxt` : 'Nuxt: The Intuitive Web Framework',
   meta: [
     { key: 'theme-color', name: 'theme-color', content: color }
-  ],
-  htmlAttrs: {
-    'data-ai': computed(() => aiEnabled.value ? undefined : 'off')
-  },
-  // Runs before first paint, so cached pages never flash AI elements the visitor turned off.
-  script: [{
-    key: 'ai-features',
-    tagPosition: 'head',
-    innerHTML: `if(/(?:^|;\\s*)${AI_FEATURES_COOKIE}=off(?:;|$)/.test(document.cookie))document.documentElement.dataset.ai='off'`
-  }]
+  ]
 })
 
 if (import.meta.server) {
