@@ -40,6 +40,10 @@ jobs:
       - name: Analyze the bundle
         run: npx --yes "nuxt-bundle-analyzer@$NUXT_BUNDLE_ANALYZER_VERSION" --name ${{ matrix.target }} --no-serve
         env:
+          # Nuxt Content resolves the commit and file tree for every source during the build.
+          GITHUB_TOKEN: ${{ github.token }}
+          # Prerendering the content snapshots starts the server, and the MCP OAuth config resolves its URLs against this.
+          NUXT_PUBLIC_SITE_URL: https://nuxt.com
           NODE_OPTIONS: --max-old-space-size=8192
           NUXT_TELEMETRY_DISABLED: 1
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

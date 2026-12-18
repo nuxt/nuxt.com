@@ -1,6 +1,9 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { createServer } from 'node:http'
+import type { AddressInfo } from 'node:net'
+import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { CONTENT_INSTANCE_KEYS } from '../../shared/utils/content'
 import { instanceSource } from '../../server/utils/content/instances'
+import { instanceSourceFor } from '../../utils/factory'
 
 /**
  * comark-content validates the instance name it is given positionally, and throws at construction
@@ -10,6 +13,27 @@ import { instanceSource } from '../../server/utils/content/instances'
 const INSTANCE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
 
 describe('instanceSource', () => {
+  it('retries a dropped GitHub connection while reading a pinned snapshot', async () => {
+    let attempts = 0
+    const server = createServer((req, res) => {
+      if (++attempts === 1) req.socket.destroy()
+      else res.end('# Installation')
+    })
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+    onTestFinished(() => {
+      vi.unstubAllGlobals()
+      server.close()
+    })
+    const request = fetch
+    vi.stubGlobal('fetch', (url: string, init: RequestInit) => url.startsWith('https://api.github.com/')
+      ? Promise.resolve(Response.json({ tree: [{ path: 'installation.md', type: 'blob' }] }))
+      : request(`http://127.0.0.1:${(server.address() as AddressInfo).port}`, init))
+
+    const source = instanceSourceFor('docs:4.x', true).withRef!('a'.repeat(40))
+    expect(await source.getItem('installation.md')).toBe('# Installation')
+    expect(attempts).toBe(2)
+  })
+
   it('describes every instance the site serves', () => {
     expect(CONTENT_INSTANCE_KEYS.length).toBeGreaterThan(0)
     for (const key of CONTENT_INSTANCE_KEYS) {
@@ -17,7 +41,9 @@ describe('instanceSource', () => {
     }
   })
 
-  it('names every instance with a valid comark-content identifier', () => {
+  it('gives every instance a unique identifier in the content hub', () => {
+    const names = CONTENT_INSTANCE_KEYS.map(key => instanceSource(key).name)
+    expect(new Set(names).size).toBe(names.length)
     for (const key of CONTENT_INSTANCE_KEYS) {
       expect(instanceSource(key).name, key).toMatch(INSTANCE_NAME)
     }

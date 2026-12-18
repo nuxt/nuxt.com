@@ -6,7 +6,7 @@ import { cliDocsPathPrefix, hasCliDocs } from '#shared/utils/cli'
 import { CONTENT_INSTANCE_KEYS, cliInstanceKey, docsInstanceKey, hasModuleDocsSearch, isNavigationConfig, type ContentInstanceKey } from '#shared/utils/content'
 import { docsPathPrefix, EXAMPLES_PATH_PREFIX, hasExamples, type DocVersion } from '#shared/utils/docs'
 import { isPullContentPage, parsePullTarget, pullRepoName, type PullTarget } from '#shared/utils/pull'
-import { createRuntimeInstance } from '../../../utils/factory'
+import { createStandaloneInstance, instanceSourceFor } from '../../../utils/factory'
 
 /** Label a maintainer adds to a PR to make it previewable. */
 export const PULL_PREVIEW_LABEL = 'preview:enabled'
@@ -209,8 +209,8 @@ const pullBases = new Map<ContentInstanceKey, ComarkContent>()
 function getPullBaseInstance(key: ContentInstanceKey): ComarkContent {
   let base = pullBases.get(key)
   if (!base) {
-    base = createRuntimeInstance(key, {
-      source: instanceSourceFor(key, { remote: true }),
+    base = createStandaloneInstance(key, {
+      source: instanceSourceFor(key, true),
       cache: { driver: contentCacheDriver(key) }
     })
     pullBases.set(key, base)

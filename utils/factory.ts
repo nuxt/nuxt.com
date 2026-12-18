@@ -1,90 +1,66 @@
 import { join } from 'node:path'
-import { comarkContent, type CacheOptions, type ComarkContent, type ParsedSource, type Source } from 'comark-content'
+import { Agent, RetryAgent } from 'undici'
+import { comarkContent, type Source, type CacheOptions } from 'comark-content'
 import fs from 'comark-content/sources/fs'
-import forge from 'comark-content/sources/forge'
+import forge, { lastCommit } from 'comark-content/sources/forge'
 import { github } from 'forges/github'
 import markdown from 'comark-content/plugins/markdown'
 import yaml from 'comark-content/plugins/yaml'
 import json from 'comark-content/plugins/json'
 import tracingOtel from 'comark-content/plugins/tracing/otel'
-import type { Tracer } from '@opentelemetry/api'
 import { comarkPlugins, instancePlugins, sanitizePlugin } from '../server/utils/content/plugins'
-import { instanceSource, type InstanceSource } from '../server/utils/content/instances'
-import { instanceBasePath, type ContentInstanceKey } from '../shared/utils/content'
+import { instanceSource } from '../server/utils/content/instances'
+import type { ContentInstanceKey } from '../shared/utils/content'
 import { contentTracer } from '../server/utils/tracer'
 
-/**
- * The parser, in one place, for:
- * - The build-time snapshot (`modules/snapshot/`)
- * - The instance serving requests
- *
- * A body parsed with a different chain, prefix or listing fields is one the runtime cannot reuse.
- * Free of nitro auto-imports, and importing `shared/`/`server/` relatively, so the module can import it.
- */
+// Nuxt Content reads all sources in parallel, so share one connection budget per GitHub origin.
+const dispatcher = new RetryAgent(new Agent({ connections: 32 }), {
+  maxRetries: 2,
+  errorCodes: ['ETIMEDOUT', 'ECONNRESET', 'UND_ERR_CONNECT_TIMEOUT', 'UND_ERR_SOCKET'],
+  statusCodes: [] // forges handles rate limits.
+})
 
-export interface SourceContext {
-  /** GitHub token, when one is configured. */
-  token?: string
-  /** Read `local` instances from the checkout's own `contentDir` instead of GitHub. */
-  useLocalDir?: boolean
-  /** Resolves local directories against this root; the build's cwd is not guaranteed. */
-  rootDir?: string
+export function instanceOptions(key: ContentInstanceKey) {
+  const { name, source: { listingFields } } = instanceSource(key)
+  const tracer = contentTracer()
+  return {
+    name,
+    plugins: [
+      markdown({ comark: { plugins: comarkPlugins }, listingFields }),
+      yaml({ listingFields }),
+      json({ listingFields }),
+      ...instancePlugins(key),
+      sanitizePlugin,
+      tracer && tracingOtel({ tracer })
+    ]
+  }
 }
 
-/** Read `source` from a local directory, or from its configured branch — `withRef(sha)` pins the commit. */
-export function createInstanceSource(source: InstanceSource, ctx: SourceContext): Source | ParsedSource {
-  const overridePath = source.envOverride ? process.env[source.envOverride] : undefined
-  const prefix = source.prefix === '/' ? undefined : source.prefix
-  const options = { prefix, exclude: source.exclude, schema: source.schema }
+export function instanceSourceFor(key: ContentInstanceKey, remote = false) {
+  const { source } = instanceSource(key)
+  const { repo, branch, contentDir, exclude, schema, envOverride } = source
+  const options = { prefix: source.prefix === '/' ? undefined : source.prefix, exclude, schema }
+  const local = envOverride && process.env[envOverride]
+  if (!remote && local) return fs(join(local, contentDir), options)
+  if (!remote && import.meta.dev && source.local) return fs(contentDir, options)
 
-  if (source.local && ctx.useLocalDir) {
-    return fs(ctx.rootDir ? join(ctx.rootDir, source.contentDir) : source.contentDir, options)
-  }
-  if (overridePath) {
-    return fs(join(overridePath, source.contentDir), options)
-  }
-
+  const token = process.env.NUXT_GITHUB_TOKEN || process.env.GITHUB_TOKEN
   return forge({
-    provider: github(ctx.token ? { auth: { type: 'token', token: ctx.token } } : {}),
-    repo: source.repo,
-    ref: source.branch,
-    path: source.contentDir,
+    provider: github({
+      auth: token ? { type: 'token', token } : undefined,
+      fetch(url, init) {
+        const options = { ...init, dispatcher }
+        return fetch(url, options)
+      }
+    }),
+    repo,
+    path: contentDir,
+    ref: lastCommit(branch, { checkEvery: process.env.VERCEL_ENV === 'production' ? 3600 : 600 }),
     ...options
   })
 }
 
-type InstanceOptions = { source: Source | ParsedSource, cache?: CacheOptions }
-
-/**
- * The instance for `key`, reading `options.source`. Holds no shared state.
- *
- * `tracer` is only ever passed by `createRuntimeInstance()` — the build-time instance
- * (`createBuildInstance()`) is a one-shot parse, not worth tracing.
- */
-function create(key: ContentInstanceKey, options: InstanceOptions, tracer?: Tracer): ComarkContent {
-  const { name, source: definition } = instanceSource(key)
-
-  return comarkContent(name, {
-    basePath: instanceBasePath(key),
-    source: options.source,
-    plugins: [
-      markdown({ comark: { plugins: comarkPlugins }, listingFields: definition.listingFields }),
-      yaml({ listingFields: definition.listingFields }),
-      json({ listingFields: definition.listingFields }),
-      ...instancePlugins(key),
-      sanitizePlugin,
-      tracer && tracingOtel({ tracer })
-    ],
-    cache: options.cache
-  })
-}
-
-/** An instance serving requests: traced, and cached under its instance driver. */
-export function createRuntimeInstance(key: ContentInstanceKey, options: InstanceOptions): ComarkContent {
-  return create(key, options, contentTracer())
-}
-
-/** The throwaway instance the build-time snapshot is parsed with (`modules/snapshot/`). */
-export function createBuildInstance(key: ContentInstanceKey, options: Pick<InstanceOptions, 'source'>): ComarkContent {
-  return create(key, options)
+export function createStandaloneInstance(key: ContentInstanceKey, { source, cache }: { source: Source, cache?: CacheOptions }) {
+  const { name, plugins } = instanceOptions(key)
+  return comarkContent(name, { source, plugins, cache, basePath: '/__nuxt_content' })
 }

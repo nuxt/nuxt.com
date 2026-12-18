@@ -1,14 +1,10 @@
 <script setup lang="ts">
-import type { ContentShas } from '#shared/types'
-import { searchInstanceKeys } from '#shared/utils/content'
-
 const colorMode = useColorMode()
 const route = useRoute()
 const { isAgentEnabled } = useNuxtAgent()
 const isChatRoute = computed(() => route.path.startsWith('/dashboard/chat') || route.path.startsWith('/admin/analytics'))
 const showAgent = computed(() => isAgentEnabled.value && !isChatRoute.value)
 
-const { version: docsVersion } = useDocsVersion()
 const { track } = useAnalytics()
 
 const color = computed(() => colorMode.value === 'dark' ? '#020420' : 'white')
@@ -31,21 +27,6 @@ const locale = useDocsLocale()
 
 // Docs pages await their own call, which server-renders it for them.
 const { data: navigation } = useDocsNavigation({ deferred: true })
-
-const searchKeys = computed(() => searchInstanceKeys(docsVersion.value))
-// Client-only: an SSR value gets baked into the page's ISR entry and would pin search to a stale commit.
-const { data: searchShas } = useAsyncData(
-  // A `computed()` key, not a getter: `experimental.extractAsyncDataHandlers` takes the first arrow
-  // function as the handler, so a getter key is extracted instead (NUXT_E3008 in production).
-  computed(() => `content-heads:${searchKeys.value.join(',')}`),
-  () => $fetch<ContentShas>('/api/content/heads', {
-    query: { keys: searchKeys.value.join(',') }
-  }).catch((error) => {
-    console.error('[search] could not resolve the content heads', error)
-    return null
-  }),
-  { server: false, watch: [searchKeys] }
-)
 
 // The Markdown version the page links to with `useCanonical()`, as served for "Copy page".
 const markdownLink = () => document.querySelector<HTMLLinkElement>('link[rel="alternate"][type="text/markdown"]')
@@ -96,8 +77,6 @@ if (import.meta.server) {
 }
 
 const navigationByVersion = computed(() => navigation.value ?? [])
-
-provide('searchShas', searchShas)
 </script>
 
 <template>

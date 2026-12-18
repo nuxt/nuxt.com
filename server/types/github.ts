@@ -22,8 +22,6 @@ export interface GitHubPushCommit {
 
 export interface GitHubPushPayload {
   ref?: string
-  before?: string
-  after?: string
   repository?: { full_name?: string }
   commits?: GitHubPushCommit[]
 }

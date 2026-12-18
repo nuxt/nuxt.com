@@ -1,4 +1,4 @@
-import { pullBasePath } from '#shared/utils/pull'
+import { instancePullPath } from '#shared/utils/pull'
 import { defineHandler, getRouterParam } from 'nuxt/server'
 
 /**
@@ -12,10 +12,7 @@ export default defineHandler(async (event) => {
 
   const preview = await resolvePullPreview(target)
   const content = await getInstanceForPull(preview, key)
-
-  const request = event.req
-  const url = new URL(request.url)
-  url.pathname = url.pathname.replace(pullBasePath(target), '')
-
-  return content.handler(new Request(url, request))
+  const url = new URL(event.req.url)
+  url.pathname = `/__nuxt_content${url.pathname.slice(instancePullPath(key, target).length)}`
+  return content.handler(new Request(url, event.req))
 })

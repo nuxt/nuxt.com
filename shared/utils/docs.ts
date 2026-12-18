@@ -33,6 +33,9 @@ export const DOC_VERSIONS = [...ARCHIVED_DOC_VERSIONS, ...LIVE_DOC_VERSIONS, ...
 /** Versions agents read (llms.txt, MCP, agent sources): every version but the archived ones. */
 export const AGENT_DOC_VERSIONS = [...LIVE_DOC_VERSIONS, ...NEXT_DOC_VERSIONS] as const
 
+/** Versions a content push warms. Others are only purged: the current and next ones get most visits. */
+export const WARMED_DOC_VERSIONS = [CURRENT_DOCS_VERSION, ...NEXT_DOC_VERSIONS] as const
+
 export type DocVersion = (typeof DOC_VERSIONS)[number]
 
 export type ArchivedDocVersion = (typeof ARCHIVED_DOC_VERSIONS)[number]

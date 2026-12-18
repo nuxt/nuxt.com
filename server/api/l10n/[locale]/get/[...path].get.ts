@@ -4,7 +4,7 @@ import { createError, defineHandler, getRouterParam } from 'nuxt/server'
 
 /**
  * A localised docs page: the English page at the instance's head commit, with the translations of
- * the pinned bundle substituted. Same shape as `/api/content/<instance>/get/<path>`, plus `meta.l10n`.
+ * the pinned bundle substituted. Same shape as `/__nuxt_content/get/<path>`, plus `meta.l10n`.
  */
 export default defineHandler(async (event) => {
   const locale = getRouterParam(event, 'locale', { decode: true })

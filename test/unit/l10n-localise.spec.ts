@@ -10,7 +10,7 @@ import { createBundle, emptyBundle } from '../../server/utils/l10n/bundle'
 import { localise, localiseLabel, localiseNavigation, segmentSource } from '../../server/utils/l10n/localise'
 import { pageSegments } from '../../server/utils/l10n/write'
 import { hasL10nBlock } from '../../shared/utils/l10n-editor'
-import { createBuildInstance } from '../../utils/factory'
+import { createStandaloneInstance } from '../../utils/factory'
 
 const FIXTURES = fileURLToPath(new URL('../fixtures/l10n/', import.meta.url))
 const raw = JSON.parse(readFileSync(`${FIXTURES}fr.json`, 'utf8')) as { version: number, locale: string, records: Record<string, Record<string, unknown>> }
@@ -26,7 +26,7 @@ const TIP = 'baf35e0f2e2e1937'
 const pages = new Map<string, ContentFile>()
 
 beforeAll(async () => {
-  const content = createBuildInstance('docs:4.x', { source: fs(`${FIXTURES}docs`, { prefix: '/docs/4.x' }) })
+  const content = createStandaloneInstance('docs:4.x', { source: fs(`${FIXTURES}docs`, { prefix: '/docs/4.x' }) })
   await content.init({ partial: false })
   for (const path of [INTRODUCTION, USE_FETCH]) pages.set(path, (await content.get(path))!)
 })
