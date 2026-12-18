@@ -16,10 +16,14 @@ const img = useImage()
 useSeoMeta({
   title: 'Wallpapers',
   ogTitle: () => `${current.value.name} · Nuxt Wallpapers`,
-  description: 'Download mountain and particle wallpapers from Nuxt for your desktop, tablet or phone.',
-  ogImage: () => wallpaperPath(current.value)
+  description: 'Download mountain and particle wallpapers from Nuxt for your desktop, tablet or phone.'
 })
 useCanonical()
+// A shared ?w=<name> link shows that piece; the gallery link shows a few side by side.
+const piece = wallpapers[linked]
+defineOgImage('Wallpaper.takumi', piece
+  ? { name: piece.name, image: wallpaperPath(piece), dark: piece.name === 'Graphite' }
+  : { name: 'Wallpapers', slices: ['Spindrift', 'Echo', 'Peek', 'Wake', 'Tarn'].map(name => wallpaperPath(wallpapers.find(w => w.name === name)!, '-phone')) }, { width: 1200, height: 630 })
 
 // Replace the URL without a router navigation, which would start a page view transition.
 watch(index, (i) => {
