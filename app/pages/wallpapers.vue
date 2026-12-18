@@ -41,6 +41,9 @@ onMounted(() => {
 
 const sources = computed(() => wallpaperSources(img, current.value))
 const portrait = useMediaQuery(portraitQuery)
+// Peek's faces sit in opposite corners, so portrait tablets get the whole phone artwork instead of a crop.
+const upright = useMediaQuery('(orientation: portrait)')
+const phoneArt = computed(() => portrait.value || (current.value.name === 'Peek' && upright.value))
 const phone = wallpaperFormats.find(format => format.label === 'Phone')
 
 function step(direction: number) {
@@ -72,6 +75,7 @@ useSwipe(gallery, {
       <div :key="current.name" class="landscape absolute inset-0 -z-20" :class="current.name.toLowerCase()">
         <picture>
           <source :media="portraitQuery" v-bind="sources.phone">
+          <source v-if="current.name === 'Peek'" media="(orientation: portrait)" v-bind="sources.phone">
           <img
             :src="wallpaperPath(current)"
             v-bind="sources.desktop"
@@ -84,7 +88,7 @@ useSwipe(gallery, {
             @load="preloadNeighbors"
           >
         </picture>
-        <WallpapersMark v-if="current.skyMask || current.name === 'Contour'" :logo="wallpaperLogo(current, portrait ? phone : undefined)" />
+        <WallpapersMark v-if="current.skyMask || ['Contour', 'Peek'].includes(current.name)" :logo="wallpaperLogo(current, phoneArt ? phone : undefined)" />
       </div>
     </Transition>
     <div class="shade absolute inset-0 -z-10" />
@@ -173,7 +177,8 @@ useSwipe(gallery, {
     transform: scale(1.11);
   }
 
-  .flux, .galaxy { transform: none; }
+  .flux, .galaxy, .peek { transform: none; }
+  .peek img { object-position: center; }
 }
 
 @media (min-width: 641px) {
@@ -192,6 +197,15 @@ useSwipe(gallery, {
     top: 35%;
     left: 72%;
     width: clamp(60%, 150vh, 100%);
+  }
+}
+
+@media (min-width: 641px) and (orientation: portrait) {
+  .peek {
+    inset: 0 auto 0 50%;
+    aspect-ratio: 1320 / 2868;
+    translate: -50%;
+    mask-image: linear-gradient(to right, transparent, black 14%, black 86%, transparent);
   }
 }
 

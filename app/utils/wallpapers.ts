@@ -75,6 +75,11 @@ export const wallpapers: Wallpaper[] = [{
   description: 'The loading screen in pencil.',
   logo: 'Full logo', color: 'Black',
   y: 22, wide: true
+}, {
+  name: 'Peek',
+  description: 'Two plush Nuxis peek in from opposite corners.',
+  logo: 'Full logo', color: 'Green',
+  y: 50, wide: true
 }]
 
 export const wallpaperFormats = [
