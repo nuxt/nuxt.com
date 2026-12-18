@@ -65,6 +65,7 @@ async function subscribeRpc(
       'accept': 'application/json, text/event-stream',
       'mcp-protocol-version': MCP_MODERN_PROTOCOL_VERSION,
       'mcp-method': 'events/subscribe',
+      ...(typeof params.name === 'string' ? { 'mcp-name': params.name } : {}),
       ...headers
     },
     body: JSON.stringify({
@@ -178,7 +179,8 @@ describe('Nuxt MCP Events (poll and webhook)', () => {
     })
 
     expect(received).toHaveLength(1)
-    expect(received[0]!.webhookId).toBe('nuxt-release:nuxt/nuxt:v5.0.0')
+    // Each message gets its own webhook-id, never the eventId, as SEP-3415 requires.
+    expect(received[0]!.webhookId).toMatch(/^msg_[0-9a-f]{32}$/)
     expect(received[0]!.data.version).toBe('5.0.0')
     expect(received[0]!.data.kind).toBe('major')
     expect(received[0]!.data.upgradeGuideUrl).toBe('https://nuxt.com/docs/5.x/getting-started/upgrade')
