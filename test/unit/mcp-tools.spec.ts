@@ -34,7 +34,11 @@ vi.mock('nuxt/server', async importOriginal => ({
     } catch (error: unknown) {
       const err = error as { statusCode?: number, statusMessage?: string }
       if (err?.statusCode) {
-        return new Response(null, { status: err.statusCode, statusText: err.statusMessage || '' })
+        return new Response(JSON.stringify({ statusCode: err.statusCode, message: err.statusMessage || '' }), {
+          status: err.statusCode,
+          statusText: err.statusMessage || '',
+          headers: { 'content-type': 'application/json' }
+        })
       }
       throw error
     }
@@ -220,6 +224,16 @@ describe('list-modules & get-module', () => {
     fetchMock.mockClear()
     await expect(getModule.handler({ slug: '../health' })).rejects.toMatchObject({ statusCode: 404 })
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('rejects instead of caching an empty list when /api/v1/modules returns an error response', async () => {
+    fetchMock.mockImplementation(async (url: string) => {
+      if (url === '/api/v1/modules') throw Object.assign(new Error('Upstream error'), { statusCode: 503, statusMessage: 'Service Unavailable' })
+      if (url === '/api/v1/modules/health') return {}
+      throw Object.assign(new Error('404'), { statusCode: 404 })
+    })
+
+    await expect(listModules.handler({ sort: 'downloads', order: 'desc' })).rejects.toMatchObject({ statusCode: 503 })
   })
 })
 
