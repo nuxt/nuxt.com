@@ -26,10 +26,11 @@ defineOgImage('Wallpaper.takumi', piece
   : { name: 'Wallpapers', slices: ['Spindrift', 'Echo', 'Peek', 'Wake', 'Tarn'].map(name => wallpaperPath(wallpapers.find(w => w.name === name)!, '-phone')) }, { width: 1200, height: 630 })
 
 // Replace the URL without a router navigation, which would start a page view transition.
+// Vue Router rewrites the entry from state.current when it leaves, so keep that in step too.
 watch(index, (i) => {
   const url = new URL(location.href)
   url.searchParams.set('w', wallpapers[i]!.name.toLowerCase())
-  history.replaceState(history.state, '', url)
+  history.replaceState({ ...history.state, current: url.pathname + url.search + url.hash }, '', url)
 })
 
 function preloadNeighbors() {
