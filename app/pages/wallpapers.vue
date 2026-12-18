@@ -22,12 +22,8 @@ const findLinked = (name: unknown) => wallpapers.findIndex(wallpaper => wallpape
 const linked = findLinked(route.query.w)
 const index = ref(Math.max(0, linked))
 // A router navigation to this same page, such as from search, keeps it mounted.
-// Its URL is already right, so the index watcher below must not rewrite it.
-let fromRoute = false
 watch(() => route.query.w, (name) => {
-  const next = Math.max(0, findLinked(name))
-  fromRoute = next !== index.value
-  index.value = next
+  index.value = Math.max(0, findLinked(name))
 })
 const current = computed(() => wallpapers[index.value]!)
 const img = useImage()
@@ -44,13 +40,11 @@ defineOgImage('Wallpaper.takumi', piece
   ? { name: piece.name, image: wallpaperPath(piece), dark: piece.name === 'Graphite' }
   : { name: 'Wallpapers', slices: ['Spindrift', 'Echo', 'Peek', 'Wake', 'Tarn'].map(name => wallpaperPath(wallpapers.find(w => w.name === name)!, '-phone')) }, { width: 1200, height: 630 })
 
-// Replace the URL without a router navigation, which would start a page view transition.
-// Vue Router rewrites the entry from state.current when it leaves, so keep that in step too.
+// A query change keeps the page, so Nuxt starts no view transition and keeps the scroll.
+// Going through the router keeps its current route in step, so a link back to /wallpapers still navigates.
+const router = useRouter()
 watch(index, (i) => {
-  if (fromRoute) return void (fromRoute = false)
-  const url = new URL(location.href)
-  url.searchParams.set('w', wallpapers[i]!.name.toLowerCase())
-  history.replaceState({ ...history.state, current: url.pathname + url.search + url.hash }, '', url)
+  router.replace({ query: { ...route.query, w: wallpapers[i]!.name.toLowerCase() } })
 })
 
 function preloadNeighbors() {
