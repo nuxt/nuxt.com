@@ -2,10 +2,16 @@
 definePageMeta({
   layout: 'wallpapers',
   colorMode: 'dark',
-  viewTransition: { enabled: true, toTypes: ['wallpapers'] }
+  viewTransition: { enabled: true, toTypes: ['wallpapers'], fromTypes: ['wallpapers-exit'] }
 })
 
 const gallery = useTemplateRef('gallery')
+// Nuxt skips view transitions for reduced motion, so this only runs when motion is welcome.
+useRuntimeHook('page:view-transition:start', (transition) => {
+  const art = gallery.value?.querySelector<HTMLImageElement>('.landscape img')
+  if (!transition.types?.has('wallpapers-exit') || !art?.complete) return
+  playWallpaperExit(art, transition)
+})
 const editing = ref(false)
 // ?w=wake opens on that wallpaper, so each one has a link to share.
 const route = useRoute()
