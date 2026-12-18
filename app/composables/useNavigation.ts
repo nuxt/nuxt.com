@@ -208,6 +208,10 @@ const _useNavigation = () => {
     icon: 'i-lucide-palette',
     to: '/design-kit'
   }, {
+    label: 'Wallpapers',
+    icon: 'i-lucide-wallpaper',
+    to: '/wallpapers'
+  }, {
     label: 'AI Evals',
     icon: 'i-lucide-brain',
     to: '/evals'
