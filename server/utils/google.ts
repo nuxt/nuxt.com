@@ -1,3 +1,5 @@
+import { $fetch } from 'ofetch'
+
 const TOKEN_URL = 'https://oauth2.googleapis.com/token'
 const SCOPE = 'https://www.googleapis.com/auth/webmasters.readonly'
 

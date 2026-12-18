@@ -1,8 +1,8 @@
-import { defineCachedFunction } from 'nitropack/runtime'
+import { defineCachedFunction } from 'nitro/cache'
 import { hash } from 'ohash'
-import type { H3Event } from 'h3'
+import type { H3Event } from 'nitro/h3'
 import { z } from 'zod'
-import { matchRouteRules } from 'nuxt/server'
+import { matchRouteRules, serverFetch } from 'nuxt/server'
 import { render } from 'comark/render'
 import type { Node } from 'comark'
 import type { Module, ModuleHealth } from '#shared/types'
@@ -92,7 +92,11 @@ const getResult = defineCachedFunction(async (event: H3Event, { slug, includeRea
     if (!isSafeSlug) {
       throw createError({ statusCode: 404, message: `Module not found: "${slug}".` })
     }
-    module = await $fetch<Module>(`/api/v1/modules/${encodeURIComponent(name)}`)
+    const res = await serverFetch(event, `/api/v1/modules/${encodeURIComponent(name)}`)
+    if (!res.ok) {
+      throw createError({ statusCode: res.status, statusMessage: res.statusText })
+    }
+    module = await res.json() as Module
   } catch (error: unknown) {
     const err = error as Error & { statusMessage?: string, statusCode?: number }
     const statusCode = err.statusCode ?? 404
@@ -114,7 +118,9 @@ const getResult = defineCachedFunction(async (event: H3Event, { slug, includeRea
     })
   }
 
-  const healthMap = await Promise.resolve($fetch<Record<string, ModuleHealth>>('/api/v1/modules/health')).catch(() => undefined)
+  const healthMap = await serverFetch(event, '/api/v1/modules/health')
+    .then(res => res.ok ? res.json() as Promise<Record<string, ModuleHealth>> : undefined)
+    .catch(() => undefined)
   const health = (healthMap && Object.hasOwn(healthMap, module.name) ? healthMap[module.name] : undefined) ?? module.health ?? undefined
   const docsPath = hasModuleDocs(module.name) ? moduleDocsPathPrefix(module.name) : undefined
   const readme = includeReadme && !docsPath ? await formatReadme(module.readme) : undefined

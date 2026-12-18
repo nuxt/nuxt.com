@@ -1,4 +1,5 @@
-import { defineCachedFunction } from 'nitropack/runtime'
+import { defineCachedFunction } from 'nitro/cache'
+import { $fetch } from 'ofetch'
 import type { NotableRelease } from '#shared/types'
 
 /** Repositories whose releases make up the changelog, with the product name blog posts use. */

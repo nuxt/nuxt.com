@@ -2,10 +2,10 @@ import { describe, expect, it, vi } from 'vitest'
 import { redirectOf, requestEvent } from '../utils/request-event'
 
 /** A few of the site's redirect rules, as Nitro's matcher returns them: it ignores case and keeps the rule's lowercase base. */
-const RULES = vi.hoisted((): Record<string, { to: string, _redirectStripBase?: string }> => ({
+const RULES = vi.hoisted((): Record<string, { to: string, base?: string }> => ({
   '/docs': { to: '/docs/getting-started/introduction' },
   '/docs/4.x': { to: '/docs/4.x/getting-started/introduction' },
-  '/docs/4.x/examples/hello-world': { to: '/docs/examples/**', _redirectStripBase: '/docs/4.x/examples' }
+  '/docs/4.x/examples/hello-world': { to: '/docs/examples/**', base: '/docs/4.x/examples' }
 }))
 
 vi.mock('nuxt/server', async importOriginal => ({

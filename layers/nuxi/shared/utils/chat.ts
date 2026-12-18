@@ -1,5 +1,6 @@
 import type { FileUIPart, UIMessage } from 'ai'
 import { format } from 'date-fns'
+import { $fetch } from 'ofetch'
 
 export function dbRowsToUIMessages(rows: ChatMessageRow[]): UIMessage[] {
   return rows.map(m => ({

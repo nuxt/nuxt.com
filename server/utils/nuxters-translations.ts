@@ -1,4 +1,4 @@
-import type { H3Event } from 'h3'
+import type { H3Event } from 'nitro/h3'
 import type { RequestEvent } from 'nuxt/server'
 import type { NuxterLocaleTranslations } from '#shared/types'
 import { L10N_LOCALE_CODES, type L10nLocale } from '#shared/utils/l10n'

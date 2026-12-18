@@ -1,4 +1,5 @@
 import { createStorage } from 'unstorage'
+import { $fetch } from 'ofetch'
 import { getRouterParam, type RequestEvent } from 'nuxt/server'
 import type { ComarkContent, NavigationItem } from 'comark-content'
 import type { PullPreviewSummary } from '#shared/types'

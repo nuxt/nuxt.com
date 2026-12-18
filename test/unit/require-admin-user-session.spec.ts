@@ -3,12 +3,14 @@ import { createError } from 'h3'
 import { readGlobalConfig } from '../../layers/nuxi/agent/lib/global-config'
 import { requireAdminUserSession } from '../../server/utils/team'
 
+const fetchMock = vi.hoisted(() => vi.fn())
+vi.mock('ofetch', () => ({ $fetch: fetchMock }))
 vi.mock('../../layers/nuxi/agent/lib/global-config', () => ({ readGlobalConfig: vi.fn() }))
 
 describe('requireAdminUserSession', () => {
   const event = {} as any
   let session: ReturnType<typeof vi.fn>
-  let fetch: ReturnType<typeof vi.fn>
+  const fetch = fetchMock
 
   const coreTeam = (...logins: string[]) => ({
     data: { organization: { team: { members: { nodes: logins.map(login => ({ login })) } } } }
@@ -16,13 +18,12 @@ describe('requireAdminUserSession', () => {
 
   beforeEach(() => {
     session = vi.fn().mockResolvedValue({ user: { role: 'admin', username: 'HugoRCD' } })
-    fetch = vi.fn().mockResolvedValue(coreTeam('hugorcd'))
+    fetch.mockReset().mockResolvedValue(coreTeam('hugorcd'))
     vi.mocked(readGlobalConfig).mockResolvedValue({})
     vi.stubGlobal('requireUserSession', session)
     vi.stubGlobal('createError', createError)
     vi.stubGlobal('useRuntimeConfig', () => ({ github: { token: 'token' } }))
     vi.stubGlobal('githubHeaders', () => ({}))
-    vi.stubGlobal('$fetch', fetch)
   })
 
   afterEach(() => {
