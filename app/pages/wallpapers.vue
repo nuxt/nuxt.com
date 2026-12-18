@@ -8,8 +8,14 @@ definePageMeta({
 const gallery = useTemplateRef('gallery')
 const editing = ref(false)
 // ?w=wake opens on that wallpaper, so each one has a link to share.
-const linked = wallpapers.findIndex(wallpaper => wallpaper.name.toLowerCase() === useRoute().query.w)
+const route = useRoute()
+const findLinked = (name: unknown) => wallpapers.findIndex(wallpaper => wallpaper.name.toLowerCase() === name)
+const linked = findLinked(route.query.w)
 const index = ref(Math.max(0, linked))
+// A router navigation to this same page, such as from search, keeps it mounted.
+watch(() => route.query.w, (name) => {
+  index.value = Math.max(0, findLinked(name))
+})
 const current = computed(() => wallpapers[index.value]!)
 const img = useImage()
 
