@@ -26,7 +26,7 @@ const inputSchema = z.object({
 
 async function loadRegistryModules(event: H3Event): Promise<Module[] | undefined> {
   const full = await serverFetch(event, '/api/v1/modules?version=all')
-    .then(res => res.ok ? res.json() as Promise<{ modules?: Module[] }> : undefined)
+    .then(res => res.ok ? (res as Response).json() as Promise<{ modules?: Module[] }> : undefined)
     .catch(() => undefined)
   return full?.modules?.length ? full.modules : await fetchModules(event)
 }
