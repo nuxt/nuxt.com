@@ -10,7 +10,10 @@ const gallery = useTemplateRef('gallery')
 useRuntimeHook('page:view-transition:start', (transition) => {
   const art = gallery.value?.querySelector<HTMLImageElement>('.landscape img')
   if (!transition.types?.has('wallpapers-exit') || !art?.complete) return
-  playWallpaperExit(art, transition)
+  // The strip's thumbnail is same-origin and framed like the desktop art; phone art has no such copy.
+  const thumb = gallery.value?.querySelector<HTMLImageElement>('[aria-current=true] img')
+  const desktopArt = Math.abs(art.naturalWidth / art.naturalHeight - 16 / 9) < 0.02
+  playWallpaperExit(art, transition, desktopArt && thumb?.complete ? thumb : art)
 })
 const editing = ref(false)
 // ?w=wake opens on that wallpaper, so each one has a link to share.

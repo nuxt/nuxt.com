@@ -1,6 +1,8 @@
 // Leaving the gallery turns the artwork's bright pixels into snow that blows off on the wind
 // while the page dims (main.css), then the next page fades in under the last flakes.
-export function playWallpaperExit(img: HTMLImageElement, transition: ViewTransition) {
+// `source` is a same-origin copy of the art with the same framing: production serves `img` from
+// ipx.nuxt.com without CORS, and reading its pixels would throw.
+export function playWallpaperExit(img: HTMLImageElement, transition: ViewTransition, source: HTMLImageElement = img) {
   const width = innerWidth
   const height = innerHeight
   const step = 4
@@ -14,11 +16,11 @@ export function playWallpaperExit(img: HTMLImageElement, transition: ViewTransit
 
   // Redraw the picture as object-fit: cover places it, so particles start on the pixels people see.
   const rect = img.getBoundingClientRect()
-  const scale = Math.max(rect.width / img.naturalWidth, rect.height / img.naturalHeight)
-  const drawnWidth = img.naturalWidth * scale
-  const drawnHeight = img.naturalHeight * scale
+  const scale = Math.max(rect.width / source.naturalWidth, rect.height / source.naturalHeight)
+  const drawnWidth = source.naturalWidth * scale
+  const drawnHeight = source.naturalHeight * scale
   const [posX = 0.5, posY = 0.5] = getComputedStyle(img).objectPosition.split(' ').map(value => Number.parseFloat(value) / 100)
-  sampleCtx.drawImage(img, (rect.left + (rect.width - drawnWidth) * posX) / step, (rect.top + (rect.height - drawnHeight) * posY) / step, drawnWidth / step, drawnHeight / step)
+  sampleCtx.drawImage(source, (rect.left + (rect.width - drawnWidth) * posX) / step, (rect.top + (rect.height - drawnHeight) * posY) / step, drawnWidth / step, drawnHeight / step)
   let data: Uint8ClampedArray
   try {
     data = sampleCtx.getImageData(0, 0, sample.width, sample.height).data
@@ -60,6 +62,11 @@ export function playWallpaperExit(img: HTMLImageElement, transition: ViewTransit
 
   let start = 0
   let frame = 0
+  // A Back press can cut the transition short, so it also stops the snow over the returned page.
+  const stop = () => {
+    cancelAnimationFrame(frame)
+    canvas.remove()
+  }
 
   const draw = (now: number) => {
     const t = start ? Math.min(1, (now - start) / 1500) : 0
@@ -77,14 +84,12 @@ export function playWallpaperExit(img: HTMLImageElement, transition: ViewTransit
       ctx.fillRect(x, y, p.size, p.size)
     }
     if (t < 1) frame = requestAnimationFrame(draw)
-    else canvas.remove()
+    else stop()
   }
   frame = requestAnimationFrame(draw)
 
   transition.ready.then(() => {
     start = performance.now()
-  }, () => {
-    cancelAnimationFrame(frame)
-    canvas.remove()
-  })
+  }, stop)
+  transition.finished.finally(stop)
 }
