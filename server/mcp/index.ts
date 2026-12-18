@@ -38,7 +38,7 @@ Paths are returned by the tools; don't guess them.`,
     }
   }),
   anonymous: true,
-  // MCP Events (SEP-3415 poll + ChatGPT webhook dialect) for reactive release & blog notifications.
+  // MCP Events (SEP-3415 poll and webhook delivery) for reactive release & blog notifications.
   eventsOptions: {
     storage: 'upstash',
     poll: {
