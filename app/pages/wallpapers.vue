@@ -256,6 +256,8 @@ useSwipe(gallery, {
     mask-image: linear-gradient(transparent, black 20%);
   }
 
+  .echo { transform: translateY(30%); }
+
   .shade {
     background: linear-gradient(to top, #050608 2%, #050608aa 28%, transparent 40%, #050608b8 57%, #050608bb);
   }
