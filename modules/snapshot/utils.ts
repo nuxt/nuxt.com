@@ -1,6 +1,6 @@
-import { fetchLastContentCommit } from '../../server/utils/content/commits'
-import type { InstanceSource } from '../../server/utils/content/instances'
-import { getLastCommit, getTreeSha, hasParent, headCommit } from './git'
+import { fetchLastContentCommit } from '../../server/utils/content/commits.ts'
+import type { InstanceSource } from '../../server/utils/content/instances.ts'
+import { getLastCommit, getTreeSha, hasParent, headCommit } from './git.ts'
 
 export interface SnapshotShaInput {
   /** Where the instance reads from. */

@@ -4,7 +4,7 @@ import { defineNuxtModule } from '@nuxt/kit'
 import { join } from 'pathe'
 import captureWebsite from 'capture-website'
 import { parseYAML } from 'confbox/yaml'
-import { getWebsiteScreenShotUrl } from '../app/utils/showcase'
+import { getWebsiteScreenShotUrl } from '../app/utils/showcase.ts'
 
 interface ScreenshotOptions {
   slug?: string
