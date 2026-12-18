@@ -59,6 +59,8 @@ const {
   prompt,
   getVote,
   vote,
+  askQuestion,
+  send,
   onSubmit,
   handlePaste,
   removeAttachment
@@ -153,6 +155,8 @@ useNuxiChatSeo({
             header: 'px-1.5 pt-1.5 pb-0 gap-1.5 flex flex-wrap items-start'
           }"
           @submit="onSubmit"
+          @ask-question="askQuestion"
+          @send="send"
           @paste="handlePaste"
           @remove-attachment="removeAttachment"
           @vote="vote"
@@ -163,6 +167,7 @@ useNuxiChatSeo({
           :chat="chat"
           :chat-id="chatId"
           :show-actions="false"
+          :follow-ups="false"
           :get-vote="getVote"
         />
       </UContainer>

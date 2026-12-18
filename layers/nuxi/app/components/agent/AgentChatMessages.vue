@@ -13,6 +13,8 @@ const props = withDefaults(defineProps<{
   faqQuestions?: FaqCategory[]
   showUserTimestamps?: boolean
   showActions?: boolean
+  /** Off for a transcript without a composer, where a suggestion has nowhere to go. */
+  followUps?: boolean
   spacingOffset?: number
   getVote: (messageId: string) => boolean | null
 }>(), {
@@ -21,13 +23,21 @@ const props = withDefaults(defineProps<{
   faqQuestions: () => [],
   showUserTimestamps: false,
   showActions: true,
+  followUps: true,
   spacingOffset: 0
 })
 
 const emit = defineEmits<{
   askQuestion: [question: string]
+  send: [text: string]
+  draft: [text: string]
   vote: [message: UIMessage, isUpvoted: boolean]
 }>()
+
+const followUpActions = {
+  send: (text: string) => emit('send', text),
+  edit: (text: string) => emit('draft', text)
+}
 
 // `ToolsFeedbackCard` sends it with the report so the server can attach this chat's transcript.
 provide('chat-id', toRef(props, 'chatId'))
@@ -169,6 +179,7 @@ defineShortcuts({
               :animate="liveMessages.has(message.id)"
               :preparing="message.id === betweenStepsMessageId && !revealingMessages.has(message.id)"
               :streaming="(chat.status === 'submitted' || chat.status === 'streaming') && message.id === chat.messages.at(-1)?.id"
+              :follow-ups="followUps && message.id === chat.messages.at(-1)?.id && chat.status === 'ready' && !isAssistantPending(message) ? followUpActions : undefined"
               @pending="onMessagePending(message.id, $event)"
             />
           </div>
