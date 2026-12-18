@@ -24,11 +24,12 @@ export const useNuxtAgent = createSharedComposable(() => {
   const agentConfig = appConfig.agent as { faqQuestions?: FaqQuestions } | undefined
   const route = useRoute()
   const { loggedIn } = useUserSession()
+  const { enabled: aiEnabled } = useAiFeatures()
 
   const storageOpen = useLocalStorage('assistant-open', false)
   const isOpen = ref(false)
 
-  const isAgentEnabled = computed(() => !AGENT_DISABLED_ROUTES.has(route.path))
+  const isAgentEnabled = computed(() => aiEnabled.value && !AGENT_DISABLED_ROUTES.has(route.path))
 
   const currentPage = computed(() => {
     const path = route.path
@@ -56,8 +57,8 @@ export const useNuxtAgent = createSharedComposable(() => {
     }
   })
 
-  watch(() => route.path, (path) => {
-    if (AGENT_DISABLED_ROUTES.has(path)) {
+  watch(isAgentEnabled, (enabled) => {
+    if (!enabled) {
       isOpen.value = false
     }
   })
@@ -107,6 +108,7 @@ export const useNuxtAgent = createSharedComposable(() => {
   const { data: usage, execute: refreshUsage } = useFetch<AgentUsage>('/api/agent/usage', {
     server: false,
     lazy: false,
+    immediate: aiEnabled.value,
     default: () => ({ used: 0, remaining: DEFAULT_DAILY_LIMIT, limit: DEFAULT_DAILY_LIMIT })
   })
   const rateLimitReached = computed(() => (usage.value?.remaining ?? Infinity) <= 0)
@@ -122,6 +124,7 @@ export const useNuxtAgent = createSharedComposable(() => {
   const { chatList, refresh: refreshChats } = useChats()
 
   watch(loggedIn, (next) => {
+    if (!aiEnabled.value) return
     refreshUsage()
     if (next) refreshChats()
     else if (chatList.value) chatList.value = []

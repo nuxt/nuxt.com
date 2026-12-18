@@ -167,6 +167,7 @@ const _useNavigation = () => {
   const searchTerm = ref<string>('')
   const { track } = useAnalytics()
   const { open: openAgent } = useNuxtAgent()
+  const { enabled: aiEnabled } = useAiFeatures()
 
   const { headerLinks } = useHeaderLinks()
   const { footerLinks } = useFooterLinks()
@@ -179,15 +180,17 @@ const _useNavigation = () => {
     default: () => []
   })
 
-  const searchLinks = computed(() => [{
-    label: 'Ask Nuxi',
-    icon: 'i-custom-nuxi',
-    to: 'javascript:void(0);',
-    onSelect: () => {
-      track('Nuxi Opened', { source: 'search-links' })
-      openAgent()
-    }
-  }, ...headerLinks.value.flatMap((link) => {
+  const searchLinks = computed(() => [...(aiEnabled.value
+    ? [{
+        label: 'Ask Nuxi',
+        icon: 'i-custom-nuxi',
+        to: 'javascript:void(0);',
+        onSelect: () => {
+          track('Nuxi Opened', { source: 'search-links' })
+          openAgent()
+        }
+      }]
+    : []), ...headerLinks.value.flatMap((link) => {
     if (link.search === false) {
       return (link.children || []).map(child => ({
         ...child,
@@ -220,6 +223,14 @@ const _useNavigation = () => {
     icon: 'i-lucide-code',
     to: 'https://github.com/nuxt/nuxt.com',
     target: '_blank'
+  }, {
+    label: aiEnabled.value ? 'Turn off AI features' : 'Turn on AI features',
+    icon: aiEnabled.value ? 'i-lucide-eye-off' : 'i-lucide-eye',
+    to: 'javascript:void(0);',
+    onSelect: () => {
+      aiEnabled.value = !aiEnabled.value
+      track('AI Features Toggled', { source: 'search-links', enabled: aiEnabled.value })
+    }
   }])
 
   const modulesItems = computed(() => modules.value.map(module => ({
@@ -332,20 +343,22 @@ const _useNavigation = () => {
     // Already filtered and ranked by the server
     ignoreFilter: true,
     postFilter
-  }, {
-    id: 'ask-ai-search',
-    label: 'AI',
-    ignoreFilter: true,
-    postFilter,
-    items: [{
-      label: 'Ask Nuxi',
-      icon: 'i-custom-nuxi',
-      onSelect() {
-        track('Nuxi Opened', { source: 'search-palette', query: searchTerm.value })
-        openAgent(searchTerm.value)
-      }
-    }]
-  }])
+  }, ...(aiEnabled.value
+    ? [{
+        id: 'ask-ai-search',
+        label: 'AI',
+        ignoreFilter: true,
+        postFilter,
+        items: [{
+          label: 'Ask Nuxi',
+          icon: 'i-custom-nuxi',
+          onSelect() {
+            track('Nuxi Opened', { source: 'search-palette', query: searchTerm.value })
+            openAgent(searchTerm.value)
+          }
+        }]
+      }]
+    : [])])
 
   const { open: searchOpen } = useContentSearch()
   watch(searchOpen, (value) => {
