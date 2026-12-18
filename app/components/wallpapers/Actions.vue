@@ -72,7 +72,7 @@ async function download() {
   try {
     const blob = await renderWallpaper(source.value, format.value, logo.value, crop.value)
     if (!blob) throw new Error('Could not encode wallpaper')
-    const file = new File([blob], `Nuxt-${wallpaper.name}-${width}x${height}.png`, { type: blob.type })
+    const file = new File([blob], `Nuxt-${wallpaper.name}-${width}x${height}.jpg`, { type: blob.type })
     // Mobile browsers open a downloaded image instead of saving it; the share sheet offers Save Image.
     if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
       try {

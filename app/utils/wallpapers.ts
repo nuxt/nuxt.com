@@ -103,6 +103,13 @@ export function wallpaperSources(img: ReturnType<typeof useImage>, wallpaper: Wa
   }
 }
 
+// Fetches the same variant the gallery picture would pick, so it is in cache when shown.
+export function preloadWallpaper(img: ReturnType<typeof useImage>, wallpaper: Wallpaper) {
+  const sources = wallpaperSources(img, wallpaper)
+  const phone = window.matchMedia(portraitQuery).matches && wallpaper.name !== 'Tarn'
+  Object.assign(new Image(), phone ? sources.phone : sources.desktop)
+}
+
 export function wallpaperLogo(wallpaper: Wallpaper, format = wallpaperFormats[0]!, style = wallpaper.logo, color = wallpaper.color, size = 100, position?: { x: number, y: number }) {
   if (style === 'No logo') return
   const full = style === 'Full logo'
@@ -165,5 +172,6 @@ export async function renderWallpaper(source: string, { width, height }: Wallpap
     ctx.globalCompositeOperation = 'destination-over'
   }
   ctx.drawImage(image, x, y, w, h)
-  return new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/png'))
+  // Wallpapers are opaque, so a high-quality JPEG looks the same as PNG at a fraction of the size.
+  return new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92))
 }

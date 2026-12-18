@@ -27,9 +27,7 @@ const img = useImage()
 const ridge = `url(${img('/assets/wallpapers/signal-thumb.webp', { width: 360 })})`
 
 function preloadSummit() {
-  const sources = wallpaperSources(img, wallpapers[0]!)
-  const image = new Image()
-  Object.assign(image, window.matchMedia(portraitQuery).matches ? sources.phone : sources.desktop)
+  preloadWallpaper(img, wallpapers[0]!)
 }
 </script>
 

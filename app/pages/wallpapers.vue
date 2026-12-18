@@ -5,19 +5,40 @@ definePageMeta({
   viewTransition: { enabled: true, toTypes: ['wallpapers'] }
 })
 
+const gallery = useTemplateRef('gallery')
+const editing = ref(false)
+// ?w=wake opens on that wallpaper, so each one has a link to share.
+const linked = wallpapers.findIndex(wallpaper => wallpaper.name.toLowerCase() === useRoute().query.w)
+const index = ref(Math.max(0, linked))
+const current = computed(() => wallpapers[index.value]!)
+const img = useImage()
+
 useSeoMeta({
   title: 'Wallpapers',
-  ogTitle: 'Nuxt Wallpapers',
+  ogTitle: () => `${current.value.name} · Nuxt Wallpapers`,
   description: 'Download mountain and particle wallpapers from Nuxt for your desktop, tablet or phone.',
-  ogImage: wallpaperPath(wallpapers[0]!)
+  ogImage: () => wallpaperPath(current.value)
 })
 useCanonical()
 
-const gallery = useTemplateRef('gallery')
-const editing = ref(false)
-const index = ref(0)
-const current = computed(() => wallpapers[index.value]!)
-const img = useImage()
+// Replace the URL without a router navigation, which would start a page view transition.
+watch(index, (i) => {
+  const url = new URL(location.href)
+  url.searchParams.set('w', wallpapers[i]!.name.toLowerCase())
+  history.replaceState(history.state, '', url)
+})
+
+function preloadNeighbors() {
+  for (const direction of [1, -1]) {
+    preloadWallpaper(img, wallpapers[(index.value + direction + wallpapers.length) % wallpapers.length]!)
+  }
+}
+
+// The server-rendered image can finish loading before hydration attaches @load.
+onMounted(() => {
+  if (gallery.value?.querySelector<HTMLImageElement>('.landscape img')?.complete) preloadNeighbors()
+})
+
 const sources = computed(() => wallpaperSources(img, current.value))
 const portrait = useMediaQuery(portraitQuery)
 const phone = wallpaperFormats.find(format => format.label === 'Phone')
@@ -60,6 +81,7 @@ useSwipe(gallery, {
             alt=""
             class="size-full object-cover object-[40%_20%]"
             :style="current.skyMask ? { objectPosition: `center ${current.cropY}%` } : undefined"
+            @load="preloadNeighbors"
           >
         </picture>
         <WallpapersMark v-if="current.skyMask || current.name === 'Contour'" :logo="wallpaperLogo(current, portrait ? phone : undefined)" />
@@ -68,6 +90,9 @@ useSwipe(gallery, {
     <div class="shade absolute inset-0 -z-10" />
 
     <div class="mx-(--inset) flex flex-1 flex-col sm:justify-center py-[clamp(2rem,7svh,5rem)] sm:py-8">
+      <p class="reveal mb-3 text-xs font-mono uppercase tracking-[0.2em] text-primary">
+        Wallpapers
+      </p>
       <div aria-live="polite" aria-atomic="true">
         <h1 :key="current.name" class="reveal text-[clamp(3rem,5vw,6.5rem)] tracking-[-0.045em] leading-none">
           {{ current.name }}
