@@ -1,6 +1,6 @@
 <script setup lang="ts">
 definePageMeta({
-  validate: route => /^\d\.x$/.test(route.params.version as string),
+  validate: route => 'version' in route.params && /^\d\.x$/.test(String(route.params.version)),
   heroBackground: false
 })
 

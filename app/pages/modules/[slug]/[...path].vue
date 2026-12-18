@@ -8,7 +8,7 @@ import { ModuleProseA, ModuleProseKbd, ModuleProseImg } from '#components'
 definePageMeta({
   heroBackground: 'opacity-30 -z-10',
   // One page instance per module: moving between its docs pages swaps the content, not the header.
-  key: route => `module-${route.params.slug}`
+  key: route => `module-${'slug' in route.params ? route.params.slug : ''}`
 })
 
 const markdownComponents = {
