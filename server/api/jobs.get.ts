@@ -1,3 +1,4 @@
+import { $fetch } from 'ofetch'
 import type { Job } from '#shared/types'
 
 export default cachedEventHandler(async () => {

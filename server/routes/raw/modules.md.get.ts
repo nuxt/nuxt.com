@@ -1,8 +1,9 @@
+import { serverFetch } from 'nuxt/server'
 import { getAgentSiteUrl } from '#agent-discovery'
 
 export default defineCachedEventHandler(async (event) => {
   const domain = getAgentSiteUrl(event)
-  const { modules } = await event.$fetch('/api/v1/modules')
+  const { modules } = await (await serverFetch(event, '/api/v1/modules')).json()
   modules.sort((a, b) => (b.stats?.downloads || 0) - (a.stats?.downloads || 0))
 
   const lines: string[] = [

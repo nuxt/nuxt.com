@@ -7,8 +7,8 @@ import { afterAll, describe, expect, it, vi } from 'vitest'
 const { privateKey, publicKey } = generateKeyPairSync('rsa', { modulusLength: 2048 })
 const clientEmail = 'gsc@nuxt.iam.gserviceaccount.com'
 
-const fetchMock = vi.fn()
-vi.stubGlobal('$fetch', fetchMock)
+const fetchMock = vi.hoisted(() => vi.fn())
+vi.mock('ofetch', () => ({ $fetch: fetchMock }))
 vi.stubGlobal('defineMcpTool', defineMcpTool)
 vi.stubGlobal('createError', createError)
 vi.stubGlobal('useRuntimeConfig', () => ({

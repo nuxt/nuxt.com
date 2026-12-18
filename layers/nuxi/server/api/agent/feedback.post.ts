@@ -1,4 +1,5 @@
 import { useLogger, createError } from 'evlog'
+import { $fetch } from 'ofetch'
 import { z } from 'zod'
 import { asc, eq } from 'drizzle-orm'
 import { defineHandler, readValidatedBody, useRuntimeConfig } from 'nuxt/server'

@@ -1,6 +1,6 @@
-import { defineCachedFunction } from 'nitropack/runtime'
+import { defineCachedFunction } from 'nitro/cache'
 import { hash } from 'ohash'
-import type { H3Event } from 'h3'
+import type { H3Event } from 'nitro/h3'
 import { z } from 'zod'
 import { joinURL, withoutBase, withoutTrailingSlash } from 'ufo'
 import { matchRouteRules } from 'nuxt/server'
@@ -24,13 +24,14 @@ function normalizeDocPath(raw: string): string {
 }
 
 function redirectRuleFor(pathname: string): string | undefined {
-  const redirect = matchRouteRules(pathname).redirect as { to: string, _redirectStripBase?: string } | undefined
+  const redirect = matchRouteRules(pathname).redirect as string | { to: string, base?: string } | undefined
   if (!redirect) return
-  if (!redirect.to.endsWith('/**')) return redirect.to
+  const to = typeof redirect === 'string' ? redirect : redirect.to
+  if (!to.endsWith('/**')) return to
 
-  const base = redirect._redirectStripBase
+  const base = typeof redirect === 'string' ? undefined : redirect.base
   const rest = base ? pathname.slice(pathname.length - withoutBase(pathname.toLowerCase(), base.toLowerCase()).length) : pathname
-  return joinURL(redirect.to.slice(0, -3), rest)
+  return joinURL(to.slice(0, -3), rest)
 }
 
 function versionedDocsPath(pathname: string): string | undefined {

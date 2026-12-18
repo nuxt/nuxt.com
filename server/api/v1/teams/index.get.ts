@@ -1,9 +1,10 @@
+import { serverFetch } from 'nuxt/server'
 import type { GitHubTeamMember } from '../../../types/github'
 
-export default defineCachedEventHandler(async () => {
+export default defineCachedEventHandler(async (event) => {
   const [core, _ecosystem] = await Promise.all([
-    $fetch<GitHubTeamMember[]>('/api/v1/teams/core'),
-    $fetch<GitHubTeamMember[]>('/api/v1/teams/ecosystem')
+    serverFetch(event, '/api/v1/teams/core').then(r => r.json() as Promise<GitHubTeamMember[]>),
+    serverFetch(event, '/api/v1/teams/ecosystem').then(r => r.json() as Promise<GitHubTeamMember[]>)
   ])
 
   const filteredEcosystem = [] as GitHubTeamMember[]

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { getRouterParam } from 'nitro/h3'
 import type { Module } from '#shared/types'
 import { hasModuleDocs } from '#shared/utils/module-docs'
 import { resolveReadmeUrls } from '../../../utils/content/readme'
@@ -49,8 +50,8 @@ export default defineCachedEventHandler(async (event) => {
   name: 'modules:v8',
   // Nitro strips non-word characters from the key: `sitemap.` would read the `sitemap` entry, and `colormode`
   // the `color-mode` one. Registry names are `[a-z0-9-]`: anything else skips the cache (and 404s), and `-` is kept as `_`.
-  shouldBypassCache: event => !/^[a-z0-9-]+$/.test(event.context.params!.name!),
-  getKey: event => event.context.params!.name!.replaceAll('-', '_'),
+  shouldBypassCache: event => !/^[a-z0-9-]+$/.test(getRouterParam(event, 'name') || ''),
+  getKey: event => (getRouterParam(event, 'name') || '').replaceAll('-', '_'),
   swr: true,
   maxAge: 60 * 60 // 1 hour
 })

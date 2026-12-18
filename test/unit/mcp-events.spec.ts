@@ -4,7 +4,7 @@ import { listMcpEvents, pollMcpEvent } from '@nuxtjs/mcp-toolkit/testing'
 import { createStorage } from 'unstorage'
 import { afterAll, describe, expect, it, vi } from 'vitest'
 
-vi.mock('nitropack/runtime', () => ({ defineCachedFunction: <T>(fn: T) => fn }))
+vi.mock('nitro/cache', () => ({ defineCachedFunction: <T>(fn: T) => fn }))
 
 import type {
   BlogPublishedPayload,

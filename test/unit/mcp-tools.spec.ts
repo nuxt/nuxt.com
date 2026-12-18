@@ -3,7 +3,7 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CHANGELOG_REPOS } from '../../server/utils/changelog'
 import { requestEvent } from '../utils/request-event'
 
-const RULES = vi.hoisted((): Record<string, { to: string, _redirectStripBase?: string }> => ({
+const RULES = vi.hoisted((): Record<string, { to: string, base?: string }> => ({
   '/docs/4.x/guide/directory-structure/components': { to: '/docs/4.x/directory-structure/app/components' },
   '/docs/getting-started': { to: '/docs/getting-started/introduction' },
   '/docs/4.x/external-bounce': { to: 'https://evil.example/phish' },
@@ -14,18 +14,31 @@ const RULES = vi.hoisted((): Record<string, { to: string, _redirectStripBase?: s
 
 const getAgentDocumentMock = vi.fn()
 const fetchRawReleasesMock = vi.fn()
-const fetchMock = vi.fn()
+const fetchMock = vi.hoisted(() => vi.fn())
 const fetchModulesMock = vi.fn()
 const listInstancePagesMock = vi.fn()
 
-vi.mock('nitropack/runtime', () => ({ defineCachedFunction: <T>(fn: T) => fn }))
+vi.mock('nitro/cache', () => ({ defineCachedFunction: <T>(fn: T) => fn }))
+vi.mock('ofetch', () => ({ $fetch: fetchMock }))
 vi.mock('#agent-discovery', () => ({
   getAgentDocument: getAgentDocumentMock,
   getAgentSiteUrl: () => 'https://nuxt.com'
 }))
 vi.mock('nuxt/server', async importOriginal => ({
   ...await importOriginal<typeof import('nuxt/server')>(),
-  matchRouteRules: (path: string) => ({ redirect: RULES[path.toLowerCase()] })
+  matchRouteRules: (path: string) => ({ redirect: RULES[path.toLowerCase()] }),
+  serverFetch: async (_event: unknown, path: string) => {
+    try {
+      const data = await fetchMock(path)
+      return new Response(JSON.stringify(data), { status: 200, headers: { 'content-type': 'application/json' } })
+    } catch (error: unknown) {
+      const err = error as { statusCode?: number, statusMessage?: string }
+      if (err?.statusCode) {
+        return new Response(null, { status: err.statusCode, statusText: err.statusMessage || '' })
+      }
+      throw error
+    }
+  }
 }))
 
 vi.stubGlobal('createError', createError)
