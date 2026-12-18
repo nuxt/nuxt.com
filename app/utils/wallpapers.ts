@@ -106,8 +106,7 @@ export function wallpaperSources(img: ReturnType<typeof useImage>, wallpaper: Wa
 // Fetches the same variant the gallery picture would pick, so it is in cache when shown.
 export function preloadWallpaper(img: ReturnType<typeof useImage>, wallpaper: Wallpaper) {
   const sources = wallpaperSources(img, wallpaper)
-  const phone = window.matchMedia(portraitQuery).matches && wallpaper.name !== 'Tarn'
-  Object.assign(new Image(), phone ? sources.phone : sources.desktop)
+  Object.assign(new Image(), window.matchMedia(portraitQuery).matches ? sources.phone : sources.desktop)
 }
 
 export function wallpaperLogo(wallpaper: Wallpaper, format = wallpaperFormats[0]!, style = wallpaper.logo, color = wallpaper.color, size = 100, position?: { x: number, y: number }) {

@@ -71,7 +71,7 @@ useSwipe(gallery, {
     <Transition name="landscape">
       <div :key="current.name" class="landscape absolute inset-0 -z-20" :class="current.name.toLowerCase()">
         <picture>
-          <source v-if="current.name !== 'Tarn'" :media="portraitQuery" v-bind="sources.phone">
+          <source :media="portraitQuery" v-bind="sources.phone">
           <img
             :src="wallpaperPath(current)"
             v-bind="sources.desktop"
@@ -254,12 +254,6 @@ useSwipe(gallery, {
   .eclipse, .echo {
     transform: translateY(10%);
     mask-image: linear-gradient(transparent, black 20%);
-  }
-
-  .tarn {
-    top: 34%;
-    bottom: 19%;
-    mask-image: linear-gradient(transparent, black 16%, black 88%, transparent);
   }
 
   .shade {
