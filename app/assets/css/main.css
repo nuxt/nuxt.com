@@ -73,6 +73,54 @@ body {
   animation: none;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html:active-view-transition-type(wallpapers, wallpapers-exit) {
+    &::view-transition { background: #04090b; }
+
+    &::view-transition-old(wallpaper-flight) { display: none; }
+    &::view-transition-new(wallpaper-flight) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+  }
+
+  html:active-view-transition-type(wallpapers) {
+    --summit-delay: 880ms;
+
+    &::view-transition-old(root) {
+      animation: 460ms ease-in both leave-site;
+    }
+
+    &::view-transition-new(root) {
+      animation: 1100ms 470ms ease-out both enter-wallpapers;
+    }
+  }
+
+  /* Leaving: the art dims while its snow blows away (wallpaper-exit.ts), then the next page fades in. */
+  html:active-view-transition-type(wallpapers-exit) {
+    &::view-transition-old(root) {
+      animation: 1000ms ease-in both leave-wallpapers;
+    }
+
+    &::view-transition-new(root) {
+      animation: 600ms 900ms ease-out both enter-wallpapers;
+    }
+  }
+}
+
+@keyframes leave-wallpapers {
+  50% { opacity: 0.25; }
+  to { opacity: 0; }
+}
+
+@keyframes leave-site {
+  to { transform: scale(1.14); opacity: 0; }
+}
+
+@keyframes enter-wallpapers {
+  from { opacity: 0; }
+}
+
 ::view-transition-group(nuxi-avatar),
 ::view-transition-group(nuxi-panel-avatar),
 ::view-transition-group(chat-prompt),

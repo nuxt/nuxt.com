@@ -167,6 +167,9 @@ const _useNavigation = () => {
   const searchTerm = ref<string>('')
   const { track } = useAnalytics()
   const { open: openAgent } = useNuxtAgent()
+  const route = useRoute()
+  // The wallpapers layout has no Nuxi panel, so Ask Nuxi would open nothing there.
+  const canAskNuxi = computed(() => route.meta.layout !== 'wallpapers')
 
   const { headerLinks } = useHeaderLinks()
   const { footerLinks } = useFooterLinks()
@@ -208,6 +211,10 @@ const _useNavigation = () => {
     icon: 'i-lucide-palette',
     to: '/design-kit'
   }, {
+    label: 'Wallpapers',
+    icon: 'i-lucide-wallpaper',
+    to: '/wallpapers'
+  }, {
     label: 'AI Evals',
     icon: 'i-lucide-brain',
     to: '/evals'
@@ -220,7 +227,7 @@ const _useNavigation = () => {
     icon: 'i-lucide-code',
     to: 'https://github.com/nuxt/nuxt.com',
     target: '_blank'
-  }])
+  }].filter(link => canAskNuxi.value || link.label !== 'Ask Nuxi'))
 
   const modulesItems = computed(() => modules.value.map(module => ({
     id: `module-${module.name}`,
@@ -345,7 +352,7 @@ const _useNavigation = () => {
         openAgent(searchTerm.value)
       }
     }]
-  }])
+  }].filter(group => canAskNuxi.value || group.id !== 'ask-ai-search'))
 
   const { open: searchOpen } = useContentSearch()
   watch(searchOpen, (value) => {
