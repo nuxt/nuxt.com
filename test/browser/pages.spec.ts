@@ -1,6 +1,19 @@
 import { expect, test } from './fixtures'
 
 test.describe('Homepage', () => {
+  test('December lights hang below the navigation without blocking clicks', async ({ page, goto }) => {
+    await page.clock.setFixedTime(new Date('2026-12-15T12:00:00Z'))
+    await goto('/')
+    test.skip(!await page.evaluate(() => !!navigator.gpu), 'WebGPU unavailable')
+
+    const lights = page.locator('main canvas[data-renderer="shaders"]')
+    await expect(lights).toBeVisible()
+    await expect(lights).toHaveCSS('pointer-events', 'none')
+    const header = page.getByRole('banner').first()
+    const bottom = await header.evaluate(el => el.getBoundingClientRect().bottom)
+    expect(await lights.evaluate(el => el.getBoundingClientRect().top)).toBeCloseTo(bottom, 0)
+  })
+
   test('has a visible hero description', async ({ page, goto }) => {
     await goto('/')
     const h1 = page.getByRole('heading', { level: 1 }).first()
