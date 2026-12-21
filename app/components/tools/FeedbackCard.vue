@@ -51,11 +51,27 @@ async function submit() {
     })
     issueUrl.value = result.url
     state.value = 'success'
+    if (chatId?.value) {
+      recordFeedbackOutcome(chatId.value, { state: 'submitted', title: props.title })
+    }
   } catch (error) {
-    const status = (error as { statusCode?: number, status?: number })?.statusCode
-      ?? (error as { status?: number })?.status
+    const err = error as {
+      statusCode?: number
+      status?: number
+      statusMessage?: string
+      data?: { message?: string, why?: string }
+    }
+    const status = err?.statusCode ?? err?.status
     if (status === 429) {
       errorMessage.value = 'Too many reports today, try again tomorrow.'
+    }
+    if (chatId?.value) {
+      recordFeedbackOutcome(chatId.value, {
+        state: 'failed',
+        title: props.title,
+        status,
+        message: err?.data?.why ?? err?.data?.message ?? err?.statusMessage
+      })
     }
     state.value = 'error'
   }

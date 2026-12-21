@@ -51,6 +51,7 @@ describe('report_issue feedback card', () => {
       ]
     }])
     expect(wrapper.text()).toContain('Feedback sent')
+    expect(formatFeedbackClientContext('chat-123')).toBe('Feedback card "Template fails": submitted by the user.')
   })
 
   it('omits client transcript when signed in because the server reads from the DB', async () => {
@@ -104,5 +105,6 @@ describe('report_issue feedback card', () => {
     await new Promise(resolve => setTimeout(resolve, 100))
 
     expect(wrapper.text()).toContain('Too many reports today, try again tomorrow.')
+    expect(formatFeedbackClientContext('chat-789')).toContain('Feedback card "Template fails": submission failed (HTTP 429')
   })
 })

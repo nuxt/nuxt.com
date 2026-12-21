@@ -50,6 +50,7 @@ const { consumeFeedbackRateLimit } = await import('../../layers/nuxi/server/util
 vi.stubGlobal('consumeFeedbackRateLimit', consumeFeedbackRateLimit)
 
 const handler = (await import('../../layers/nuxi/server/api/agent/feedback.post')).default
+const reportIssueTool = (await import('../../layers/nuxi/agent/tools/report_issue')).default
 
 function feedbackEvent(body: Record<string, unknown>, headers: Record<string, string> = {}) {
   const event = requestEvent('/api/agent/feedback', { method: 'POST', body, headers })
@@ -246,5 +247,21 @@ describe('POST /api/agent/feedback', () => {
     const rows = await testDb.select().from(agentDailyUsage)
       .where(eq(agentDailyUsage.userId, 'feedback:anon-ip-session-fresh'))
     expect(rows).toEqual([])
+  })
+})
+
+describe('report_issue tool', () => {
+  it('returns limits, error guidance, and GitHub fallbacks in its note', async () => {
+    const result = await reportIssueTool.execute!(
+      { title: 'SVG 404', summary: 'Public SVGs 404 in dev.' },
+      {} as never
+    ) as { title: string, summary: string, sent: boolean, note: string }
+
+    expect(result.sent).toBe(false)
+    expect(result.note).toContain(`${FEEDBACK_DAILY_LIMIT}/day`)
+    expect(result.note).toContain(`${ANONYMOUS_FEEDBACK_DAILY_LIMIT}/day`)
+    expect(result.note).toContain(`${ANONYMOUS_FEEDBACK_IP_DAILY_LIMIT}/day`)
+    expect(result.note).toContain('https://github.com/nuxt/nuxt/issues')
+    expect(result.note).toContain('https://github.com/nuxt/nuxt.com/issues')
   })
 })
