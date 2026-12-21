@@ -1,0 +1,12 @@
+name: 'duxt'
+slug: 'duxt'
+description: 'Turn a docs/ folder into a site with theme, search, API reference and llms.txt.'
+repo: 'kirchDev/duxt'
+demo: 'https://duxt.app'
+category: 'docs'
+source: 'gh:kirchDev/duxt/starters/default'
+deploy:
+  repositoryUrl: 'https://github.com/kirchDev/duxt/tree/main/starters/default'
+screenshotOptions:
+  removeElements:
+    - '[data-duxt-consent]'
