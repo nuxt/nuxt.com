@@ -5,10 +5,11 @@ import ChatContent from '../../layers/nuxi/app/components/chat/ChatContent.vue'
 import AgentStreamText from '../../layers/nuxi/app/components/agent/AgentStreamText.vue'
 
 describe('assistant message content', () => {
-  it('copies the starter directory when provided and the repository otherwise', async () => {
+  it('copies the create nuxt command using starter template, subdirectory source, or repo fallback', async () => {
     const templates = [
       { name: 'Docus', slug: 'docus', repo: 'nuxt-content/docus', source: 'gh:nuxt-content/docus/.starters/default' },
-      { name: 'UI', slug: 'ui', repo: 'nuxt-ui-templates/starter' }
+      { name: 'Content', slug: 'content', kind: 'starter', template: 'content', repo: 'nuxt/starter' },
+      { name: 'Docs', slug: 'nuxt-ui-docs', repo: 'nuxt-ui-templates/docs' }
     ]
     const wrapper = await mountSuspended(ChatContent, {
       props: {
@@ -20,9 +21,11 @@ describe('assistant message content', () => {
     })
     const buttons = wrapper.findAll('button').filter(button => button.text() === 'Init')
     await buttons[0]!.trigger('click')
-    expect(await navigator.clipboard.readText()).toBe('npx nuxi init -t gh:nuxt-content/docus/.starters/default my-app')
+    expect(await navigator.clipboard.readText()).toBe('pnpm create nuxt@latest my-docus -t gh:nuxt-content/docus/.starters/default')
     await buttons[1]!.trigger('click')
-    expect(await navigator.clipboard.readText()).toBe('npx nuxi init -t gh:nuxt-ui-templates/starter my-app')
+    expect(await navigator.clipboard.readText()).toBe('pnpm create nuxt@latest my-nuxt-app -t content')
+    await buttons[2]!.trigger('click')
+    expect(await navigator.clipboard.readText()).toBe('pnpm create nuxt@latest my-docs -t gh:nuxt-ui-templates/docs')
   })
 
   it('keeps the rendered answer when the reasoning part drops out as the turn settles', async () => {

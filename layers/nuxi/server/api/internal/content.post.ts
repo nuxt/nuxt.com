@@ -122,6 +122,8 @@ export default defineHandler(async (event) => {
       description: template.description,
       repo: template.repo,
       source: template.source,
+      template: template.template,
+      kind: template.kind,
       demo: template.demo,
       badge: template.badge,
       purchase: template.purchase,

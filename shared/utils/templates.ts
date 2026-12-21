@@ -125,7 +125,7 @@ const RUNNERS: Record<PackageManager, (name: string) => string> = {
   bun: name => `bun create nuxt@latest ${name}`
 }
 
-export function buildCreateCommand(template: Template, packageManager: PackageManager): string | undefined {
+export function buildCreateCommand(template: Pick<Template, 'slug' | 'kind' | 'template' | 'source' | 'repo'>, packageManager: PackageManager): string | undefined {
   const source = templateSource(template)
   if (!source) return undefined
   return `${RUNNERS[packageManager](defaultProjectName(template))} -t ${source}`

@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import type { PackageManager } from '#shared/types'
+
 defineOptions({ inheritAttrs: false })
 
 const props = defineProps<{
@@ -7,6 +9,8 @@ const props = defineProps<{
   description?: string
   repo?: string
   source?: string
+  template?: string
+  kind?: 'starter'
   demo?: string
   badge?: string
   purchase?: string
@@ -15,10 +19,10 @@ const props = defineProps<{
 const { copy } = useClipboard()
 const { track } = useAnalytics()
 
-const initCommand = computed(() => {
-  const source = templateSource(props)
-  return source ? `npx nuxi init -t ${source} my-app` : null
-})
+const preferred = useCookie<PackageManager>('nuxt-package-manager', { default: () => 'pnpm', readonly: true })
+const packageManager = computed<PackageManager>(() => PACKAGE_MANAGERS.includes(preferred.value) ? preferred.value : 'pnpm')
+
+const initCommand = computed(() => buildCreateCommand(props, packageManager.value))
 
 function copyInit() {
   if (!initCommand.value) return

@@ -16,6 +16,8 @@ export interface TemplateCardData {
   description?: string
   repo?: string
   source?: string
+  template?: string
+  kind?: 'starter'
   demo?: string
   badge?: string
   purchase?: string
