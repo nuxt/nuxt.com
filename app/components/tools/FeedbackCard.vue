@@ -92,6 +92,7 @@ async function submit() {
         <UTextarea
           v-model="feedback"
           :rows="2"
+          :maxlength="2000"
           :disabled="state === 'submitting'"
           placeholder="Anything to add? (optional)"
           size="sm"
