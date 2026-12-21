@@ -6,6 +6,7 @@ const props = defineProps<{
   slug: string
   description?: string
   repo?: string
+  source?: string
   demo?: string
   badge?: string
   purchase?: string
@@ -15,8 +16,8 @@ const { copy } = useClipboard()
 const { track } = useAnalytics()
 
 const initCommand = computed(() => {
-  if (!props.repo) return null
-  return `npx nuxi init -t gh:${props.repo} my-app`
+  const source = templateSource(props)
+  return source ? `npx nuxi init -t ${source} my-app` : null
 })
 
 function copyInit() {

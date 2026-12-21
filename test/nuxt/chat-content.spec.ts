@@ -5,6 +5,26 @@ import ChatContent from '../../layers/nuxi/app/components/chat/ChatContent.vue'
 import AgentStreamText from '../../layers/nuxi/app/components/agent/AgentStreamText.vue'
 
 describe('assistant message content', () => {
+  it('copies the starter directory when provided and the repository otherwise', async () => {
+    const templates = [
+      { name: 'Docus', slug: 'docus', repo: 'nuxt-content/docus', source: 'gh:nuxt-content/docus/.starters/default' },
+      { name: 'UI', slug: 'ui', repo: 'nuxt-ui-templates/starter' }
+    ]
+    const wrapper = await mountSuspended(ChatContent, {
+      props: {
+        streaming: false,
+        message: { id: 'a1', role: 'assistant', parts: [
+          { type: 'tool-show_template', toolCallId: 't1', state: 'output-available', input: {}, output: { templates } }
+        ] }
+      }
+    })
+    const buttons = wrapper.findAll('button').filter(button => button.text() === 'Init')
+    await buttons[0]!.trigger('click')
+    expect(await navigator.clipboard.readText()).toBe('npx nuxi init -t gh:nuxt-content/docus/.starters/default my-app')
+    await buttons[1]!.trigger('click')
+    expect(await navigator.clipboard.readText()).toBe('npx nuxi init -t gh:nuxt-ui-templates/starter my-app')
+  })
+
   it('keeps the rendered answer when the reasoning part drops out as the turn settles', async () => {
     const text = 'Nuxt builds a **server** output by default.'
     const wrapper = await mountSuspended(ChatContent, {

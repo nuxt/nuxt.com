@@ -258,11 +258,13 @@ function templateCardProps(value: unknown): TemplateCardData | null {
   const name = str(o.name)
   const slug = slugLike(o.slug)
   if (!name || !slug) return null
+  const source = str(o.source)
   return {
     name,
     slug,
     description: str(o.description),
     repo: githubRepo(o.repo),
+    source: source && /^gh:[\w.-]+(?:\/[\w.-]+)+$/.test(source) ? source : undefined,
     demo: httpUrl(o.demo),
     badge: str(o.badge),
     purchase: httpUrl(o.purchase)
