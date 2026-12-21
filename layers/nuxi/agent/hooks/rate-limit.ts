@@ -12,7 +12,8 @@ export default defineHook({
       // out into many of them under the same principal.
       if (ctx.session.parent) return
       const auth = ctx.session.auth.current
-      if (resolveContext(auth).surface !== 'web' || !auth?.principalId) return
+      // Local web evals (`localDevWithStubs`) share one principal, so they are never metered.
+      if (resolveContext(auth).surface !== 'web' || !auth?.principalId || auth.authenticator === 'eval') return
 
       // Throwing from a hook doesn't stop the turn; `ctx.cancel()` does, before the
       // model runs. The web client refetches its usage after each turn and shows the limit.

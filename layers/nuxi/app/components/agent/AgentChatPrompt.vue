@@ -36,7 +36,15 @@ const emit = defineEmits<{
 const chatPromptRef = useTemplateRef('chatPromptRef')
 
 defineExpose({
-  focus: () => chatPromptRef.value?.textareaRef?.focus()
+  focus: () => chatPromptRef.value?.textareaRef?.focus(),
+  // A follow-up picked for editing replaces the draft, with the cursor at its end.
+  async draft(text: string) {
+    input.value = text
+    await nextTick()
+    const textarea = chatPromptRef.value?.textareaRef
+    textarea?.focus()
+    textarea?.setSelectionRange(text.length, text.length)
+  }
 })
 
 const promptStatus = computed(() => props.status ?? props.chat?.status ?? 'ready')

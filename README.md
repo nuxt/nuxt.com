@@ -109,10 +109,7 @@ To run the evals for the MCP server, follow these steps:
    pnpm eval
    ```
 
-   Or launch the interactive UI to run them via a web interface:
-   ```bash
-   pnpm eval:ui
-   ```
+   They run with Vitest through `vitest.eval.config.ts`, so `pnpm test` never picks them up. Set `MCP_URL` to evaluate another deployment.
 
 ## Nuxi (Eve agent)
 

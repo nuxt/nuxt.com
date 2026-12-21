@@ -35,7 +35,7 @@ function wrapWords(node: Node, words: { count: Map<string, number>, now: number 
   // The parser reuses blocks it already built, so some words arrive wrapped. Count them too,
   // or every later repeat of the same word would take the wrong `data-seen`.
   if (node[1]?.class === 'nuxi-stream-word') return [wordNode(String(node[2]), words)]
-  if (!node[0] || ['pre', 'code', 'source-link'].includes(node[0])) return [node]
+  if (!node[0] || ['pre', 'code', 'source-link', 'follow-ups'].includes(node[0])) return [node]
   return [[node[0], node[1], ...node.slice(2).flatMap(child => wrapWords(child as Node, words))]]
 }
 const plugins: ComarkPlugin[] = [{
