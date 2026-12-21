@@ -34,11 +34,11 @@ const inputSchema = z.object({
 const getResult = defineCachedFunction(async (event: H3Event, { search, category, compatibility, sort = 'downloads', order = 'desc', includeStats }: z.output<typeof inputSchema>) => {
   const withStats = includeStats ?? (sort === 'publishedAt' || sort === 'createdAt')
   const [response, healthMap] = await Promise.all([
-    serverFetch(event, '/api/v1/modules').then((res) => {
+    serverFetch(event, '/api/v1/modules', { forwardHeaders: false }).then((res) => {
       if (!res.ok) throw createError({ statusCode: res.status, statusMessage: res.statusText })
       return (res as Response).json() as Promise<{ modules: Module[] }>
     }),
-    serverFetch(event, '/api/v1/modules/health')
+    serverFetch(event, '/api/v1/modules/health', { forwardHeaders: false })
       .then(res => res.ok ? res.json() as Promise<Record<string, ModuleHealth>> : {} as Record<string, ModuleHealth>)
       .catch(() => ({} as Record<string, ModuleHealth>))
   ])

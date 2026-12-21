@@ -92,7 +92,7 @@ const getResult = defineCachedFunction(async (event: H3Event, { slug, includeRea
     if (!isSafeSlug) {
       throw createError({ statusCode: 404, message: `Module not found: "${slug}".` })
     }
-    const res = await serverFetch(event, `/api/v1/modules/${encodeURIComponent(name)}`)
+    const res = await serverFetch(event, `/api/v1/modules/${encodeURIComponent(name)}`, { forwardHeaders: false })
     if (!res.ok) {
       throw createError({ statusCode: res.status, statusMessage: res.statusText })
     }
@@ -118,7 +118,7 @@ const getResult = defineCachedFunction(async (event: H3Event, { slug, includeRea
     })
   }
 
-  const healthMap = await serverFetch(event, '/api/v1/modules/health')
+  const healthMap = await serverFetch(event, '/api/v1/modules/health', { forwardHeaders: false })
     .then(res => res.ok ? res.json() as Promise<Record<string, ModuleHealth>> : undefined)
     .catch(() => undefined)
   const health = (healthMap && Object.hasOwn(healthMap, module.name) ? healthMap[module.name] : undefined) ?? module.health ?? undefined

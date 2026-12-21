@@ -18,7 +18,8 @@ export default defineHandler(async (event) => {
   const query = typeof period === 'string' && isNuxtersPeriod(period) ? `?period=${period}` : ''
 
   const res = await serverFetch(event, `/nuxters/${username}${query}` as `/${string}`, {
-    headers: { accept: 'text/html' }
+    headers: { accept: 'text/html' },
+    forwardHeaders: false
   }).catch(() => {
     throw createError({ status: 502, statusText: 'Nuxter not found' })
   })

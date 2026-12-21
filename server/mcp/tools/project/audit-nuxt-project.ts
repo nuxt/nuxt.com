@@ -25,7 +25,7 @@ const inputSchema = z.object({
 })
 
 async function loadRegistryModules(event: H3Event): Promise<Module[] | undefined> {
-  const full = await serverFetch(event, '/api/v1/modules?version=all')
+  const full = await serverFetch(event, '/api/v1/modules?version=all', { forwardHeaders: false })
     .then(res => res.ok ? (res as Response).json() as Promise<{ modules?: Module[] }> : undefined)
     .catch(() => undefined)
   return full?.modules?.length ? full.modules : await fetchModules(event)
@@ -34,7 +34,7 @@ async function loadRegistryModules(event: H3Event): Promise<Module[] | undefined
 async function auditProject(event: H3Event, { dependencies, target = '4.x' }: z.output<typeof inputSchema>) {
   const [registry, healthMap] = await Promise.all([
     loadRegistryModules(event),
-    serverFetch(event, '/api/v1/modules/health')
+    serverFetch(event, '/api/v1/modules/health', { forwardHeaders: false })
       .then(res => res.ok ? res.json() as Promise<Record<string, ModuleHealth>> : {} as Record<string, ModuleHealth>)
       .catch(() => ({} as Record<string, ModuleHealth>))
   ])

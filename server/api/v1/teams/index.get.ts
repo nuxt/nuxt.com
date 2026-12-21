@@ -3,7 +3,7 @@ import type { GitHubTeamMember } from '../../../types/github'
 
 export default defineCachedEventHandler(async (event) => {
   const fetchTeam = async (path: '/api/v1/teams/core' | '/api/v1/teams/ecosystem') => {
-    const res = await serverFetch(event, path)
+    const res = await serverFetch(event, path, { forwardHeaders: false })
     if (!res.ok) throw createError({ statusCode: res.status, statusMessage: res.statusText })
     return res.json() as Promise<GitHubTeamMember[]>
   }

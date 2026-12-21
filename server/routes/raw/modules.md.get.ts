@@ -3,7 +3,7 @@ import { getAgentSiteUrl } from '#agent-discovery'
 
 export default defineCachedEventHandler(async (event) => {
   const domain = getAgentSiteUrl(event)
-  const res = await serverFetch(event, '/api/v1/modules')
+  const res = await serverFetch(event, '/api/v1/modules', { forwardHeaders: false })
   if (!res.ok) throw createError({ statusCode: res.status, statusMessage: res.statusText })
   const { modules } = await res.json()
   modules.sort((a, b) => (b.stats?.downloads || 0) - (a.stats?.downloads || 0))
