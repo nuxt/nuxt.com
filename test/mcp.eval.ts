@@ -94,7 +94,7 @@ defineEval('Evaluate Nuxt MCP Blog Tools', [
   { input: 'What are the latest performance improvements announced for Nuxt?', expected: [{ toolName: 'list-blog-posts' }] },
   { input: 'Show me announcements about major version releases', expected: [{ toolName: 'list-blog-posts' }] },
   { input: 'Has there been any blog post about server components or islands architecture?', expected: [{ toolName: 'list-blog-posts' }] },
-  { input: 'Get the blog post about Nuxt 4', expected: [{ toolName: 'get-blog-post' }] }
+  { input: 'Get the blog post about Nuxt 4', expected: [{ toolName: 'get-blog-post', input: { path: expect.stringMatching(/^(\/blog\/)?v4$/) } }] }
 ], 3)
 
 defineEval('Evaluate Nuxt MCP Deploy Tools', [
