@@ -10,7 +10,7 @@ export default defineTool({
   description: 'Use this when you cannot resolve the user\'s problem after exhausting all available tools, or when the user explicitly signals frustration or a bad experience. This shows an inline feedback card; the report is sent, with the conversation attached, only when the user clicks its Report issue button.',
   inputSchema: z.object({
     title: z.string().max(80).describe('Short issue title describing the problem (max 80 chars)'),
-    summary: z.string().describe('1-3 sentence summary of what was attempted and why it could not be resolved')
+    summary: z.string().max(2000).describe('1-3 sentence summary of what was attempted and why it could not be resolved (max 2000 chars)')
   }),
   async execute({ title, summary }) {
     return {

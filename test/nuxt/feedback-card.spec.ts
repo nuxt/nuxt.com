@@ -107,4 +107,45 @@ describe('report_issue feedback card', () => {
     expect(wrapper.text()).toContain('Too many reports today, try again tomorrow.')
     expect(formatFeedbackClientContext('chat-789')).toContain('Feedback card "Template fails": submission failed (HTTP 429')
   })
+
+  it('clamps oversized title and summary from existing tool outputs before submitting', async () => {
+    const userState = useState<unknown>('user-session', () => null)
+    userState.value = null
+
+    const bodies: Record<string, unknown>[] = []
+    registerEndpoint('/api/agent/feedback', {
+      method: 'POST',
+      handler: async (event) => {
+        bodies.push(await readBody(event))
+        return { url: 'https://linear.app/nuxt/issue/NUXT-3' }
+      }
+    })
+
+    const oversizedChat = {
+      status: 'ready',
+      messages: [
+        { id: 'a1', role: 'assistant', parts: [
+          {
+            type: 'tool-report_issue',
+            toolCallId: 't1',
+            state: 'output-available',
+            input: {},
+            output: { title: 't'.repeat(120), summary: 's'.repeat(2500) }
+          }
+        ] }
+      ]
+    }
+
+    const wrapper = await mountSuspended(defineComponent(() => () => h(UApp, null, {
+      default: () => h(AgentChatMessages, { chat: oversizedChat as never, chatId: 'chat-clamp', getVote: () => null, showActions: false })
+    })))
+
+    await wrapper.findAll('button').find(button => button.text() === 'Report issue')!.trigger('click')
+    await flushPromises()
+    await new Promise(resolve => setTimeout(resolve, 100))
+
+    expect(bodies).toHaveLength(1)
+    expect((bodies[0]!.title as string).length).toBe(80)
+    expect((bodies[0]!.summary as string).length).toBe(2000)
+  })
 })

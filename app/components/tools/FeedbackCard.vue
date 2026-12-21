@@ -43,8 +43,8 @@ async function submit() {
       method: 'POST',
       body: {
         chatId: chatId?.value,
-        title: props.title,
-        summary: props.summary,
+        title: props.title.slice(0, 80),
+        summary: props.summary.slice(0, 2000),
         userFeedback: feedback.value.trim() || undefined,
         messages: messages?.length ? messages : undefined
       }
