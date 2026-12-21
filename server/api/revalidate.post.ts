@@ -65,11 +65,14 @@ async function refreshPush(push: ForgeEvent, origin: Origin) {
 
 /** Move each instance to its new head, purge what it served, and warm the affected pages. */
 async function refreshContent(keys: ContentInstanceKey[], origin: Origin) {
-  const results = await Promise.all(keys.map(async (key) => {
+  const settled = await Promise.allSettled(keys.map(async (key) => {
     // refresh() needs the stored pre-push head, even when its TTL has expired.
     const instance = content.from(instanceName(key))
     return { key, ...await instance.refresh() }
   }))
+  // A refreshed instance has moved its head, so a retry won't see its changes: purge them before failing.
+  const results = settled.flatMap(result => result.status === 'fulfilled' ? [result.value] : [])
+  const failure = settled.find(result => result.status === 'rejected')
   const updated = results.filter(({ from, to }) => from !== to)
   const invalidated = [...new Set(updated.flatMap(result => result.tags))]
   const warmed = [...new Set(updated.flatMap(result => result.urls.warm.filter(isWarmedUrl)))]
@@ -87,6 +90,8 @@ async function refreshContent(keys: ContentInstanceKey[], origin: Origin) {
       }
     })())
   }
+  // A failed delivery can be redelivered from GitHub, which refreshes the failed instances again.
+  if (failure) throw failure.reason
 
   const instances = Object.fromEntries(results.map(({ key, from, to, changed, removed }) => [key, { from, to, changed, removed }]))
   return { instances, invalidated, warmed, published: posts.map(post => post.path) }

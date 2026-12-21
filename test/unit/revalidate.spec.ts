@@ -121,6 +121,19 @@ describe('GitHub revalidation webhook', () => {
     ])
   })
 
+  it('purges and warms the instances that refreshed when another fails, then fails so the delivery can be redelivered', async () => {
+    from.mockImplementation((key: string) => ({
+      refresh: async () => {
+        if (key === 'cli_5_x') throw new Error('GitHub is down')
+        return { from: 'old', to: 'new', changed: [], removed: [], tags: ['cli-4'], urls: { warm: ['/cli-4'] } }
+      }
+    }))
+    await expect(deliver('nuxt/cli')).rejects.toThrow('GitHub is down')
+    expect(vi.mocked(invalidateByTag).mock.calls).toEqual([[['cli-4']]])
+    await vi.mocked(waitUntil).mock.calls[0]![0]
+    expect(warm.mock.calls.map(([url]) => url.pathname)).toEqual(['/cli-4'])
+  })
+
   it('does not invalidate or warm an unchanged head', async () => {
     from.mockReturnValue({ refresh: async () => ({ from: 'same', to: 'same', tags: ['tag'], urls: { warm: ['/'] } }) })
     await deliver('nuxt/cli', 'refs/heads/3.x')
