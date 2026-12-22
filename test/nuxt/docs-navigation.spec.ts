@@ -33,7 +33,10 @@ describe('useDocsNavigation', () => {
     wrapper.unmount()
   })
 
-  it('adds module roots only to search after the worker loads', async () => {
+  it('keeps search unfiltered until docs navigation succeeds on reopen', async () => {
+    clearNuxtData('navigation:4.x')
+    const restore = registerEndpoint(navigationPath('4.x'), () => [])
+    const { open } = useContentSearch()
     const status = ref('idle')
     const navigation = vi.fn(async () => [{
       title: 'Modules',
@@ -50,10 +53,33 @@ describe('useDocsNavigation', () => {
       }
     })
     expect(navigation).not.toHaveBeenCalled()
+    open.value = true
     status.value = 'loading'
     status.value = 'ready'
-    await vi.waitFor(() => expect(wrapper.text()).toBe('/docs/4.x,/modules/icon'))
+    await vi.waitFor(() => expect(useNuxtData('navigation:4.x').data.value).toEqual([]))
     expect(navigation).toHaveBeenCalledWith(MODULE_DOCS_NAMES.map(name => `module_${name}`))
+    expect(wrapper.text()).toBe('')
+
+    restore()
+    open.value = false
+    await nextTick()
+    open.value = true
+    await vi.waitFor(() => expect(wrapper.text()).toBe('/docs/4.x,/modules/icon'))
+    open.value = false
+    wrapper.unmount()
+  })
+
+  it('returns search results before module navigation resolves', async () => {
+    const results = vi.fn()
+    const hits = [{ id: '/docs/4.x', title: 'Docs' }]
+    useSearchMock.mockReturnValue({ status: ref('ready'), navigation: () => new Promise(() => {}), search: async () => hits })
+    const UContentSearch = defineComponent({
+      props: ['search'],
+      mounted() { this.search('Docs').then(results) },
+      render: () => null
+    })
+    const wrapper = await mountSuspended(Search, { global: { stubs: { UContentSearch } } })
+    await vi.waitFor(() => expect(results).toHaveBeenCalledWith(hits))
     wrapper.unmount()
   })
 })

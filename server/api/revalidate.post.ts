@@ -81,32 +81,36 @@ async function refreshContent(keys: ContentInstanceKey[], origin: Origin) {
   // The Vercel preset tags responses with their content reads. Vercel accepts 16 tags per call.
   for (let i = 0; i < invalidated.length; i += 16) await invalidateByTag(invalidated.slice(i, i + 16))
 
-  // Content returns only the refreshed instance's URLs, but these pages share the same sidebar.
+  // Schedule the refreshed instance first: a retry won't see the same head change.
+  const warmed = new Set(updated.flatMap(result => result.urls.warm.filter(isWarmedUrl)))
+  const warm = (url: string) => fetch(new URL(url, origin.baseURL), { headers: origin.headers })
+  const initial = requestAll([...warmed], warm)
+  if (warmed.size || posts.length) {
+    waitUntil(initial.then(async () => {
+      // After warming, so subscribers opening the post get the new page.
+      for (const post of posts) {
+        await emitNuxtBlogPublished(post).catch(error => console.error(`[revalidate] mcp blog event failed for ${post.path}`, error))
+      }
+    }))
+  }
+
   const sidebar: ContentInstanceKey[] = [docsInstanceKey(CURRENT_DOCS_VERSION), cliInstanceKey(CURRENT_DOCS_VERSION), 'examples']
-  const urls = updated.flatMap(result => result.urls.warm.filter(isWarmedUrl))
   if (updated.some(({ key, navigation }) => navigation && sidebar.includes(key))) {
     const siblings = sidebar.filter(key => !updated.some(result => result.key === key))
     const pages = await Promise.all(siblings.map(key => listInstancePages(key).catch((error) => {
       console.warn(`[revalidate] could not list ${key} for warming`, error)
       return []
     })))
-    for (const { path } of pages.flat()) urls.push(encodeURI(path), payloadUrlForPage(encodeURI(path)))
-  }
-  const warmed = [...new Set(urls)]
-  if (warmed.length || posts.length) {
-    waitUntil((async () => {
-      await requestAll(warmed, url => fetch(new URL(url, origin.baseURL), { headers: origin.headers }))
-      // After warming, so subscribers opening the post get the new page.
-      for (const post of posts) {
-        await emitNuxtBlogPublished(post).catch(error => console.error(`[revalidate] mcp blog event failed for ${post.path}`, error))
-      }
-    })())
+    const offset = warmed.size
+    for (const { path } of pages.flat()) warmed.add(encodeURI(path)).add(payloadUrlForPage(encodeURI(path)))
+    // Keep both batches under the same concurrency limit.
+    waitUntil(initial.then(() => requestAll([...warmed].slice(offset), warm)))
   }
   // A failed delivery can be redelivered from GitHub, which refreshes the failed instances again.
   if (failure) throw failure.reason
 
   const instances = Object.fromEntries(results.map(({ key, from, to, changed, removed }) => [key, { from, to, changed, removed }]))
-  return { instances, invalidated, warmed, published: posts.map(post => post.path) }
+  return { instances, invalidated, warmed: [...warmed], published: posts.map(post => post.path) }
 }
 
 /** A published Nuxt or official module release: refresh the changelog and notify MCP subscribers. */

@@ -136,7 +136,9 @@ describe('GitHub revalidation webhook', () => {
       })
     }))
     await deliver(repo, `refs/heads/${branch}`)
-    await vi.mocked(waitUntil).mock.calls[0]![0]
+    expect(waitUntil).toHaveBeenCalledBefore(list)
+    expect(warm).toHaveBeenCalledBefore(list)
+    await Promise.all(vi.mocked(waitUntil).mock.calls.map(([work]) => work))
     expect(list.mock.calls.map(([key]) => key)).toEqual(siblings)
     expect(warm.mock.calls.map(([url]) => url.pathname).sort()).toEqual([
       `/__nuxt_content/at/new/snapshot/${instance}.json`,

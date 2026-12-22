@@ -7,15 +7,18 @@ const { search, status, load, navigation: workerNavigation } = useSearch()
 const { version } = useDocsVersion()
 const docs = useDocsNavigation({ deferred: true })
 const { searchGroups, searchLinks, searchTerm } = useNavigation()
-const { mapSearchResults } = useContentSearch()
+const { open, mapSearchResults } = useContentSearch()
 const { track } = useAnalytics()
 
 const modules = shallowRef<NavigationItem[]>([])
-const navigation = computed(() => [...(docs.data.value ?? []), ...modules.value])
-let loadingModules: Promise<void> | undefined
+// A partial navigation tree would filter out docs hits in UContentSearch.
+const navigation = computed(() => docs.data.value?.length ? [...docs.data.value, ...modules.value] : [])
+
+watch(open, (visible) => {
+  if (visible && !docs.data.value?.length) docs.execute({ dedupe: 'defer' })
+}, { immediate: true })
 
 watch(status, (state, _, onCleanup) => {
-  if (state === 'loading' && !docs.data.value) docs.execute()
   if (state !== 'ready' || !hasModuleDocsSearch(version.value)) return
 
   // Ignore a previous version's response if the worker switches snapshots mid-read.
@@ -23,9 +26,8 @@ watch(status, (state, _, onCleanup) => {
   onCleanup(() => {
     current = false
     modules.value = []
-    loadingModules = undefined
   })
-  loadingModules = workerNavigation(MODULE_DOCS_NAMES.map(name => instanceName(moduleInstanceKey(name))))
+  workerNavigation(MODULE_DOCS_NAMES.map(name => instanceName(moduleInstanceKey(name))))
     .then((tree) => {
       if (current) modules.value = navPageFromPath('/modules', tree)?.children?.map(moduleDocsRoot) ?? []
     })
@@ -40,7 +42,6 @@ const indexRoots = computed(() => new Map(modules.value
 
 async function searchWithIndexTitles(query: string, opts?: SearchOptions): Promise<SearchResult[]> {
   const results = await search(query, opts)
-  await loadingModules
   return results.map((result) => {
     const root = indexRoots.value.get(result.id.split('#')[0]!)
     if (!root) return result
@@ -95,7 +96,7 @@ watchDebounced(searchTerm, async (term) => {
     :links="searchLinks"
     :groups="searchGroups"
     :navigation="navigation"
-    :search="searchWithIndexTitles"
+    :search="indexRoots.size ? searchWithIndexTitles : search"
     :search-status="status"
     :loading="status === 'loading'"
     :fuse="fuse"
