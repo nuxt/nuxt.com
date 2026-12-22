@@ -64,10 +64,11 @@ export interface NuxterCardData {
 
 export interface PlaygroundCardData {
   url: string
-  repo: string
+  repo?: string
   title?: string
   file?: string
-  dir?: string
+  nuxt?: 4 | 5
+  preview?: string
 }
 
 export interface PromptCardData {
