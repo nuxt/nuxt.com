@@ -2,8 +2,8 @@ import { invalidateByTag, waitUntil } from '@vercel/functions'
 import { repoSlug, WebhookVerificationError, type ForgeEvent } from 'forges'
 import { github } from 'forges/github'
 import { content } from '../content'
-import { instanceName } from '#shared/utils/content'
-import { DOC_VERSIONS } from '#shared/utils/docs'
+import { cliInstanceKey, docsInstanceKey, instanceName } from '#shared/utils/content'
+import { CURRENT_DOCS_VERSION, DOC_VERSIONS } from '#shared/utils/docs'
 import { isLocalisedDocVersion, L10N_INDEXABLE_PATH, l10nNavigationPath, l10nPagePath, localisePath } from '#shared/utils/l10n'
 import type { GitHubPushPayload, GitHubReleaseWebhookPayload } from '../types/github'
 import { CHANGELOG_REPOS, type ChangelogRepo } from '../utils/changelog'
@@ -75,12 +75,24 @@ async function refreshContent(keys: ContentInstanceKey[], origin: Origin) {
   const failure = settled.find(result => result.status === 'rejected')
   const updated = results.filter(({ from, to }) => from !== to)
   const invalidated = [...new Set(updated.flatMap(result => result.tags))]
-  const warmed = [...new Set(updated.flatMap(result => result.urls.warm.filter(isWarmedUrl)))]
   const site = updated.find(({ key }) => key === 'site')
   const posts = site?.changed.some(path => path.startsWith('/blog/')) ? await newlyPublishedBlogPosts(site.from, site.changed) : []
 
   // The Vercel preset tags responses with their content reads. Vercel accepts 16 tags per call.
   for (let i = 0; i < invalidated.length; i += 16) await invalidateByTag(invalidated.slice(i, i + 16))
+
+  // Content returns only the refreshed instance's URLs, but these pages share the same sidebar.
+  const sidebar: ContentInstanceKey[] = [docsInstanceKey(CURRENT_DOCS_VERSION), cliInstanceKey(CURRENT_DOCS_VERSION), 'examples']
+  const urls = updated.flatMap(result => result.urls.warm.filter(isWarmedUrl))
+  if (updated.some(({ key, navigation }) => navigation && sidebar.includes(key))) {
+    const siblings = sidebar.filter(key => !updated.some(result => result.key === key))
+    const pages = await Promise.all(siblings.map(key => listInstancePages(key).catch((error) => {
+      console.warn(`[revalidate] could not list ${key} for warming`, error)
+      return []
+    })))
+    for (const { path } of pages.flat()) urls.push(encodeURI(path), payloadUrlForPage(encodeURI(path)))
+  }
+  const warmed = [...new Set(urls)]
   if (warmed.length || posts.length) {
     waitUntil((async () => {
       await requestAll(warmed, url => fetch(new URL(url, origin.baseURL), { headers: origin.headers }))
