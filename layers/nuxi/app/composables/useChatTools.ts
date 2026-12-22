@@ -103,17 +103,19 @@ function parseToolName(toolName: string): { verb?: [string, string], label: stri
   return { label: parts.join(' ') || toolName }
 }
 
-type RichToolName = 'show_module' | 'show_template' | 'show_blog_post' | 'show_hosting' | 'show_nuxter' | 'open_playground' | 'report_issue' | 'show_prompt'
+type RichToolName = 'show_module' | 'show_template' | 'show_blog_post' | 'show_hosting' | 'show_nuxter' | 'create_reproduction' | 'create-reproduction' | 'open_playground' | 'report_issue' | 'show_prompt'
 
 const RICH_TOOL_HEADERS = {
-  show_module: { loading: 'Loading module', success: 'Found module', error: 'Module unavailable' },
-  show_template: { loading: 'Loading templates', success: 'Found templates', error: 'Templates unavailable' },
-  show_blog_post: { loading: 'Finding blog post', success: 'Found blog post', error: 'Blog post unavailable' },
-  show_hosting: { loading: 'Loading provider', success: 'Found provider', error: 'Provider unavailable' },
-  show_nuxter: { loading: 'Finding Nuxter', success: 'Found Nuxter', error: 'Nuxter unavailable' },
-  open_playground: { loading: 'Generating playground', success: 'Playground ready', error: 'Playground unavailable' },
-  report_issue: { loading: 'Preparing feedback form', success: 'Help us improve', error: 'Feedback form unavailable' },
-  show_prompt: { loading: 'Preparing prompt', success: 'Ready to apply', error: 'Prompt unavailable' }
+  'show_module': { loading: 'Loading module', success: 'Found module', error: 'Module unavailable' },
+  'show_template': { loading: 'Loading templates', success: 'Found templates', error: 'Templates unavailable' },
+  'show_blog_post': { loading: 'Finding blog post', success: 'Found blog post', error: 'Blog post unavailable' },
+  'show_hosting': { loading: 'Loading provider', success: 'Found provider', error: 'Provider unavailable' },
+  'show_nuxter': { loading: 'Finding Nuxter', success: 'Found Nuxter', error: 'Nuxter unavailable' },
+  'create_reproduction': { loading: 'Creating playground', success: 'Playground ready', error: 'Playground unavailable' },
+  'create-reproduction': { loading: 'Creating playground', success: 'Playground ready', error: 'Playground unavailable' },
+  'open_playground': { loading: 'Generating playground', success: 'Playground ready', error: 'Playground unavailable' },
+  'report_issue': { loading: 'Preparing feedback form', success: 'Help us improve', error: 'Feedback form unavailable' },
+  'show_prompt': { loading: 'Preparing prompt', success: 'Ready to apply', error: 'Prompt unavailable' }
 } as const satisfies Record<RichToolName, { loading: string, success: string, error: string }>
 
 const LOOKUP_HEADERS = {
@@ -257,12 +259,44 @@ export function nuxterCardProps(output: unknown): NuxterCardData | null {
   }
 }
 
-export function playgroundCardProps(output: unknown): PlaygroundCardData | null {
+function unwrapMcpJson(output: unknown): Record<string, unknown> {
   const o = asRecord(output)
+  if (Array.isArray(o.content)) {
+    const text = (o.content as Array<{ text?: unknown }>).find(c => typeof c?.text === 'string')?.text as string | undefined
+    if (text) {
+      try {
+        return asRecord(JSON.parse(text))
+      } catch {
+        return o
+      }
+    }
+  }
+  return o
+}
+
+export function playgroundCardProps(output: unknown, input?: unknown): PlaygroundCardData | null {
+  const o = unwrapMcpJson(output)
+  if (hasToolError(o)) return null
   const url = httpUrl(o.url)
-  const repo = str(o.repo)
-  if (!url || !repo) return null
-  return { url, repo, title: str(o.title), file: str(o.file), dir: str(o.dir) }
+  if (!url) return null
+  const inp = asRecord(input)
+  const openFiles = Array.isArray(o.open) ? o.open : Array.isArray(inp.open) ? inp.open : undefined
+  const firstOpen = openFiles?.map(str).find((f): f is string => !!f)
+  const inputFiles = asRecord(inp.files)
+  const firstInputFile = Object.entries(inputFiles).find(([, value]) => typeof value === 'string')?.[0]
+  const nuxtRaw = o.nuxt ?? inp.nuxt
+  const nuxt = nuxtRaw === 4 || nuxtRaw === 5 ? nuxtRaw : undefined
+  const preview = sitePath(o.preview ?? inp.preview)
+
+  return {
+    url,
+    repo: str(o.repo ?? inp.repo),
+    title: str(o.title ?? inp.title),
+    file: str(o.file) ?? firstOpen ?? firstInputFile,
+    dir: str(o.dir ?? inp.dir),
+    nuxt,
+    preview
+  }
 }
 
 function templateCardProps(value: unknown): TemplateCardData | null {
@@ -376,8 +410,10 @@ function hasRichToolSuccess(part: ToolPart, toolName: RichToolName): boolean {
       return !!hostingCardProps(part.output)
     case 'show_nuxter':
       return !!nuxterCardProps(part.output)
+    case 'create_reproduction':
+    case 'create-reproduction':
     case 'open_playground':
-      return !!playgroundCardProps(part.output)
+      return !!playgroundCardProps(part.output, part.input)
     case 'report_issue':
       return !!getFeedbackOutput(part.output)
     case 'show_prompt':
@@ -513,6 +549,7 @@ export function getToolIcon(part: ToolPart): string {
   if (/component/.test(name)) return 'i-lucide-box'
   if (/composable/.test(name)) return 'i-lucide-square-function'
   if (/template/.test(name)) return 'i-lucide-layout-template'
+  if (/reproduction|playground/.test(name)) return 'i-lucide-play'
   if (/example|snippet/.test(name)) return 'i-lucide-code'
   if (/module|package/.test(name)) return 'i-lucide-box'
   if (/blog|post|news/.test(name)) return 'i-lucide-newspaper'
