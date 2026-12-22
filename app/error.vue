@@ -9,10 +9,6 @@ useSeoMeta({
 defineProps<{ error: NuxtError }>()
 
 const route = useRoute()
-
-// Only the client-only search palette uses it.
-const { data: navigation } = useDocsNavigation({ deferred: true })
-const navigationByVersion = computed(() => navigation.value ?? [])
 </script>
 
 <template>
@@ -26,7 +22,7 @@ const navigationByVersion = computed(() => navigation.value ?? [])
       <AppFooter />
 
       <ClientOnly>
-        <Search :navigation="navigationByVersion" />
+        <Search />
       </ClientOnly>
     </div>
   </UApp>

@@ -1,23 +1,46 @@
 <script setup lang="ts">
 import type { NavigationItem, SearchOptions, SearchResult } from 'comark-content'
+import { hasModuleDocsSearch, instanceName, moduleInstanceKey } from '#shared/utils/content'
+import { MODULE_DOCS_NAMES, moduleDocsRoot } from '#shared/utils/module-docs'
 
-const props = defineProps<{
-  navigation?: NavigationItem[]
-}>()
-
-const { search, status, load } = useSearch()
+const { search, status, load, navigation: workerNavigation } = useSearch()
+const { version } = useDocsVersion()
+const docs = useDocsNavigation({ deferred: true })
 const { searchGroups, searchLinks, searchTerm } = useNavigation()
 const { mapSearchResults } = useContentSearch()
 const { track } = useAnalytics()
 
+const modules = shallowRef<NavigationItem[]>([])
+const navigation = computed(() => [...(docs.data.value ?? []), ...modules.value])
+let loadingModules: Promise<void> | undefined
+
+watch(status, (state, _, onCleanup) => {
+  if (state === 'loading' && !docs.data.value) docs.execute()
+  if (state !== 'ready' || !hasModuleDocsSearch(version.value)) return
+
+  // Ignore a previous version's response if the worker switches snapshots mid-read.
+  let current = true
+  onCleanup(() => {
+    current = false
+    modules.value = []
+    loadingModules = undefined
+  })
+  loadingModules = workerNavigation(MODULE_DOCS_NAMES.map(name => instanceName(moduleInstanceKey(name))))
+    .then((tree) => {
+      if (current) modules.value = navPageFromPath('/modules', tree)?.children?.map(moduleDocsRoot) ?? []
+    })
+    .catch(error => console.error('[search] could not load module navigation', error))
+}, { immediate: true, flush: 'sync' })
+
 // A module docs root is both the module and its `index.md` page: label the page with its own title
 // (`Nuxt Fonts > Quick Start`), not the module's again (`Nuxt Fonts > Nuxt Fonts`).
-const indexRoots = computed(() => new Map(props.navigation
-  ?.filter(item => typeof item.indexTitle === 'string')
+const indexRoots = computed(() => new Map(modules.value
+  .filter(item => typeof item.indexTitle === 'string')
   .map(item => [item.path, item])))
 
 async function searchWithIndexTitles(query: string, opts?: SearchOptions): Promise<SearchResult[]> {
   const results = await search(query, opts)
+  await loadingModules
   return results.map((result) => {
     const root = indexRoots.value.get(result.id.split('#')[0]!)
     if (!root) return result
@@ -61,8 +84,8 @@ useAgentTool(defineAgentTool<{ query: string }>({
 // index loads or when the search fails, so those don't count as empty.
 watchDebounced(searchTerm, async (term) => {
   if (!term) return
-  const results = status.value === 'ready' ? await search(term, { limit: fuse.resultLimit }).catch(() => undefined) : undefined
-  track('Search Performed', { term, docsResults: results && mapSearchResults(results, props.navigation).length })
+  const results = status.value === 'ready' ? await searchWithIndexTitles(term, { limit: fuse.resultLimit }).catch(() => undefined) : undefined
+  track('Search Performed', { term, docsResults: results && mapSearchResults(results, navigation.value).length })
 }, { debounce: 500 })
 </script>
 

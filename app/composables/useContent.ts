@@ -1,12 +1,13 @@
-import type { ContentFile } from 'comark-content'
+import type { ContentFile, ContentListFile } from 'comark-content'
 import { createContentClient, type ContentClient } from 'comark-content/client'
 import { instanceName, type ContentInstanceKey } from '#shared/utils/content'
 import { instancePullPath, instanceRepo } from '#shared/utils/pull'
 import { l10nContentBasePath } from '#shared/utils/l10n'
 
 /** A content client whose pages are untyped: `site` only declares `hero.tabs`. */
-type PageClient = Omit<ContentClient, 'get'> & {
+type PageClient = Omit<ContentClient, 'get' | 'list'> & {
   get: (path: string) => Promise<ContentFile | null>
+  list: () => Promise<ContentListFile[]>
 }
 
 /**

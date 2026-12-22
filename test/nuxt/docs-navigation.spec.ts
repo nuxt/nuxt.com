@@ -1,7 +1,12 @@
-import { mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
+import { mockNuxtImport, mountSuspended, registerEndpoint } from '@nuxt/test-utils/runtime'
 import { describe, expect, it, vi } from 'vitest'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, ref } from 'vue'
 import { navigationPath } from '#shared/utils/content'
+import { MODULE_DOCS_NAMES } from '#shared/utils/module-docs'
+import Search from '../../app/components/Search.vue'
+
+const useSearchMock = vi.hoisted(() => vi.fn())
+mockNuxtImport('useSearch', () => useSearchMock)
 
 // One root per version, so the rendered paths tell which tree was fetched.
 for (const version of ['3.x', '4.x'] as const) {
@@ -25,5 +30,30 @@ describe('useDocsNavigation', () => {
     await useRouter().push('/docs/3.x/getting-started/introduction')
 
     await vi.waitFor(() => expect(roots()).toBe('/docs/3.x'))
+    wrapper.unmount()
+  })
+
+  it('adds module roots only to search after the worker loads', async () => {
+    const status = ref('idle')
+    const navigation = vi.fn(async () => [{
+      title: 'Modules',
+      path: '/modules',
+      children: [{ title: 'Nuxt Icon', path: '/modules/icon' }]
+    }])
+    useSearchMock.mockReturnValue({ status, navigation })
+    const wrapper = await mountSuspended(Search, {
+      route: '/',
+      global: {
+        stubs: {
+          UContentSearch: { props: ['navigation'], template: '<div>{{ navigation.map(item => item.path).join(",") }}</div>' }
+        }
+      }
+    })
+    expect(navigation).not.toHaveBeenCalled()
+    status.value = 'loading'
+    status.value = 'ready'
+    await vi.waitFor(() => expect(wrapper.text()).toBe('/docs/4.x,/modules/icon'))
+    expect(navigation).toHaveBeenCalledWith(MODULE_DOCS_NAMES.map(name => `module_${name}`))
+    wrapper.unmount()
   })
 })

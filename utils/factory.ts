@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { Agent, RetryAgent } from 'undici'
-import { comarkContent, type Source, type CacheOptions } from 'comark-content'
+import { createContent, type Source, type CacheOptions } from 'comark-content'
 import fs from 'comark-content/sources/fs'
 import forge, { lastCommit } from 'comark-content/sources/forge'
 import { github } from 'forges/github'
@@ -62,5 +62,5 @@ export function instanceSourceFor(key: ContentInstanceKey, remote = false) {
 
 export function createStandaloneInstance(key: ContentInstanceKey, { source, cache }: { source: Source, cache?: CacheOptions }) {
   const { name, plugins } = instanceOptions(key)
-  return comarkContent(name, { source, plugins, cache, basePath: '/__nuxt_content' })
+  return createContent(name, { source, plugins, cache, basePath: '/__nuxt_content' })
 }

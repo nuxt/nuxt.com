@@ -25,9 +25,6 @@ watch(() => colorMode.preference, (newMode, oldMode) => {
 
 const locale = useDocsLocale()
 
-// Docs pages await their own call, which server-renders it for them.
-const { data: navigation } = useDocsNavigation({ deferred: true })
-
 // The Markdown version the page links to with `useCanonical()`, as served for "Copy page".
 const markdownLink = () => document.querySelector<HTMLLinkElement>('link[rel="alternate"][type="text/markdown"]')
 useAgentTool(defineAgentTool({
@@ -75,8 +72,6 @@ if (import.meta.server) {
     })
   ])
 }
-
-const navigationByVersion = computed(() => navigation.value ?? [])
 </script>
 
 <template>
@@ -97,7 +92,7 @@ const navigationByVersion = computed(() => navigation.value ?? [])
     </div>
 
     <ClientOnly>
-      <Search :navigation="navigationByVersion" />
+      <Search />
     </ClientOnly>
   </UApp>
 </template>
