@@ -3,7 +3,8 @@ import type { AddressInfo } from 'node:net'
 import { afterEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { CONTENT_INSTANCE_KEYS } from '../../shared/utils/content'
 import { instanceSource } from '../../server/utils/content/instances'
-import { instanceSourceFor } from '../../utils/factory'
+import { createStandaloneInstance, instanceSourceFor } from '../../utils/factory'
+import { useStorage } from '../utils/content-runtime'
 
 /**
  * comark-content validates the instance name it is given positionally, and throws at construction
@@ -13,6 +14,18 @@ import { instanceSourceFor } from '../../utils/factory'
 const INSTANCE_NAME = /^[A-Za-z_][A-Za-z0-9_]*$/
 
 describe('instanceSource', () => {
+  it.each(['a'.repeat(40), undefined])('reads the pull revision instead of a build snapshot at %s', async (ref) => {
+    const source = (title: string) => ({ keys: () => ['page.md'], getItem: () => `---\ntitle: ${title}\n---\n`, getItemRaw: () => null })
+    const build = createStandaloneInstance('site', { source: source('Production') })
+    const snapshot = await build.snapshot()
+    expect(snapshot.items[0]?.data.title).toBe('Production')
+    await useStorage().setItem('site/snapshot.json', { ...snapshot, ref })
+    onTestFinished(() => useStorage().clear())
+    const base = createStandaloneInstance('site', { source: { ...source('Main'), withRef: () => source('Preview') } })
+    const preview = base.withRef('b'.repeat(40))
+    expect((await preview.get('/page'))?.data.title).toBe('Preview')
+  })
+
   it('retries a dropped GitHub connection while reading a pinned snapshot', async () => {
     let attempts = 0
     const server = createServer((req, res) => {

@@ -1,4 +1,4 @@
-import type { SearchOptions, SearchResult } from 'comark-content'
+import type { SearchOptions, SearchResult } from '@nuxt/content'
 import { CONTENT_INSTANCE_KEYS, instanceName, searchInstanceKeys } from '#shared/utils/content'
 import { instancePullPath, instanceRepo } from '#shared/utils/pull'
 

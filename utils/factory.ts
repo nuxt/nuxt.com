@@ -1,13 +1,14 @@
 import { join } from 'node:path'
 import { Agent, RetryAgent } from 'undici'
-import { createContent, type Source, type CacheOptions } from 'comark-content'
-import fs from 'comark-content/sources/fs'
-import forge, { lastCommit } from 'comark-content/sources/forge'
+import type { CacheOptions, Source } from '@nuxt/content'
+import { createNuxtContent } from '@nuxt/content/server'
+import fs from '@nuxt/content/sources/fs'
+import forge, { lastCommit } from '@nuxt/content/sources/forge'
 import { github } from 'forges/github'
-import markdown from 'comark-content/plugins/markdown'
-import yaml from 'comark-content/plugins/yaml'
-import json from 'comark-content/plugins/json'
-import tracingOtel from 'comark-content/plugins/tracing/otel'
+import markdown from '@nuxt/content/plugins/markdown'
+import yaml from '@nuxt/content/plugins/yaml'
+import json from '@nuxt/content/plugins/json'
+import tracingOtel from '@nuxt/content/plugins/tracing/otel'
 import { comarkPlugins, instancePlugins, sanitizePlugin } from '../server/utils/content/plugins'
 import { instanceSource } from '../server/utils/content/instances'
 import type { ContentInstanceKey } from '../shared/utils/content'
@@ -61,6 +62,5 @@ export function instanceSourceFor(key: ContentInstanceKey, remote = false) {
 }
 
 export function createStandaloneInstance(key: ContentInstanceKey, { source, cache }: { source: Source, cache?: CacheOptions }) {
-  const { name, plugins } = instanceOptions(key)
-  return createContent(name, { source, plugins, cache, basePath: '/__nuxt_content' })
+  return createNuxtContent({ ...instanceOptions(key), source, cache })
 }

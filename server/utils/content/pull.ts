@@ -1,6 +1,6 @@
 import { createStorage } from 'unstorage'
 import { getRouterParam, type RequestEvent } from 'nuxt/server'
-import type { ComarkContent, NavigationItem } from 'comark-content'
+import type { ContentInstance, NavigationItem } from '@nuxt/content'
 import type { PullPreviewSummary } from '#shared/types'
 import { cliDocsPathPrefix, hasCliDocs } from '#shared/utils/cli'
 import { CONTENT_INSTANCE_KEYS, cliInstanceKey, docsInstanceKey, isNavigationConfig, type ContentInstanceKey } from '#shared/utils/content'
@@ -204,9 +204,9 @@ export async function resolvePullPreview(target: PullTarget): Promise<PullPrevie
 }
 
 /** Unpinned bases previews pin, reading GitHub only: a PR never renders the local checkout. */
-const pullBases = new Map<ContentInstanceKey, ComarkContent>()
+const pullBases = new Map<ContentInstanceKey, ContentInstance>()
 
-function getPullBaseInstance(key: ContentInstanceKey): ComarkContent {
+function getPullBaseInstance(key: ContentInstanceKey): ContentInstance {
   let base = pullBases.get(key)
   if (!base) {
     base = createStandaloneInstance(key, {
@@ -222,13 +222,13 @@ function getPullBaseInstance(key: ContentInstanceKey): ComarkContent {
 const MAX_PULL_INSTANCES = 8
 
 /** Keyed by `key@sha`, holding the promise so concurrent requests share one init. */
-const pullInstances = new Map<string, Promise<ComarkContent>>()
+const pullInstances = new Map<string, Promise<ContentInstance>>()
 
 /**
  * The instance for `key` at a pull request's head commit.
  * Evicted instances are dropped, not disposed: a request may still be reading one.
  */
-export function getInstanceAtPull(key: ContentInstanceKey, sha: string): Promise<ComarkContent> {
+export function getInstanceAtPull(key: ContentInstanceKey, sha: string): Promise<ContentInstance> {
   const id = `${key}@${sha}`
   const existing = pullInstances.get(id)
   if (existing) {
@@ -237,7 +237,7 @@ export function getInstanceAtPull(key: ContentInstanceKey, sha: string): Promise
     return existing
   }
 
-  const instance: Promise<ComarkContent> = (async () => {
+  const instance: Promise<ContentInstance> = (async () => {
     const created = getPullBaseInstance(key).withRef(sha)
     const startedAt = performance.now()
     await created.init()
@@ -258,7 +258,7 @@ export function getInstanceAtPull(key: ContentInstanceKey, sha: string): Promise
 }
 
 /** The instance serving `key` in this preview: the PR's head commit if it replaces `key`, production otherwise. */
-export function getInstanceForPull(preview: PullPreview, key: ContentInstanceKey): Promise<ComarkContent> {
+export function getInstanceForPull(preview: PullPreview, key: ContentInstanceKey): Promise<ContentInstance> {
   return key === preview.instanceKey ? getInstanceAtPull(key, preview.sha) : getInstanceAtHead(key)
 }
 

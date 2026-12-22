@@ -2,7 +2,7 @@ import type { ApplySegmentEvent, SegmentStatus, TranslationRecord } from '@diglo
 import { recordStatus, wordsByStatus } from '@diglot/core'
 import { apply, extract, translateLabel } from '@diglot/comark'
 import type { Node } from 'comark'
-import type { ContentFile, NavigationItem } from 'comark-content'
+import type { ContentFile, NavigationItem } from '@nuxt/content'
 import { L10N_LOCALES, isLocalisedPage, type L10nCoverage, type L10nPageMeta, type L10nSegmentSource } from '../../../shared/utils/l10n'
 import type { L10nBundle } from './bundle'
 import { headingText } from '../content/plugins/heading-ids'

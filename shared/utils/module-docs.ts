@@ -1,4 +1,4 @@
-import type { NavigationItem } from 'comark-content'
+import type { NavigationItem } from '@nuxt/content'
 
 /**
  * Modules whose documentation nuxt.com hosts under their module page, e.g. `/modules/icon/configuration`.

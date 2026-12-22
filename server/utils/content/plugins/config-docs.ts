@@ -4,7 +4,7 @@ import { createMarkdownParser } from 'comark/core'
 import frontmatter, { parseFrontmatter } from 'comark/plugins/frontmatter'
 import { upperFirst } from 'scule'
 import type { ParserCoreOptions } from 'comark'
-import type { ContentPlugin } from 'comark-content'
+import type { ContentPlugin } from '@nuxt/content'
 
 /** Marker in the 3.x `nuxt.config` reference (`docs/4.api/6.nuxt-config.md`), the only file carrying one. */
 export const CONFIG_DOCS_MARKER = '<!-- GENERATED_CONFIG_DOCS -->'

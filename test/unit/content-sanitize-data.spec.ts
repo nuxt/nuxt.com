@@ -1,7 +1,7 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import fs from 'comark-content/sources/fs'
+import fs from '@nuxt/content/sources/fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createStandaloneInstance } from '../../utils/factory'
 import { SECURITY_OPTIONS, sanitizePlugin } from '../../server/utils/content/plugins'

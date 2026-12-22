@@ -1,4 +1,4 @@
-import { DEFAULT_MEDIA_EXTENSIONS, type MediaMethods } from 'comark-content/plugins/media'
+import { DEFAULT_MEDIA_EXTENSIONS, type MediaMethods } from '@nuxt/content/plugins/media'
 import { hasModuleDocs, moduleDocsPathPrefix } from '#shared/utils/module-docs'
 import { moduleInstanceKey } from '#shared/utils/content'
 import { parsePullPath } from '#shared/utils/pull'

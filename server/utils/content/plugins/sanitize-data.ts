@@ -1,5 +1,5 @@
 import { sanitizeData as sanitizeWithComark, type SanitizeDataOptions } from 'comark/utils'
-import type { ContentPlugin } from 'comark-content'
+import type { ContentPlugin } from '@nuxt/content'
 
 /**
  * comark's `security()` sanitizes frontmatter on a full Markdown parse only. It misses:

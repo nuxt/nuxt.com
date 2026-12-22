@@ -1,4 +1,4 @@
-import type { NavigationItem } from 'comark-content'
+import type { NavigationItem } from '@nuxt/content'
 
 export interface BreadcrumbItem {
   title: string

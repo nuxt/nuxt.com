@@ -679,7 +679,6 @@ export default defineNuxtConfig({
         'eve/vue',
         'botid/client/core',
         'verkit',
-        'comark-content/client',
         'comark/plugins/security'
       ],
       exclude: ['shaders']

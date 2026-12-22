@@ -1,4 +1,4 @@
-import type { ContentPlugin } from 'comark-content'
+import type { ContentPlugin } from '@nuxt/content'
 
 /**
 Replace https://github.com/comarkdown/comark-content/pull/121 that has been rejected:

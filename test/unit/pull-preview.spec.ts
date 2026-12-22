@@ -1,7 +1,7 @@
 import { createError } from 'h3'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import memoryDriver from 'unstorage/drivers/memory'
-import type { NavigationItem } from 'comark-content'
+import type { NavigationItem } from '@nuxt/content'
 import { instanceSource } from '../../server/utils/content/instances'
 import { findByPath } from '../../server/utils/content/navigation'
 import type { ContentInstanceKey } from '../../shared/utils/content'

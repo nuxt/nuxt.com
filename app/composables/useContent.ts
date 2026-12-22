@@ -1,5 +1,5 @@
-import type { ContentFile, ContentListFile } from 'comark-content'
-import { createContentClient, type ContentClient } from 'comark-content/client'
+import type { ContentClient, ContentFile, ContentListFile } from '@nuxt/content'
+import { createNuxtContent } from '@nuxt/content/app'
 import { instanceName, type ContentInstanceKey } from '#shared/utils/content'
 import { instancePullPath, instanceRepo } from '#shared/utils/pull'
 import { l10nContentBasePath } from '#shared/utils/l10n'
@@ -22,12 +22,12 @@ type PageClient = Omit<ContentClient, 'get' | 'list'> & {
 export function useContent(key: ContentInstanceKey): PageClient {
   const locale = useDocsLocale().value
   if (locale && (key.startsWith('docs:') || key.startsWith('cli:'))) {
-    return createContentClient({ basePath: l10nContentBasePath(locale), fetch: $fetch })
+    return createNuxtContent({ basePath: l10nContentBasePath(locale) })
   }
 
   const pull = usePullPreview().value
   if (pull && instanceRepo(key) === pull.repo) {
-    return createContentClient({ basePath: instancePullPath(key, pull), fetch: $fetch })
+    return createNuxtContent({ basePath: instancePullPath(key, pull) })
   }
 
   return content.from(instanceName(key))

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { NavigationItem, SearchOptions, SearchResult } from 'comark-content'
+import type { NavigationItem, SearchOptions, SearchResult } from '@nuxt/content'
 import { hasModuleDocsSearch, instanceName, moduleInstanceKey } from '#shared/utils/content'
 import { MODULE_DOCS_NAMES, moduleDocsRoot } from '#shared/utils/module-docs'
 

@@ -1,4 +1,4 @@
-import type { ComarkContent, NavigationItem } from 'comark-content'
+import type { ContentInstance, NavigationItem } from '@nuxt/content'
 import { createComarkSource } from '#agent-discovery/comark'
 import { AGENT_DOC_VERSIONS } from '#shared/utils/docs'
 
@@ -44,6 +44,6 @@ const facade = {
     const content = await getInstanceAtHead(instanceFromPagePath(path))
     return content.get(path)
   }
-} as ComarkContent
+} as ContentInstance
 
 export default createComarkSource(() => facade)

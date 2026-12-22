@@ -1,4 +1,4 @@
-import type { NavigationItem } from 'comark-content'
+import type { NavigationItem } from '@nuxt/content'
 import { navigationPath } from '#shared/utils/content'
 import { pullNavigationPath } from '#shared/utils/pull'
 import { l10nNavigationPath } from '#shared/utils/l10n'
