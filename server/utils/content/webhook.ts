@@ -1,5 +1,5 @@
 import { CONTENT_INSTANCE_KEYS } from '#shared/utils/content'
-import { getVersionByPath, WARMED_DOC_VERSIONS } from '#shared/utils/docs'
+import { CURRENT_DOCS_VERSION, getVersionByPath } from '#shared/utils/docs'
 
 /** One push may update several versions of the same repository. */
 export function impactedInstances(repo: string, branch: string): ContentInstanceKey[] {
@@ -9,10 +9,10 @@ export function impactedInstances(repo: string, branch: string): ContentInstance
   })
 }
 
-/** Drop older docs versions from the URLs a push warms: they are still purged, and re-render on their next visit. */
+/** Non-current docs re-render on their next visit. */
 export function isWarmedUrl(url: string): boolean {
   const version = getVersionByPath(url)
-  return !version || (WARMED_DOC_VERSIONS as readonly string[]).includes(version)
+  return !version || version === CURRENT_DOCS_VERSION
 }
 
 /** Nuxt 4.7 keeps the query on cached payloads and omits the build id. */

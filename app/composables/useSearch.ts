@@ -35,5 +35,5 @@ export function useSearch() {
     return worker.search(query, { limit: 25, snippet: { columns: ['content'] }, ...opts })
   }
 
-  return { search, status: worker.status, load }
+  return { search, status: worker.status, load, navigation: worker.navigation }
 }

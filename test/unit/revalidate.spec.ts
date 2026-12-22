@@ -107,18 +107,44 @@ describe('GitHub revalidation webhook', () => {
     expect(peak).toBe(8)
   })
 
-  it('purges older docs versions without warming them', async () => {
+  it('purges non-current docs and CLI pages without warming them', async () => {
     from.mockReturnValue({
       refresh: async () => ({
         from: 'old', to: 'new', changed: ['/docs/3.x/guide'], removed: [], navigation: true, tags: ['content:navigation:docs_3_x'],
-        urls: { warm: ['/docs/3.x/guide', '/docs/3.x/guide/_payload.json', '/docs/3.x/api', '/docs/3.x/api/_payload.json', '/docs/4.x/api', '/docs/5.x/api', '/docs/examples/hello', '/__nuxt_content/at/new/snapshot/docs_3_x.json'] }
+        urls: { warm: ['/docs/2.x/guide', '/docs/3.x/guide/_payload.json', '/docs/4.x/api', '/docs/5.x/api', '/docs/5.x/api/commands/add/_payload.json', '/docs/examples/hello', '/__nuxt_content/at/new/snapshot/docs_3_x.json'] }
       })
     })
     await deliver('nuxt/nuxt', 'refs/heads/3.x')
     expect(invalidateByTag).toHaveBeenCalledWith(['content:navigation:docs_3_x'])
     expect(warm.mock.calls.map(([url]) => url.pathname)).toEqual([
-      '/docs/4.x/api', '/docs/5.x/api', '/docs/examples/hello', '/__nuxt_content/at/new/snapshot/docs_3_x.json'
+      '/docs/4.x/api', '/docs/examples/hello', '/__nuxt_content/at/new/snapshot/docs_3_x.json'
     ])
+  })
+
+  it.each([
+    ['nuxt/examples', 'main', 'examples', ['docs:4.x', 'cli:4.x']],
+    ['nuxt/cli', 'main', 'cli_4_x', ['docs:4.x', 'examples']],
+    ['nuxt/nuxt', '4.x', 'docs_4_x', ['cli:4.x', 'examples']]
+  ] as const)('warms the rest of the current sidebar when %s navigation changes', async (repo, branch, instance, siblings) => {
+    const paths = { 'docs:4.x': '/docs/4.x/guide', 'cli:4.x': '/docs/4.x/api/commands/add', 'examples': '/docs/examples/hello' }
+    const list = vi.fn(async (key: keyof typeof paths) => [{ path: paths[key] }])
+    vi.stubGlobal('listInstancePages', list)
+    from.mockImplementation((name: string) => ({
+      refresh: async () => ({
+        from: 'old', to: 'new', changed: [], removed: [], navigation: true, tags: [`content:navigation:${name}`],
+        urls: { warm: [`/__nuxt_content/at/new/snapshot/${name}.json`] }
+      })
+    }))
+    await deliver(repo, `refs/heads/${branch}`)
+    expect(waitUntil).toHaveBeenCalledBefore(list)
+    expect(warm).toHaveBeenCalledBefore(list)
+    await Promise.all(vi.mocked(waitUntil).mock.calls.map(([work]) => work))
+    expect(list.mock.calls.map(([key]) => key)).toEqual(siblings)
+    expect(warm.mock.calls.map(([url]) => url.pathname).sort()).toEqual([
+      `/__nuxt_content/at/new/snapshot/${instance}.json`,
+      ...(repo === 'nuxt/cli' ? ['/__nuxt_content/at/new/snapshot/cli_5_x.json'] : []),
+      ...siblings.flatMap(key => [paths[key], `${paths[key]}/_payload.json`])
+    ].sort())
   })
 
   it('purges and warms the instances that refreshed when another fails, then fails so the delivery can be redelivered', async () => {

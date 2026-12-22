@@ -15,20 +15,19 @@ const navigations = new Map<ContentInstanceKey, NavigationItem[] | Error>()
  * `navigation.ts` and the route handler reach for these through Nitro's auto-imports.
  * Vitest has none, so they are stubbed on `globalThis` before the modules are loaded.
  */
-vi.stubGlobal('getInstanceAtHead', async (key: ContentInstanceKey) => {
+const getInstanceAtHead = vi.fn(async (key: ContentInstanceKey) => {
   const nav = navigations.get(key)
   if (nav instanceof Error) throw nav
 
   return { navigation: async () => nav ?? [] }
 })
+vi.stubGlobal('getInstanceAtHead', getInstanceAtHead)
 
 const navigationUtils = await import('../../server/utils/content/navigation')
-const { blogTree, cliTree, docTree, examplesTree, findByPath, moduleDocsTrees } = navigationUtils
+const { cliTree, docTree, examplesTree, findByPath, moduleDocsTrees } = navigationUtils
 
 vi.stubGlobal('docTree', docTree)
 vi.stubGlobal('findByPath', findByPath)
-vi.stubGlobal('blogTree', blogTree)
-vi.stubGlobal('moduleDocsTrees', moduleDocsTrees)
 const route = (await import('../../server/api/navigation/[version].get')).default
 const handler = ({ version }: { version: string }): Promise<NavigationItem[]> =>
   route(requestEvent(`/api/navigation/${version}`, { params: { version } }))
@@ -135,7 +134,8 @@ describe('docTree', () => {
 })
 
 describe('GET /api/navigation/:version', () => {
-  it('serves the version tree with examples and blog grafted in, minus `stem`', async () => {
+  it('reads only the version, CLI and examples for the rendered tree', async () => {
+    getInstanceAtHead.mockClear()
     const tree = await handler({ version: VERSION })
 
     expect(childPaths(tree)).toEqual([
@@ -143,12 +143,14 @@ describe('GET /api/navigation/:version', () => {
       `${docsPathPrefix(VERSION)}/api`,
       EXAMPLES_PATH_PREFIX
     ])
-    expect(tree.map(item => item.path)).toEqual([docsPathPrefix(VERSION), '/blog', '/modules/icon'])
+    expect(getInstanceAtHead.mock.calls.flat().sort()).toEqual(['cli:4.x', 'docs:4.x', 'examples'])
+    expect(tree.map(item => item.path)).toEqual([docsPathPrefix(VERSION)])
     expect(tree[0]).not.toHaveProperty('stem')
   })
 
-  it('grafts each hosted module\'s docs at its module page, so search can place their results', async () => {
-    const tree = await handler({ version: VERSION })
+  it('keeps the module page title for search without duplicating its root', async () => {
+    const tree = await moduleDocsTrees()
+    expect(tree[0]?.indexTitle).toBe('Quick Start')
 
     // The root is the module page itself: its duplicate `index.md` child goes.
     expect(findByPath(tree, '/modules/icon')?.children?.map(child => child.path)).toEqual(['/modules/icon/usage'])
@@ -170,7 +172,7 @@ describe('GET /api/navigation/:version', () => {
 
     const tree = await handler({ version: '2.x' })
 
-    expect(tree.map(item => item.path)).toEqual([archived, '/blog'])
+    expect(tree.map(item => item.path)).toEqual([archived])
     expect(tree[0]?.children?.map(child => child.path)).toEqual([`${archived}/getting-started`])
   })
 
@@ -186,8 +188,7 @@ describe('GET /api/navigation/:version', () => {
 
   it('still serves the docs tree when the optional grafts fail', async () => {
     navigations.set('examples', new Error('github is down'))
-    navigations.set('site', new Error('github is down'))
-    navigations.set(moduleInstanceKey('icon'), new Error('github is down'))
+    navigations.set(cliInstanceKey(VERSION), new Error('github is down'))
 
     const tree = await handler({ version: VERSION })
 
