@@ -46,7 +46,7 @@ export default defineConfig({
                 dev: true,
                 content: { watch: false },
                 ogImage: { enabled: false },
-                experimental: { viteEnvironmentApi: false, appManifest: false }
+                experimental: { appManifest: false }
               }
             }
           }

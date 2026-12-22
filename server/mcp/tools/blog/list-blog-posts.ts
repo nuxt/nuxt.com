@@ -1,6 +1,6 @@
-import { defineCachedFunction } from 'nitropack/runtime'
+import { defineCachedFunction } from 'nitro/cache'
 import { hash } from 'ohash'
-import type { H3Event } from 'h3'
+import type { H3Event } from 'nitro/h3'
 import { z } from 'zod'
 import type { BlogArticle } from '#shared/types'
 import { blogAuthors } from '#shared/utils/blog'

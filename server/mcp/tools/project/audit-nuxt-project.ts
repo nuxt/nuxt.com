@@ -1,6 +1,6 @@
-import type { H3Event } from 'h3'
+import type { H3Event } from 'nitro/h3'
 import { z } from 'zod'
-import { matchRouteRules } from 'nuxt/server'
+import { matchRouteRules, serverFetch } from 'nuxt/server'
 import { isValid, isValidRange, rangesIntersect, satisfies } from 'verkit'
 import type { Module, ModuleHealth } from '#shared/types'
 import { hasModuleDocs, moduleDocsPathPrefix } from '#shared/utils/module-docs'
@@ -25,14 +25,18 @@ const inputSchema = z.object({
 })
 
 async function loadRegistryModules(event: H3Event): Promise<Module[] | undefined> {
-  const full = await Promise.resolve($fetch<{ modules?: Module[] }>('/api/v1/modules?version=all')).catch(() => undefined)
+  const full = await serverFetch(event, '/api/v1/modules?version=all', { forwardHeaders: false })
+    .then(res => res.ok ? (res as Response).json() as Promise<{ modules?: Module[] }> : undefined)
+    .catch(() => undefined)
   return full?.modules?.length ? full.modules : await fetchModules(event)
 }
 
 async function auditProject(event: H3Event, { dependencies, target = '4.x' }: z.output<typeof inputSchema>) {
   const [registry, healthMap] = await Promise.all([
     loadRegistryModules(event),
-    Promise.resolve($fetch<Record<string, ModuleHealth>>('/api/v1/modules/health')).catch(() => ({} as Record<string, ModuleHealth>))
+    serverFetch(event, '/api/v1/modules/health', { forwardHeaders: false })
+      .then(res => res.ok ? res.json() as Promise<Record<string, ModuleHealth>> : {} as Record<string, ModuleHealth>)
+      .catch(() => ({} as Record<string, ModuleHealth>))
   ])
   if (!registry) {
     throw createError({ statusCode: 503, message: 'Module registry unavailable' })

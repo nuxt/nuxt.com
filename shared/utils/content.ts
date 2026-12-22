@@ -1,6 +1,6 @@
-import { CLI_DOC_VERSIONS, hasCliDocs, type CliDocVersion } from './cli'
-import { DOC_VERSIONS, hasExamples, isArchivedDocVersion, isDocVersion, type DocVersion } from './docs'
-import { MODULE_DOCS_NAMES, hasModuleDocs, type ModuleDocsName } from './module-docs'
+import { CLI_DOC_VERSIONS, hasCliDocs, type CliDocVersion } from './cli.ts'
+import { DOC_VERSIONS, hasExamples, isArchivedDocVersion, isDocVersion, type DocVersion } from './docs.ts'
+import { MODULE_DOCS_NAMES, hasModuleDocs, type ModuleDocsName } from './module-docs.ts'
 
 /**
  * Identifies one of the content instances nuxt.com reads from.

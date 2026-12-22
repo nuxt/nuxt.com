@@ -2,10 +2,24 @@ import { createError } from 'h3'
 import { describe, expect, it, vi } from 'vitest'
 
 // The tool caches through Nitro's storage, which only exists inside a Nitro build.
-vi.mock('nitropack/runtime', () => ({ defineCachedFunction: <T>(fn: T) => fn }))
+vi.mock('nitro/cache', () => ({ defineCachedFunction: <T>(fn: T) => fn }))
 
-const fetchMock = vi.fn()
-vi.stubGlobal('$fetch', fetchMock)
+const fetchMock = vi.hoisted(() => vi.fn())
+vi.mock('nuxt/server', async importOriginal => ({
+  ...await importOriginal<typeof import('nuxt/server')>(),
+  serverFetch: async (_event: unknown, path: string) => {
+    try {
+      const data = await fetchMock(path)
+      return new Response(JSON.stringify(data), { status: 200, headers: { 'content-type': 'application/json' } })
+    } catch (error: unknown) {
+      const err = error as { statusCode?: number, statusMessage?: string }
+      if (err?.statusCode) {
+        return new Response(null, { status: err.statusCode, statusText: err.statusMessage || '' })
+      }
+      throw error
+    }
+  }
+}))
 vi.stubGlobal('defineMcpTool', <T>(definition: T) => definition)
 vi.stubGlobal('createError', createError)
 vi.stubGlobal('useEvent', () => ({}))

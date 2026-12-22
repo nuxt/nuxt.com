@@ -1,3 +1,4 @@
+import { $fetch } from 'ofetch'
 import { z } from 'zod'
 import { isNuxtersPeriod } from '#shared/utils/nuxters'
 import { defineHandler, getRequestHost, getRequestProtocol, readValidatedBody } from 'nuxt/server'

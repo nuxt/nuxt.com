@@ -1,4 +1,5 @@
-import type { H3Event } from 'h3'
+import type { H3Event } from 'nitro/h3'
+import { $fetch } from 'ofetch'
 import { hasProtocol } from 'ufo'
 import { kv } from 'hub:kv'
 import { githubHeaders } from './github'
@@ -231,7 +232,7 @@ export async function fetchPastSponsors(): Promise<PastSponsor[]> {
 }
 
 export const fetchGithubSponsors = async (event: H3Event): Promise<Sponsor[]> => {
-  if (!useRuntimeConfig(event).github.token) {
+  if (!useRuntimeConfig().github.token) {
     console.warn('[sponsors] Skipping GitHub sponsors: NUXT_GITHUB_TOKEN is not set')
     return []
   }

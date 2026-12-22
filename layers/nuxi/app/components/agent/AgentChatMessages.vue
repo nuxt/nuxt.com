@@ -39,8 +39,9 @@ const followUpActions = {
   edit: (text: string) => emit('draft', text)
 }
 
-// `ToolsFeedbackCard` sends it with the report so the server can attach this chat's transcript.
+// `ToolsFeedbackCard` sends `chat-id` (and `chat-messages` when anonymous) so the server can attach this chat's transcript.
 provide('chat-id', toRef(props, 'chatId'))
+provide('chat-messages', computed(() => props.chat.messages))
 
 const display = computed(() =>
   resolveChatDisplayState(props.chat.messages, props.chat.status)

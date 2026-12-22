@@ -1,4 +1,5 @@
-import type { H3Event } from 'h3'
+import { serverFetch } from 'nitro'
+import type { H3Event } from 'nitro/h3'
 import type { RequestEvent } from 'nuxt/server'
 import type { Module, NuxterModule, NuxterModuleLink, NuxterModules } from '#shared/types'
 
@@ -15,8 +16,10 @@ interface NuxterModulesIndex {
  * (itself cached, with the contributors of every repository): a profile is then a lookup.
  * The list of /modules (Nuxt 3+): its cache is warm, and Nuxt 2 only modules are not maintained anymore.
  */
-const modulesIndex = cachedFunction(async (_event: H3Event | RequestEvent): Promise<NuxterModulesIndex> => {
-  const { modules: list } = await $fetch<{ modules: Module[] }>('/api/v1/modules')
+const modulesIndex = cachedFunction(async (event: H3Event | RequestEvent): Promise<NuxterModulesIndex> => {
+  const res = await serverFetch('/api/v1/modules', undefined, event.req)
+  if (!res.ok) throw new Error(`Failed to fetch modules: ${res.status}`)
+  const { modules: list } = await res.json() as { modules: Module[] }
   const index: NuxterModulesIndex = { modules: {}, maintainers: {}, contributors: {} }
   for (const module of list) {
     if (!module.stats) continue

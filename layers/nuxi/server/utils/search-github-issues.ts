@@ -1,3 +1,5 @@
+import { $fetch } from 'ofetch'
+
 const NUXT_ORGS = ['nuxt', 'nuxt-modules', 'nuxt-content']
 const REPO_RE = /^[a-z0-9-]+\/[\w.-]+$/i
 

@@ -10,12 +10,14 @@ import { impactedInstances, isWarmedUrl, payloadUrlForPage } from '../../server/
 import { isTranslationsPush, rebuiltLocales } from '../../server/utils/l10n/webhook'
 import { requestEvent } from '../utils/request-event'
 
+const purge = vi.hoisted(() => vi.fn().mockResolvedValue(undefined))
+vi.mock('ofetch', () => ({ $fetch: purge }))
 vi.mock('@vercel/functions', () => ({ invalidateByTag: vi.fn(), waitUntil: vi.fn() }))
 vi.mock('../../server/content', () => ({ content: { from: vi.fn() } }))
 vi.mock('../../server/mcp/events/blog-published', () => ({ emitNuxtBlogPublished: vi.fn(async () => {}) }))
 vi.mock('../../server/mcp/events/release-published', () => ({ emitNuxtReleasePublished: vi.fn(async () => {}) }))
 // The changelog's cached fetchers need Nitro storage; only its repository list is used here.
-vi.mock('nitropack/runtime', () => ({ defineCachedFunction: (fn: unknown) => fn }))
+vi.mock('nitro/cache', () => ({ defineCachedFunction: (fn: unknown) => fn }))
 vi.mock('nuxt/server', async importOriginal => ({
   ...await importOriginal<typeof import('nuxt/server')>(),
   useRuntimeConfig: () => ({ webhookSecret: 'test' })
@@ -33,13 +35,11 @@ describe('GitHub revalidation webhook', () => {
   const from = vi.mocked(content.from)
   const refreshL10nBundles = vi.fn()
   const warm = vi.fn()
-  const purge = vi.fn().mockResolvedValue(undefined)
 
   beforeEach(() => {
     vi.stubEnv('VERCEL_BYPASS_TOKEN', undefined)
     vi.stubEnv('NUXT_CLI_BRANCH', undefined)
     vi.stubGlobal('fetch', warm)
-    vi.stubGlobal('$fetch', purge)
     vi.stubGlobal('instanceSource', instanceSource)
     vi.stubGlobal('impactedInstances', impactedInstances)
     vi.stubGlobal('payloadUrlForPage', payloadUrlForPage)

@@ -1,4 +1,5 @@
 import { invalidateByTag, waitUntil } from '@vercel/functions'
+import { $fetch } from 'ofetch'
 import { repoSlug, WebhookVerificationError, type ForgeEvent } from 'forges'
 import { github } from 'forges/github'
 import { content } from '../content'

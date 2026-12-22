@@ -1,9 +1,9 @@
 import { createResolver } from 'nuxt/kit'
 import type { LLMsSection } from 'nuxt-llms'
-import { agentHowToCall, agentWhenToUse } from './shared/utils/agents'
-import { ARCHIVED_DOC_VERSIONS, CURRENT_DOCS_VERSION, NEXT_DOC_VERSIONS } from './shared/utils/docs'
-import { MODULE_DOCS, MODULE_DOCS_NAMES, moduleDocsPathPrefix } from './shared/utils/module-docs'
-import { L10N_LOCALE_CODES } from './shared/utils/l10n'
+import { agentHowToCall, agentWhenToUse } from './shared/utils/agents.ts'
+import { ARCHIVED_DOC_VERSIONS, CURRENT_DOCS_VERSION, NEXT_DOC_VERSIONS } from './shared/utils/docs.ts'
+import { MODULE_DOCS, MODULE_DOCS_NAMES, moduleDocsPathPrefix } from './shared/utils/module-docs.ts'
+import { L10N_LOCALE_CODES } from './shared/utils/l10n.ts'
 
 const { resolve } = createResolver(import.meta.url)
 
@@ -238,7 +238,7 @@ export default defineNuxtConfig({
     '/docs/**': { isr: CONTENT_ISR },
     // Localised docs: cached like the English pages, which they are rendered from.
     ...Object.fromEntries(L10N_LOCALE_CODES.map(locale => [`/${locale}/docs/**`, { isr: CONTENT_ISR }])),
-    '/blog': { redirect: { to: '/updates', statusCode: 301 } },
+    '/blog': { redirect: { to: '/updates', status: 301 } },
     '/blog/**': { isr: CONTENT_ISR },
     '/deploy': { isr: CONTENT_ISR },
     '/deploy/**': { isr: CONTENT_ISR },
@@ -247,7 +247,7 @@ export default defineNuxtConfig({
     // Filtered from the query, like `/modules`.
     '/templates': { isr: { expiration: CONTENT_ISR, allowQuery: ['category', 'status', 'sort', 'q'], passQuery: true } },
     // The template moved from nuxt-modules/shopify to nuxt-ui-templates/shop.
-    '/templates/nuxt-shopify': { redirect: { to: '/templates/nuxt-ui-shop', statusCode: 301 } },
+    '/templates/nuxt-shopify': { redirect: { to: '/templates/nuxt-ui-shop', status: 301 } },
     // nuxt.new redirects here (`nuxt.new/s/ui` → `/new/s/ui`).
     '/new': { redirect: '/templates' },
     '/showcase': { isr: CONTENT_ISR },
@@ -278,13 +278,13 @@ export default defineNuxtConfig({
     // Static image: nothing in it should ever run, even when opened directly
     // TODO: remove once @nuxtjs/mcp-toolkit ships nuxt-modules/mcp-toolkit#387, which sends this header itself
     // The pre-SEP-2127 card location; the toolkit now serves the card at the MCP endpoint.
-    '/.well-known/mcp/server-card.json': { redirect: { to: '/mcp/server-card', statusCode: 301 } },
+    '/.well-known/mcp/server-card.json': { redirect: { to: '/mcp/server-card', status: 301 } },
     '/mcp/badge.svg': { headers: { 'content-security-policy': 'default-src \'none\'; style-src \'unsafe-inline\'; sandbox' } },
     // Main navigation
     '/api/navigation/**': { isr: CONTENT_ISR },
-    '/api/l10n/*/navigation/**': { isr: CONTENT_ISR },
+    '/api/l10n/:locale/navigation/**': { isr: CONTENT_ISR },
     // `sha` fetches a page past the cache once the editor sees a save served.
-    '/api/l10n/*/get/**': { isr: { expiration: CONTENT_ISR, allowQuery: ['sha'] } },
+    '/api/l10n/:locale/get/**': { isr: { expiration: CONTENT_ISR, allowQuery: ['sha'] } },
     '/api/l10n/indexable': { isr: CONTENT_ISR },
     '/pull/**': { isr: CONTENT_ISR, robots: 'noindex, nofollow' },
     // Redirects
@@ -359,21 +359,21 @@ export default defineNuxtConfig({
     '/docs/5.x/api/configuration/nuxt-config': { redirect: '/docs/5.x/api/nuxt-config', prerender: false },
     // New during comark migration:
     // Move examples at one canonical unversioned path since they're not versionned
-    '/docs/3.x/examples/**': { redirect: { to: '/docs/examples/**', statusCode: 301 }, prerender: false },
-    '/docs/4.x/examples/**': { redirect: { to: '/docs/examples/**', statusCode: 301 }, prerender: false },
-    '/docs/5.x/examples/**': { redirect: { to: '/docs/examples/**', statusCode: 301 }, prerender: false },
-    '/docs/3.x/examples': { redirect: { to: '/docs/examples/hello-world', statusCode: 301 }, prerender: false },
-    '/docs/4.x/examples': { redirect: { to: '/docs/examples/hello-world', statusCode: 301 }, prerender: false },
-    '/docs/5.x/examples': { redirect: { to: '/docs/examples/hello-world', statusCode: 301 }, prerender: false },
+    '/docs/3.x/examples/**': { redirect: { to: '/docs/examples/**', status: 301 }, prerender: false },
+    '/docs/4.x/examples/**': { redirect: { to: '/docs/examples/**', status: 301 }, prerender: false },
+    '/docs/5.x/examples/**': { redirect: { to: '/docs/examples/**', status: 301 }, prerender: false },
+    '/docs/3.x/examples': { redirect: { to: '/docs/examples/hello-world', status: 301 }, prerender: false },
+    '/docs/4.x/examples': { redirect: { to: '/docs/examples/hello-world', status: 301 }, prerender: false },
+    '/docs/5.x/examples': { redirect: { to: '/docs/examples/hello-world', status: 301 }, prerender: false },
     '/docs/examples': { redirect: '/docs/examples/hello-world', prerender: false },
     // comark-content 0.6 keeps `$` in paths instead of spelling it out (`$fetch.md` was `dollarfetch`)
-    '/docs/2.x/api/internals/dollarnuxt': { redirect: { to: '/docs/2.x/api/internals/$nuxt', statusCode: 301 }, prerender: false },
-    '/docs/3.x/api/utils/dollarfetch': { redirect: { to: '/docs/3.x/api/utils/$fetch', statusCode: 301 }, prerender: false },
-    '/docs/4.x/api/utils/dollarfetch': { redirect: { to: '/docs/4.x/api/utils/$fetch', statusCode: 301 }, prerender: false },
-    '/docs/5.x/api/utils/dollarfetch': { redirect: { to: '/docs/5.x/api/utils/$fetch', statusCode: 301 }, prerender: false },
+    '/docs/2.x/api/internals/dollarnuxt': { redirect: { to: '/docs/2.x/api/internals/$nuxt', status: 301 }, prerender: false },
+    '/docs/3.x/api/utils/dollarfetch': { redirect: { to: '/docs/3.x/api/utils/$fetch', status: 301 }, prerender: false },
+    '/docs/4.x/api/utils/dollarfetch': { redirect: { to: '/docs/4.x/api/utils/$fetch', status: 301 }, prerender: false },
+    '/docs/5.x/api/utils/dollarfetch': { redirect: { to: '/docs/5.x/api/utils/$fetch', status: 301 }, prerender: false },
     // Their Markdown, as `llms.txt` used to list it (only the versions served as raw Markdown)
-    '/raw/docs/3.x/api/utils/dollarfetch.md': { redirect: { to: '/raw/docs/3.x/api/utils/$fetch.md', statusCode: 301 }, prerender: false },
-    '/raw/docs/4.x/api/utils/dollarfetch.md': { redirect: { to: '/raw/docs/4.x/api/utils/$fetch.md', statusCode: 301 }, prerender: false },
+    '/raw/docs/3.x/api/utils/dollarfetch.md': { redirect: { to: '/raw/docs/3.x/api/utils/$fetch.md', status: 301 }, prerender: false },
+    '/raw/docs/4.x/api/utils/dollarfetch.md': { redirect: { to: '/raw/docs/4.x/api/utils/$fetch.md', status: 301 }, prerender: false },
     '/docs/examples/features': { redirect: '/docs/examples/features/auto-imports', prerender: false },
     '/docs/examples/routing': { redirect: '/docs/examples/routing/middleware', prerender: false },
     '/docs/examples/advanced': { redirect: '/docs/examples/advanced/config-extends', prerender: false },
@@ -402,13 +402,13 @@ export default defineNuxtConfig({
     '/docs/3.x/guide/going-further/custom-routing': { redirect: '/docs/3.x/guide/recipes/custom-routing', prerender: false },
     '/docs/4.x/guide/going-further/custom-routing': { redirect: '/docs/4.x/guide/recipes/custom-routing', prerender: false },
     '/docs/5.x/guide/going-further/custom-routing': { redirect: '/docs/5.x/guide/recipes/custom-routing', prerender: false },
-    '/docs/api/components/teleport': { redirect: { to: '/docs/api/components/teleports', statusCode: 301 }, prerender: false },
-    '/docs/3.x/api/components/teleport': { redirect: { to: '/docs/3.x/api/components/teleports', statusCode: 301 }, prerender: false },
-    '/docs/4.x/api/components/teleport': { redirect: { to: '/docs/4.x/api/components/teleports', statusCode: 301 }, prerender: false },
-    '/docs/5.x/api/components/teleport': { redirect: { to: '/docs/5.x/api/components/teleports', statusCode: 301 }, prerender: false },
-    '/docs/api/kit/nitro': { redirect: { to: '/docs/api/kit/server', statusCode: 301 }, prerender: false },
-    '/docs/4.x/api/kit/nitro': { redirect: { to: '/docs/4.x/api/kit/server', statusCode: 301 }, prerender: false },
-    '/docs/5.x/api/kit/nitro': { redirect: { to: '/docs/5.x/api/kit/server', statusCode: 301 }, prerender: false },
+    '/docs/api/components/teleport': { redirect: { to: '/docs/api/components/teleports', status: 301 }, prerender: false },
+    '/docs/3.x/api/components/teleport': { redirect: { to: '/docs/3.x/api/components/teleports', status: 301 }, prerender: false },
+    '/docs/4.x/api/components/teleport': { redirect: { to: '/docs/4.x/api/components/teleports', status: 301 }, prerender: false },
+    '/docs/5.x/api/components/teleport': { redirect: { to: '/docs/5.x/api/components/teleports', status: 301 }, prerender: false },
+    '/docs/api/kit/nitro': { redirect: { to: '/docs/api/kit/server', status: 301 }, prerender: false },
+    '/docs/4.x/api/kit/nitro': { redirect: { to: '/docs/4.x/api/kit/server', status: 301 }, prerender: false },
+    '/docs/5.x/api/kit/nitro': { redirect: { to: '/docs/5.x/api/kit/server', status: 301 }, prerender: false },
     // new directory structure
     '/docs/3.x/directory-structure/app/assets': { redirect: '/docs/3.x/directory-structure/assets', prerender: false },
     '/docs/3.x/directory-structure/app/components': { redirect: '/docs/3.x/directory-structure/components', prerender: false },
@@ -511,7 +511,7 @@ export default defineNuxtConfig({
     '/enterprise': { redirect: '/enterprise/agencies', prerender: false },
     '/enterprise/support': { redirect: '/enterprise/agencies', prerender: false },
     '/support/us': { redirect: '/sponsors', prerender: false },
-    '/enterprise/sponsors': { redirect: { to: '/sponsors', statusCode: 301 }, prerender: false },
+    '/enterprise/sponsors': { redirect: { to: '/sponsors', status: 301 }, prerender: false },
     '/docs/4.x/guide/ai': { redirect: '/docs/4.x/guide/ai/mcp', prerender: false },
     '/docs/5.x/guide/ai': { redirect: '/docs/5.x/guide/ai/mcp', prerender: false },
     '/docs/3.x/guide/ai': { redirect: '/docs/4.x/guide/ai/mcp', prerender: false },
@@ -584,28 +584,28 @@ export default defineNuxtConfig({
     '/docs/5.x/robots.txt': { redirect: '/robots.txt', prerender: false },
     '/deploy/nuxthub': { redirect: '/deploy/vercel', prerender: false },
     // Nuxt 2 modules removed from nuxt/modules
-    '/modules/auth': { redirect: { to: '/modules/auth-utils', statusCode: 301 }, prerender: false },
-    '/modules/axios': { redirect: { to: '/docs/getting-started/data-fetching', statusCode: 301 }, prerender: false },
-    '/modules/dotenv': { redirect: { to: '/docs/directory-structure/env', statusCode: 301 }, prerender: false },
-    '/modules/feed': { redirect: { to: '/modules/module-feed', statusCode: 301 }, prerender: false },
-    '/modules/firebase': { redirect: { to: '/modules/vuefire', statusCode: 301 }, prerender: false },
-    '/modules/fontawesome': { redirect: { to: '/modules/nuxt-fontawesome', statusCode: 301 }, prerender: false },
-    '/modules/google-analytics': { redirect: { to: '/modules/scripts', statusCode: 301 }, prerender: false },
-    '/modules/google-gtag': { redirect: { to: '/modules/scripts', statusCode: 301 }, prerender: false },
-    '/modules/gtm': { redirect: { to: '/modules/scripts', statusCode: 301 }, prerender: false },
-    '/modules/laravel-echo': { redirect: { to: '/modules/nuxt-laravel-echo', statusCode: 301 }, prerender: false },
-    '/modules/markdownit': { redirect: { to: '/modules/comark', statusCode: 301 }, prerender: false },
-    '/modules/mdx': { redirect: { to: '/modules/comark', statusCode: 301 }, prerender: false },
-    '/modules/nuxt2-sentry': { redirect: { to: '/modules/sentry', statusCode: 301 }, prerender: false },
-    '/modules/proxy': { redirect: { to: '/docs/guide/concepts/rendering#route-rules', statusCode: 301 }, prerender: false },
-    '/modules/pwa': { redirect: { to: '/modules/vite-pwa-nuxt', statusCode: 301 }, prerender: false },
-    '/modules/redirect': { redirect: { to: '/docs/guide/concepts/rendering#route-rules', statusCode: 301 }, prerender: false },
-    '/modules/router': { redirect: { to: '/docs/guide/recipes/custom-routing', statusCode: 301 }, prerender: false },
-    '/modules/separate-env': { redirect: { to: '/docs/guide/going-further/runtime-config', statusCode: 301 }, prerender: false },
-    '/modules/svg': { redirect: { to: '/modules/nuxt-svgo', statusCode: 301 }, prerender: false },
-    '/modules/vuetify': { redirect: { to: '/modules/vuetify-nuxt-module', statusCode: 301 }, prerender: false },
+    '/modules/auth': { redirect: { to: '/modules/auth-utils', status: 301 }, prerender: false },
+    '/modules/axios': { redirect: { to: '/docs/getting-started/data-fetching', status: 301 }, prerender: false },
+    '/modules/dotenv': { redirect: { to: '/docs/directory-structure/env', status: 301 }, prerender: false },
+    '/modules/feed': { redirect: { to: '/modules/module-feed', status: 301 }, prerender: false },
+    '/modules/firebase': { redirect: { to: '/modules/vuefire', status: 301 }, prerender: false },
+    '/modules/fontawesome': { redirect: { to: '/modules/nuxt-fontawesome', status: 301 }, prerender: false },
+    '/modules/google-analytics': { redirect: { to: '/modules/scripts', status: 301 }, prerender: false },
+    '/modules/google-gtag': { redirect: { to: '/modules/scripts', status: 301 }, prerender: false },
+    '/modules/gtm': { redirect: { to: '/modules/scripts', status: 301 }, prerender: false },
+    '/modules/laravel-echo': { redirect: { to: '/modules/nuxt-laravel-echo', status: 301 }, prerender: false },
+    '/modules/markdownit': { redirect: { to: '/modules/comark', status: 301 }, prerender: false },
+    '/modules/mdx': { redirect: { to: '/modules/comark', status: 301 }, prerender: false },
+    '/modules/nuxt2-sentry': { redirect: { to: '/modules/sentry', status: 301 }, prerender: false },
+    '/modules/proxy': { redirect: { to: '/docs/guide/concepts/rendering#route-rules', status: 301 }, prerender: false },
+    '/modules/pwa': { redirect: { to: '/modules/vite-pwa-nuxt', status: 301 }, prerender: false },
+    '/modules/redirect': { redirect: { to: '/docs/guide/concepts/rendering#route-rules', status: 301 }, prerender: false },
+    '/modules/router': { redirect: { to: '/docs/guide/recipes/custom-routing', status: 301 }, prerender: false },
+    '/modules/separate-env': { redirect: { to: '/docs/guide/going-further/runtime-config', status: 301 }, prerender: false },
+    '/modules/svg': { redirect: { to: '/modules/nuxt-svgo', status: 301 }, prerender: false },
+    '/modules/vuetify': { redirect: { to: '/modules/vuetify-nuxt-module', status: 301 }, prerender: false },
     // Deprecated modules removed from nuxt/modules
-    '/modules/google-fonts': { redirect: { to: '/modules/fonts/migrating-from-google-fonts', statusCode: 301 }, prerender: false }
+    '/modules/google-fonts': { redirect: { to: '/modules/fonts/migrating-from-google-fonts', status: 301 }, prerender: false }
   },
   sourcemap: true,
   experimental: {
@@ -618,9 +618,7 @@ export default defineNuxtConfig({
         // prefetchOn: { interaction: true }
       }
     },
-    // Builds the server route matcher once instead of on every request. Nothing here calls `router.addRoute()`.
-    staticRoutes: true,
-    // `staticRoutes` turns this on, but it 404s paths no page matches before the app runs: localised docs
+    // On by default, but it 404s paths no page matches before the app runs: localised docs
     // (`/fr/docs/**`) and pull previews (`/pull/**`) only match through the router history base in `app/router.options.ts`.
     early404: false,
     // WebMCP tools for agents in the browser: `get_page_markdown` (app.vue), `search_docs` (Search.vue) and
@@ -631,7 +629,7 @@ export default defineNuxtConfig({
   nitro: {
     // Bundle the HTML tokenizer so unused parser code and package files are omitted.
     // Entries match by prefix, so `parse5` also covers `parse5-sax-parser`.
-    externals: { inline: ['parse5', 'entities'] },
+    noExternals: ['parse5', 'entities'],
     experimental: {
       // `pnpm nuxters:sync` (server/tasks/nuxters/sync.ts)
       tasks: true,
@@ -644,6 +642,7 @@ export default defineNuxtConfig({
     },
     vercel: {
       config: {
+        version: 3,
         // Required for `x-prerender-revalidate` to purge an ISR route.
         bypassToken: process.env.VERCEL_BYPASS_TOKEN,
         // Checks every template daily (server/workflows/check-templates.ts) and retries failed MCP webhook deliveries.
@@ -699,11 +698,19 @@ export default defineNuxtConfig({
       }
     },
     'nitro:init': (nitro) => {
+      // TODO: drop once nitro-mcp-toolkit skips duplicate virtual checks on nitro-prerender (Nitro v3 copies
+      // `nitro.options.virtual` into `prerendererConfig` while re-running `nitro.options.modules`).
+      nitro.hooks.hook('prerender:config', (config) => {
+        if (!config.virtual) return
+        config.virtual = Object.fromEntries(
+          Object.entries(config.virtual).filter(([id]) => !id.startsWith('#mcp/'))
+        )
+      })
       // TODO: drop once nuxt-agent-discovery dedupes it. On Vercel it sends the homepage `Link` header from
       // its own `^/$` route, but also as a `/` route rule, which Nitro emits as a second `^/$` route that its
       // dedupe skips, so the header went out twice. The module's route alone covers cached responses too.
       const home = nitro.options.routeRules['/']
-      if (!nitro.options.preset.includes('vercel') || !home?.headers?.Link) return
+      if (!nitro.options.preset.includes('vercel') || !home?.headers || typeof home.headers !== 'object' || !('Link' in home.headers)) return
       const { Link: _, ...headers } = home.headers
       home.headers = Object.keys(headers).length ? headers : undefined
     }
@@ -908,6 +915,7 @@ export default defineNuxtConfig({
       admin: { dir: 'mcp-admin' }
     }
   },
+  nitroLegacy: true,
   ogImage: {
     cacheMaxAgeSeconds: 0,
     defaults: {

@@ -9,10 +9,10 @@ import markdown from '@nuxt/content/plugins/markdown'
 import yaml from '@nuxt/content/plugins/yaml'
 import json from '@nuxt/content/plugins/json'
 import tracingOtel from '@nuxt/content/plugins/tracing/otel'
-import { comarkPlugins, instancePlugins, sanitizePlugin } from '../server/utils/content/plugins'
-import { instanceSource } from '../server/utils/content/instances'
-import type { ContentInstanceKey } from '../shared/utils/content'
-import { contentTracer } from '../server/utils/tracer'
+import { comarkPlugins, instancePlugins, sanitizePlugin } from '../server/utils/content/plugins/index.ts'
+import { instanceSource } from '../server/utils/content/instances.ts'
+import type { ContentInstanceKey } from '../shared/utils/content.ts'
+import { contentTracer } from '../server/utils/tracer.ts'
 
 // Nuxt Content reads all sources in parallel, so share one connection budget per GitHub origin.
 const dispatcher = new RetryAgent(new Agent({ connections: 32 }), {

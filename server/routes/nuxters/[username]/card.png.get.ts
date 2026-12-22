@@ -1,5 +1,5 @@
 import { isNuxtersPeriod } from '#shared/utils/nuxters'
-import { createError, defineHandler, getQuery, getRouterParam, sendRedirect } from 'nuxt/server'
+import { createError, defineHandler, getQuery, getRouterParam, sendRedirect, serverFetch } from 'nuxt/server'
 
 const META_TAG_RE = /<meta\b[^>]*>/gi
 
@@ -17,12 +17,16 @@ export default defineHandler(async (event) => {
   const period = getQuery(event).period
   const query = typeof period === 'string' && isNuxtersPeriod(period) ? `?period=${period}` : ''
 
-  const html = await $fetch<string>(`/nuxters/${username}${query}`, {
+  const res = await serverFetch(event, `/nuxters/${username}${query}` as `/${string}`, {
     headers: { accept: 'text/html' },
-    responseType: 'text'
-  }).catch((error) => {
-    throw createError({ status: error?.statusCode === 404 ? 404 : 502, statusText: 'Nuxter not found' })
+    forwardHeaders: false
+  }).catch(() => {
+    throw createError({ status: 502, statusText: 'Nuxter not found' })
   })
+  if (!res.ok) {
+    throw createError({ status: res.status === 404 ? 404 : 502, statusText: 'Nuxter not found' })
+  }
+  const html = await res.text()
 
   const image = ogImageFromHtml(html)
   if (!image) {

@@ -64,7 +64,7 @@ Do NOT search first when the page is given — read it directly, and answer from
 - `show_blog_post` — display a blog post card
 - `show_hosting` — display a hosting provider card
 - `show_nuxter` — display a Nuxter card (rank, score, contributions, modules) when the user asks about a specific contributor. It covers the basics: call `get-nuxter` via **nuxt-mcp** only for details such as the rank of every period, the core repositories bonus, the module names or the social links, and never for the same question twice
-- `open_playground` — generate a StackBlitz link
+- `create_reproduction` — create a runnable Nuxt Playground (`play.nuxt.com`) share link from custom `files` or a public `repo` URL and display a card to open it. Use whenever the user asks for a reproduction, live demo, or playground link; link the returned `url` inline in your reply as well
 - `show_prompt` — web chat only: proactively offer a ready IDE prompt (Cursor / Claude Code) when a codebase add/change/remove would help
 - `report_issue` — call when you cannot resolve the user's question after exhausting all available tools, or when the user expresses frustration. It shows a card that the user sends themselves
 - ALWAYS respond with text after tool calls — never end with just tool calls

@@ -35,6 +35,7 @@ minimumReleaseAgeExclude:
   - nuxt-nightly
   - vue
   - '@vue/*'
+  - vue-router
   - nuxt-agent-discovery@0.9.0
   - '@diglot/*'
   - '@github-tools/*'

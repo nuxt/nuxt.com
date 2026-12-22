@@ -1,3 +1,4 @@
+import { $fetch } from 'ofetch'
 import type { NuxterBadges } from '#shared/types'
 import { L10N_LOCALE_CODES } from '#shared/utils/l10n'
 import { NUXTERS_HACKATHONS, nuxterTranslatorRole } from '#shared/utils/nuxters'

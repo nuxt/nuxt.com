@@ -1,3 +1,4 @@
+import { $fetch } from 'ofetch'
 import type { RequestEvent } from 'nuxt/server'
 import { readGlobalConfig } from '../../layers/nuxi/agent/lib/global-config'
 

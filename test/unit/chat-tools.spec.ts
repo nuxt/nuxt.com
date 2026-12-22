@@ -1,7 +1,8 @@
 import type { DynamicToolUIPart, ToolUIPart } from 'ai'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   getModuleCards,
+  getTemplates,
   getToolIcon,
   getToolState,
   getToolReferences,
@@ -13,6 +14,7 @@ import {
   isModuleListTool,
   normalizeToolName,
   nuxterCardProps,
+  playgroundCardProps,
   type ToolPart
 } from '../../layers/nuxi/app/composables/useChatTools'
 
@@ -218,5 +220,146 @@ describe('tool activity', () => {
     ] })
     expect(getToolPresentation(part, false).suffix).toBe('1 source')
     expect(getToolReferences(part)).toHaveLength(1)
+  })
+})
+
+describe('getTemplates', () => {
+  it('passes valid source, template, and starter kind and drops unsafe values', () => {
+    expect(getTemplates({
+      templates: [
+        { name: 'Docus', slug: 'docus', repo: 'nuxt-content/docus', source: 'gh:nuxt-content/docus/.starters/default' },
+        { name: 'Content', slug: 'content', kind: 'starter', template: 'content', repo: 'nuxt/starter' },
+        { name: 'Bad', slug: 'bad', kind: 'other', template: 'content; rm -rf /', source: 'gh:owner/../evil', repo: 'owner/repo' }
+      ]
+    })).toEqual([
+      expect.objectContaining({ slug: 'docus', repo: 'nuxt-content/docus', source: 'gh:nuxt-content/docus/.starters/default', template: undefined, kind: undefined }),
+      expect.objectContaining({ slug: 'content', repo: 'nuxt/starter', source: undefined, template: 'content', kind: 'starter' }),
+      expect.objectContaining({ slug: 'bad', repo: 'owner/repo', source: undefined, template: undefined, kind: undefined })
+    ])
+  })
+})
+
+describe('playgroundCardProps & create_reproduction', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('builds card props for custom play.nuxt.com reproductions without a repo', () => {
+    const part = {
+      ...staticTool('create_reproduction'),
+      input: {
+        title: 'Nuxt Fonts with Geist Mono',
+        files: { 'nuxt.config.ts': 'export default defineNuxtConfig({})', 'app/app.vue': '<template>Hi</template>' },
+        open: ['app/app.vue'],
+        nuxt: 5,
+        preview: '/demo'
+      },
+      output: {
+        url: 'https://play.nuxt.com/#files=abc',
+        title: 'Nuxt Fonts with Geist Mono',
+        file: 'app/app.vue',
+        nuxt: 5,
+        preview: '/demo'
+      }
+    } as ToolPart
+
+    expect(playgroundCardProps(part.output, part.input)).toEqual({
+      url: 'https://play.nuxt.com/#files=abc',
+      repo: undefined,
+      title: 'Nuxt Fonts with Geist Mono',
+      file: 'app/app.vue',
+      nuxt: 5,
+      preview: '/demo'
+    })
+    expect(getToolPresentation(part, false)).toMatchObject({
+      text: 'Playground ready',
+      state: 'complete'
+    })
+  })
+
+  it('unwraps MCP text payloads from nuxt-mcp__create-reproduction and derives metadata from input', () => {
+    const part = {
+      ...dynamicTool('nuxt-mcp__create-reproduction', mcpTextOutput({ url: 'https://play.nuxt.com/#files=xyz' })),
+      input: {
+        files: { 'app/pages/about.vue': '<template>About</template>' },
+        nuxt: 5,
+        preview: '/about'
+      }
+    } as ToolPart
+
+    expect(playgroundCardProps(part.output, part.input)).toEqual({
+      url: 'https://play.nuxt.com/#files=xyz',
+      repo: undefined,
+      title: undefined,
+      file: 'app/pages/about.vue',
+      nuxt: 5,
+      preview: '/about'
+    })
+    expect(getToolPresentation(part, false)).toMatchObject({
+      text: 'Playground ready',
+      state: 'complete'
+    })
+    expect(getToolIcon(part)).toBe('i-lucide-play')
+  })
+
+  it('rejects non-play.nuxt.com URLs (including StackBlitz) and error envelopes', () => {
+    expect(playgroundCardProps({
+      url: 'https://stackblitz.com/github/nuxt/starter/tree/main?file=app/app.vue',
+      repo: 'nuxt/starter',
+      title: 'Nuxt Starter',
+      file: 'app/app.vue'
+    })).toBeNull()
+
+    expect(playgroundCardProps({ error: 'play.nuxt.com failed', url: 'https://play.nuxt.com/api/share' })).toBeNull()
+    expect(playgroundCardProps({ isError: true, ...mcpTextOutput({ url: 'https://play.nuxt.com/#files=abc' }) })).toBeNull()
+    expect(playgroundCardProps(mcpTextOutput({ error: true, url: 'https://play.nuxt.com/api/share' }))).toBeNull()
+    expect(playgroundCardProps({ url: 'javascript:alert(1)' })).toBeNull()
+    expect(playgroundCardProps({ url: 'https://evil.example/phish' })).toBeNull()
+    expect(playgroundCardProps({ url: 'http://play.nuxt.com/#files=123' })).toBeNull()
+  })
+
+  it('posts only play.nuxt.com share fields, picks fallback file in path order, and rejects error or off-origin responses', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    const createReproduction = (await import('../../layers/nuxi/agent/tools/create_reproduction')).default
+    const execute = createReproduction.execute as (input: Record<string, unknown>) => Promise<Record<string, unknown>>
+
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ url: 'https://play.nuxt.com/#files=123' }), { status: 200 }))
+    const ok = await execute({
+      title: 'Counter demo',
+      files: { 'nuxt.config.ts': 'export default defineNuxtConfig({})', 'app/app.vue': '<template><button /></template>' },
+      nuxt: 5,
+      preview: '/counter'
+    })
+
+    expect(fetchMock).toHaveBeenCalledWith('https://play.nuxt.com/api/share', expect.objectContaining({
+      method: 'POST',
+      body: JSON.stringify({
+        files: { 'nuxt.config.ts': 'export default defineNuxtConfig({})', 'app/app.vue': '<template><button /></template>' },
+        nuxt: 5,
+        preview: '/counter'
+      })
+    }))
+    expect(ok).toEqual({
+      url: 'https://play.nuxt.com/#files=123',
+      title: 'Counter demo',
+      repo: undefined,
+      file: 'app/app.vue',
+      nuxt: 5,
+      preview: '/counter'
+    })
+
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({
+      error: true,
+      url: 'https://play.nuxt.com/api/share',
+      message: '"repo" must be a web URL'
+    }), { status: 400 }))
+    const bad = await execute({ repo: 'nuxt/starter' })
+    expect(bad).toEqual({ error: '"repo" must be a web URL' })
+
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ url: 'https://evil.example/redirect' }), { status: 200 }))
+    const offOrigin = await execute({ files: { 'app/app.vue': '<template />' } })
+    expect(offOrigin).toEqual({ error: 'play.nuxt.com could not create the link (200)' })
   })
 })

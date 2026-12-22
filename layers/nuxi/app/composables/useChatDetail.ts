@@ -147,7 +147,7 @@ export function resolveChatRouteId(path: string, param: string | string[] | unde
 
 export function useChatRouteId() {
   const route = useRoute()
-  return computed(() => resolveChatRouteId(route.path, route.params.id))
+  return computed(() => resolveChatRouteId(route.path, 'id' in route.params ? route.params.id : undefined))
 }
 
 export function useChatDetail(chatId: MaybeRefOrGetter<string>) {
@@ -158,7 +158,7 @@ export function useChatDetail(chatId: MaybeRefOrGetter<string>) {
   const id = computed(() => {
     const value = toValue(chatId)
     if (value) return value
-    return resolveChatRouteId(route.path, route.params.id)
+    return resolveChatRouteId(route.path, 'id' in route.params ? route.params.id : undefined)
   })
 
   const data = ref<ChatDetail | null>(null)
