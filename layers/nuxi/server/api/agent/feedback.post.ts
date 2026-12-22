@@ -1,4 +1,5 @@
 import { useLogger, createError } from 'evlog'
+import { $fetch } from 'ofetch'
 import { z } from 'zod'
 import { asc, eq } from 'drizzle-orm'
 import { checkBotId } from 'botid/server'

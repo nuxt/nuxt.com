@@ -1,4 +1,5 @@
-import type { H3Event } from 'h3'
+import type { H3Event } from 'nitro/h3'
+import { $fetch } from 'ofetch'
 import type { GitHubTeamMember } from '../types/github'
 import type { GitHubRepository } from '#shared/types'
 
@@ -97,7 +98,7 @@ export const github = {
     }
   },
   async fetchTeam(event: H3Event, org: string, teamName: string) {
-    const token = useRuntimeConfig(event).github.token
+    const token = useRuntimeConfig().github.token
     if (!token) {
       throw createError({
         statusCode: 500,
@@ -176,7 +177,7 @@ export const github = {
 }
 
 export function githubHeaders(event?: H3Event, headers: Record<string, string> = {}) {
-  const token = useRuntimeConfig(event).github.token
+  const token = useRuntimeConfig().github.token
   if (!token) {
     throw createError({
       statusCode: 500,

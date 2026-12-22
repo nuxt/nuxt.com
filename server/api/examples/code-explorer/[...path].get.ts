@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs'
 import { readdir, readFile } from 'node:fs/promises'
 import { basename, join, relative, resolve } from 'node:path'
+import { $fetch } from 'ofetch'
 import { createError, defineHandler, getRouterParam } from 'nuxt/server'
 
 interface ExampleSourceTreeItem {
@@ -265,7 +266,7 @@ async function getRemoteSource(org: string, repo: string, branch: string, dirPat
 
   await processInBatches(filePaths, async (relativePath) => {
     const rawUrl = `https://raw.githubusercontent.com/${org}/${repo}/${branch}/${dirPath}/${relativePath}`
-    const code = await $fetch<string>(rawUrl, { responseType: 'text' })
+    const code = await $fetch(rawUrl, { responseType: 'text' })
     files[relativePath] = await parseFile(relativePath, code)
   })
 

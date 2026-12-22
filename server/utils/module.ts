@@ -1,4 +1,5 @@
-import type { H3Event } from 'h3'
+import type { H3Event } from 'nitro/h3'
+import { $fetch } from 'ofetch'
 import type { RequestEvent } from 'nuxt/server'
 import type { BaseModule, Module, ModuleContributor, ModuleHealth, ModuleStats } from '#shared/types'
 import type { NpmDownloadStats } from '../types/npm'

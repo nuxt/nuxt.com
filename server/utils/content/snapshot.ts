@@ -1,4 +1,4 @@
-import type { ContentInstanceKey } from '../../../shared/utils/content'
+import type { ContentInstanceKey } from '../../../shared/utils/content.ts'
 
 /**
  * Where the build snapshots live, shared by the writer and the reader.

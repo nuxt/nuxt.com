@@ -1,3 +1,4 @@
+import { $fetch } from 'ofetch'
 import type { NpmDownloadStats, NpmPeriod } from '../types/npm'
 import type { Packument, PackumentVersion } from '@npm/types'
 import { kv } from 'hub:kv'

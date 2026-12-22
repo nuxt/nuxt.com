@@ -1,3 +1,4 @@
+import { $fetch } from 'ofetch'
 import type { RequestEvent } from 'nuxt/server'
 import { isTemplateCheckFresh } from '#shared/utils/templates'
 import type { BaseModule, PackageManager, Template, TemplateCheck, TemplateHealth, TemplateModule } from '#shared/types'

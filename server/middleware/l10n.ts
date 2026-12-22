@@ -4,15 +4,15 @@ import { createError, defineHandler, matchRouteRules, sendRedirect } from 'nuxt/
 
 /** The target of the site's redirect rule for an English path, as Nitro would send it. */
 function redirectRuleFor(pathname: string): string | undefined {
-  const rules = matchRouteRules(pathname)
-  const redirect = rules.redirect as { to: string, _redirectStripBase?: string } | undefined
+  const redirect = matchRouteRules(pathname).redirect as string | { to: string, base?: string } | undefined
   if (!redirect) return
-  if (!redirect.to.endsWith('/**')) return redirect.to
+  const to = typeof redirect === 'string' ? redirect : redirect.to
+  if (!to.endsWith('/**')) return to
 
   // The rules match case-insensitively but keep the rule's lowercase base: strip it from a lowercase copy, keep the path's case.
-  const base = redirect._redirectStripBase
+  const base = typeof redirect === 'string' ? undefined : redirect.base
   const rest = base ? pathname.slice(pathname.length - withoutBase(pathname.toLowerCase(), base.toLowerCase()).length) : pathname
-  return joinURL(redirect.to.slice(0, -3), rest)
+  return joinURL(to.slice(0, -3), rest)
 }
 
 /**

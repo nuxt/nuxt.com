@@ -1,6 +1,6 @@
-import { defineCachedFunction } from 'nitropack/runtime'
+import { defineCachedFunction } from 'nitro/cache'
 import { hash } from 'ohash'
-import type { H3Event } from 'h3'
+import type { H3Event } from 'nitro/h3'
 import { z } from 'zod'
 import { NUXTERS_CORE_MULTIPLIER, NUXTERS_CORE_REPOS, isNuxtersPeriod, nuxterCountryCode, nuxtersPeriodLabel } from '#shared/utils/nuxters'
 import { countryName } from '#shared/utils/nuxters-countries'

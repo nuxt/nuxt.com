@@ -1,4 +1,5 @@
 import { mtEnabled, type ManifestEntry } from '@diglot/store'
+import { $fetch } from 'ofetch'
 import { createStorage } from 'unstorage'
 import { isIndexableCoverage, isIndexableDocsPath, isLocalisedPage, L10N_LOCALE_CODES, type L10nIndexable, type L10nLocale, type L10nLocaleStatus } from '#shared/utils/l10n'
 
@@ -24,7 +25,7 @@ async function fetchTranslationsTree(sha: string): Promise<TranslationsTree> {
   const local = process.env[TRANSLATIONS_PATH_ENV]?.trim()
   if (local) return readTranslationsCheckout(local, sha, L10N_LOCALE_CODES)
 
-  const data = await $fetch<ReadableStream<Uint8Array>>(`https://codeload.github.com/${TRANSLATIONS_REPO}/tar.gz/${sha}`, { responseType: 'stream', signal: AbortSignal.timeout(TARBALL_TIMEOUT) })
+  const data = await $fetch(`https://codeload.github.com/${TRANSLATIONS_REPO}/tar.gz/${sha}`, { responseType: 'stream', signal: AbortSignal.timeout(TARBALL_TIMEOUT) })
   return parseTranslationsTarball(data, sha)
 }
 

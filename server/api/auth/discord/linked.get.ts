@@ -1,4 +1,5 @@
 import { and, desc, eq } from 'drizzle-orm'
+import { $fetch } from 'ofetch'
 import { defineHandler, sendRedirect } from 'nuxt/server'
 
 /** Where Better Auth returns once Discord is linked: adds the user to the Nuxt guild and grants their Nuxters roles. */
