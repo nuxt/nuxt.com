@@ -1,0 +1,6 @@
+name: 'PDF Tools Starter'
+slug: 'pdf-tools-starter'
+description: 'Browser-side PDF merge, split, compress and image conversion, with optional NuxtHub Blob storage.'
+repo: 'mani-django09/nuxt-pdf-tools-starter'
+demo: 'https://nuxt-pdf-tools-starter.netlify.app'
+category: 'app'
