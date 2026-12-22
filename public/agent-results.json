@@ -1,6 +1,6 @@
 {
   "metadata": {
-    "exportedAt": "2026-12-14T15:09:36.639Z",
+    "exportedAt": "2026-12-22T09:48:42.125Z",
     "experiments": [
       {
         "name": "claude-fable-5",
@@ -104,6 +104,19 @@
         "passAt1Low": 0.6646880050648342,
         "passAt1High": 0.9384996631922972,
         "avgPassRate": 0.8974358974358976,
+        "tier": 2
+      },
+      {
+        "name": "claude-opus-5.6",
+        "timestamp": "2026-12-22T09:42:30.172Z",
+        "modelName": "Claude Opus 5.6",
+        "agentHarness": "Claude Code",
+        "avgDuration": 132.99558653846154,
+        "avgCostUsd": 0.1947437173076923,
+        "passAt1": 0.8846153846153846,
+        "passAt1Low": 0.7102409662092934,
+        "passAt1High": 0.9599675540764081,
+        "avgPassRate": 0.9134615384615384,
         "tier": 1
       },
       {
@@ -268,7 +281,7 @@
         "modelName": "GLM 5.4",
         "agentHarness": "OpenCode",
         "avgDuration": 677.7605865384616,
-        "avgCostUsd": 0.6330065969230769,
+        "avgCostUsd": 0.7375334784615384,
         "passAt1": 0.8461538461538461,
         "passAt1Low": 0.6646880050648342,
         "passAt1High": 0.9384996631922972,
@@ -320,7 +333,7 @@
         "modelName": "GPT 5.6 Sol (xhigh)",
         "agentHarness": "Codex",
         "avgDuration": 338.0928333333333,
-        "avgCostUsd": 0.38659847619047616,
+        "avgCostUsd": 0.5168966666666667,
         "passAt1": 0.9047619047619048,
         "passAt1Low": 0.7108586073515344,
         "passAt1High": 0.9734812328017302,
@@ -494,6 +507,19 @@
         "passAt1Low": 0.46220571041927194,
         "passAt1High": 0.8058776976950087,
         "avgPassRate": 0.733974358974359,
+        "tier": 2
+      },
+      {
+        "name": "minimax-m4",
+        "timestamp": "2026-12-21T09:59:39.551Z",
+        "modelName": "MiniMax M4",
+        "agentHarness": "OpenCode",
+        "avgDuration": 484.10389743589735,
+        "avgCostUsd": 0.22044558717948728,
+        "passAt1": 0.9230769230769231,
+        "passAt1Low": 0.7585844605936842,
+        "passAt1High": 0.9786449117205875,
+        "avgPassRate": 0.9551282051282052,
         "tier": 1
       },
       {
@@ -3013,6 +3039,372 @@
           "duration": 391317,
           "evalPath": "nuxt-ui-007-dropdown-menu",
           "timestamp": "2026-11-16T08:56:24.179Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      }
+    ],
+    "claude-opus-5.6": [
+      {
+        "evalPath": "nuxt-001-prefer-nuxt-link",
+        "costUsd": 0.0541984,
+        "result": {
+          "success": true,
+          "duration": 86476,
+          "evalPath": "nuxt-001-prefer-nuxt-link",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-003-page-meta",
+        "costUsd": 0.096528,
+        "result": {
+          "success": true,
+          "duration": 102434,
+          "evalPath": "nuxt-003-page-meta",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 0.5,
+          "passedRuns": 1,
+          "totalRuns": 2,
+          "firstRunSuccess": false
+        }
+      },
+      {
+        "evalPath": "nuxt-004-error-handling",
+        "costUsd": 0.1924516,
+        "result": {
+          "success": true,
+          "duration": 121049,
+          "evalPath": "nuxt-004-error-handling",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-006-runtime-config",
+        "costUsd": 0.0964892,
+        "result": {
+          "success": true,
+          "duration": 78085,
+          "evalPath": "nuxt-006-runtime-config",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-008-fix-exposed-secret",
+        "costUsd": 0.17118039999999998,
+        "result": {
+          "success": true,
+          "duration": 162202,
+          "evalPath": "nuxt-008-fix-exposed-secret",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-012-nuxt3-to-nuxt4-migration",
+        "costUsd": 0.1719272,
+        "result": {
+          "success": true,
+          "duration": 109101,
+          "evalPath": "nuxt-012-nuxt3-to-nuxt4-migration",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-014-prefer-use-cookie",
+        "costUsd": 0.1070554,
+        "result": {
+          "success": true,
+          "duration": 93997,
+          "evalPath": "nuxt-014-prefer-use-cookie",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-015-shared-source-of-truth",
+        "costUsd": 0.0497516,
+        "result": {
+          "success": true,
+          "duration": 79994,
+          "evalPath": "nuxt-015-shared-source-of-truth",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-016-hydration-mismatch",
+        "costUsd": 0.084549,
+        "result": {
+          "success": true,
+          "duration": 83171,
+          "evalPath": "nuxt-016-hydration-mismatch",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-017-shallow-reactivity",
+        "costUsd": 0.0516806,
+        "result": {
+          "success": true,
+          "duration": 82701,
+          "evalPath": "nuxt-017-shallow-reactivity",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-018-nuxt5-migration",
+        "costUsd": 0.2042562,
+        "result": {
+          "success": true,
+          "duration": 116161,
+          "evalPath": "nuxt-018-nuxt5-migration",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-019-nuxt5-runtime-semantics",
+        "costUsd": 0.16439820000000002,
+        "result": {
+          "success": true,
+          "duration": 97758,
+          "evalPath": "nuxt-019-nuxt5-runtime-semantics",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-020-fix-nuxt-module",
+        "costUsd": 0.562238,
+        "result": {
+          "success": true,
+          "duration": 171430,
+          "evalPath": "nuxt-020-fix-nuxt-module",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-021-custom-fetch-client",
+        "costUsd": 0.437444,
+        "result": {
+          "success": true,
+          "duration": 162672,
+          "evalPath": "nuxt-021-custom-fetch-client",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-022-session-cookie",
+        "costUsd": 0.3025227,
+        "result": {
+          "success": true,
+          "duration": 150454,
+          "evalPath": "nuxt-022-session-cookie",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 0.25,
+          "passedRuns": 1,
+          "totalRuns": 4,
+          "firstRunSuccess": false
+        }
+      },
+      {
+        "evalPath": "nuxt-023-runtime-config-schema",
+        "costUsd": 0.40696575,
+        "result": {
+          "success": false,
+          "duration": 183672.25,
+          "evalPath": "nuxt-023-runtime-config-schema",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 0,
+          "passedRuns": 0,
+          "totalRuns": 4,
+          "firstRunSuccess": false
+        }
+      },
+      {
+        "evalPath": "nuxt-024-ssr-error-boundary",
+        "costUsd": 0.38531920000000003,
+        "result": {
+          "success": true,
+          "duration": 210455,
+          "evalPath": "nuxt-024-ssr-error-boundary",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-025-conditional-fetch",
+        "costUsd": 0.27330720000000003,
+        "result": {
+          "success": true,
+          "duration": 128317,
+          "evalPath": "nuxt-025-conditional-fetch",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-ui-000-theming",
+        "costUsd": 0.0916926,
+        "result": {
+          "success": true,
+          "duration": 136636,
+          "evalPath": "nuxt-ui-000-theming",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-ui-001-fix-raw-html-page",
+        "costUsd": 0.2232488,
+        "result": {
+          "success": true,
+          "duration": 135424,
+          "evalPath": "nuxt-ui-001-fix-raw-html-page",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-ui-002-dashboard-layout",
+        "costUsd": 0.1470606,
+        "result": {
+          "success": true,
+          "duration": 153570,
+          "evalPath": "nuxt-ui-002-dashboard-layout",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-ui-003-fix-raw-form",
+        "costUsd": 0.1201606,
+        "result": {
+          "success": true,
+          "duration": 134350,
+          "evalPath": "nuxt-ui-003-fix-raw-form",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-ui-004-table",
+        "costUsd": 0.1297572,
+        "result": {
+          "success": true,
+          "duration": 142587,
+          "evalPath": "nuxt-ui-004-table",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-ui-005-modal",
+        "costUsd": 0.1770342,
+        "result": {
+          "success": true,
+          "duration": 168634,
+          "evalPath": "nuxt-ui-005-modal",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-ui-006-command-palette",
+        "costUsd": 0.228556,
+        "result": {
+          "success": true,
+          "duration": 207613,
+          "evalPath": "nuxt-ui-006-command-palette",
+          "timestamp": "2026-12-22T09:42:30.172Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-ui-007-dropdown-menu",
+        "costUsd": 0.133564,
+        "result": {
+          "success": true,
+          "duration": 158942,
+          "evalPath": "nuxt-ui-007-dropdown-menu",
+          "timestamp": "2026-12-22T09:42:30.172Z",
           "passRate": 1,
           "passedRuns": 1,
           "totalRuns": 1,
@@ -6939,7 +7331,7 @@
     "glm-5.4": [
       {
         "evalPath": "nuxt-001-prefer-nuxt-link",
-        "costUsd": 0.1706805,
+        "costUsd": 0.1923695,
         "result": {
           "success": true,
           "duration": 395805,
@@ -6953,7 +7345,7 @@
       },
       {
         "evalPath": "nuxt-003-page-meta",
-        "costUsd": 0.23882104,
+        "costUsd": 0.26279288,
         "result": {
           "success": true,
           "duration": 380121,
@@ -6967,7 +7359,7 @@
       },
       {
         "evalPath": "nuxt-004-error-handling",
-        "costUsd": 1.1570994399999999,
+        "costUsd": 1.34891768,
         "result": {
           "success": false,
           "duration": 1156212.2499999998,
@@ -6981,7 +7373,7 @@
       },
       {
         "evalPath": "nuxt-006-runtime-config",
-        "costUsd": 0.28697522000000003,
+        "costUsd": 0.33304854000000006,
         "result": {
           "success": true,
           "duration": 651173,
@@ -6995,7 +7387,7 @@
       },
       {
         "evalPath": "nuxt-008-fix-exposed-secret",
-        "costUsd": 0.36414316,
+        "costUsd": 0.41263091999999996,
         "result": {
           "success": true,
           "duration": 672450,
@@ -7009,7 +7401,7 @@
       },
       {
         "evalPath": "nuxt-012-nuxt3-to-nuxt4-migration",
-        "costUsd": 0.9296678400000001,
+        "costUsd": 1.10193808,
         "result": {
           "success": true,
           "duration": 742379,
@@ -7023,7 +7415,7 @@
       },
       {
         "evalPath": "nuxt-014-prefer-use-cookie",
-        "costUsd": 0.24208528000000004,
+        "costUsd": 0.24691856000000004,
         "result": {
           "success": false,
           "duration": 847195.25,
@@ -7037,7 +7429,7 @@
       },
       {
         "evalPath": "nuxt-015-shared-source-of-truth",
-        "costUsd": 0.13782336,
+        "costUsd": 0.15628352,
         "result": {
           "success": true,
           "duration": 250485,
@@ -7051,7 +7443,7 @@
       },
       {
         "evalPath": "nuxt-016-hydration-mismatch",
-        "costUsd": 0.20746506000000003,
+        "costUsd": 0.23492542000000002,
         "result": {
           "success": true,
           "duration": 408021,
@@ -7065,7 +7457,7 @@
       },
       {
         "evalPath": "nuxt-017-shallow-reactivity",
-        "costUsd": 0.62174836,
+        "costUsd": 0.72543092,
         "result": {
           "success": true,
           "duration": 669267,
@@ -7079,7 +7471,7 @@
       },
       {
         "evalPath": "nuxt-018-nuxt5-migration",
-        "costUsd": 0.6472464400000001,
+        "costUsd": 0.74763588,
         "result": {
           "success": true,
           "duration": 525100,
@@ -7093,7 +7485,7 @@
       },
       {
         "evalPath": "nuxt-019-nuxt5-runtime-semantics",
-        "costUsd": 0.9524588,
+        "costUsd": 1.1335304,
         "result": {
           "success": true,
           "duration": 765195,
@@ -7107,7 +7499,7 @@
       },
       {
         "evalPath": "nuxt-020-fix-nuxt-module",
-        "costUsd": 1.6730272000000002,
+        "costUsd": 1.986832,
         "result": {
           "success": true,
           "duration": 939622,
@@ -7121,7 +7513,7 @@
       },
       {
         "evalPath": "nuxt-021-custom-fetch-client",
-        "costUsd": 0.7868581800000001,
+        "costUsd": 0.91961126,
         "result": {
           "success": true,
           "duration": 428348.5,
@@ -7135,7 +7527,7 @@
       },
       {
         "evalPath": "nuxt-022-session-cookie",
-        "costUsd": 1.7362084400000002,
+        "costUsd": 2.08386668,
         "result": {
           "success": true,
           "duration": 929365,
@@ -7149,7 +7541,7 @@
       },
       {
         "evalPath": "nuxt-023-runtime-config-schema",
-        "costUsd": 0.6922656000000001,
+        "costUsd": 0.788368,
         "result": {
           "success": true,
           "duration": 948085,
@@ -7163,7 +7555,7 @@
       },
       {
         "evalPath": "nuxt-024-ssr-error-boundary",
-        "costUsd": 0.15240130000000002,
+        "costUsd": 0.1534957,
         "result": {
           "success": false,
           "duration": 642052.25,
@@ -7177,7 +7569,7 @@
       },
       {
         "evalPath": "nuxt-025-conditional-fetch",
-        "costUsd": 0.9603876000000001,
+        "costUsd": 1.1251364,
         "result": {
           "success": true,
           "duration": 897044,
@@ -7191,7 +7583,7 @@
       },
       {
         "evalPath": "nuxt-ui-000-theming",
-        "costUsd": 0.29480382,
+        "costUsd": 0.34232193999999994,
         "result": {
           "success": true,
           "duration": 417860,
@@ -7205,7 +7597,7 @@
       },
       {
         "evalPath": "nuxt-ui-001-fix-raw-html-page",
-        "costUsd": 0.69776128,
+        "costUsd": 0.79847936,
         "result": {
           "success": true,
           "duration": 898282,
@@ -7219,7 +7611,7 @@
       },
       {
         "evalPath": "nuxt-ui-002-dashboard-layout",
-        "costUsd": 0.74513156,
+        "costUsd": 0.8674253199999999,
         "result": {
           "success": true,
           "duration": 798495,
@@ -7233,7 +7625,7 @@
       },
       {
         "evalPath": "nuxt-ui-003-fix-raw-form",
-        "costUsd": 0.28646966,
+        "costUsd": 0.31937682,
         "result": {
           "success": true,
           "duration": 524254,
@@ -7247,7 +7639,7 @@
       },
       {
         "evalPath": "nuxt-ui-004-table",
-        "costUsd": 0.44365964,
+        "costUsd": 0.50535308,
         "result": {
           "success": true,
           "duration": 588342,
@@ -7261,7 +7653,7 @@
       },
       {
         "evalPath": "nuxt-ui-005-modal",
-        "costUsd": 0.98230894,
+        "costUsd": 1.16164978,
         "result": {
           "success": true,
           "duration": 804372,
@@ -7275,7 +7667,7 @@
       },
       {
         "evalPath": "nuxt-ui-006-command-palette",
-        "costUsd": 0.6851545600000001,
+        "costUsd": 0.8012151199999998,
         "result": {
           "success": true,
           "duration": 759745,
@@ -7289,7 +7681,7 @@
       },
       {
         "evalPath": "nuxt-ui-007-dropdown-menu",
-        "costUsd": 0.36551923999999997,
+        "costUsd": 0.42631668,
         "result": {
           "success": true,
           "duration": 582505,
@@ -8193,7 +8585,7 @@
     "gpt-5.6-sol-xhigh": [
       {
         "evalPath": "nuxt-001-prefer-nuxt-link",
-        "costUsd": 0.0868396,
+        "costUsd": 0.1125795,
         "result": {
           "success": true,
           "duration": 192493,
@@ -8207,7 +8599,7 @@
       },
       {
         "evalPath": "nuxt-003-page-meta",
-        "costUsd": 0.2997052,
+        "costUsd": 0.4009415,
         "result": {
           "success": true,
           "duration": 261625,
@@ -8221,7 +8613,7 @@
       },
       {
         "evalPath": "nuxt-004-error-handling",
-        "costUsd": 1.092513,
+        "costUsd": 1.46339625,
         "result": {
           "success": true,
           "duration": 649613,
@@ -8235,7 +8627,7 @@
       },
       {
         "evalPath": "nuxt-006-runtime-config",
-        "costUsd": 0.19071120000000003,
+        "costUsd": 0.259924,
         "result": {
           "success": true,
           "duration": 248685,
@@ -8249,7 +8641,7 @@
       },
       {
         "evalPath": "nuxt-008-fix-exposed-secret",
-        "costUsd": 0.3019564,
+        "costUsd": 0.4153605,
         "result": {
           "success": true,
           "duration": 310392,
@@ -8263,7 +8655,7 @@
       },
       {
         "evalPath": "nuxt-012-nuxt3-to-nuxt4-migration",
-        "costUsd": 0.611875,
+        "costUsd": 0.84492875,
         "result": {
           "success": true,
           "duration": 463869.5,
@@ -8277,7 +8669,7 @@
       },
       {
         "evalPath": "nuxt-014-prefer-use-cookie",
-        "costUsd": 0.1884034,
+        "costUsd": 0.24922425,
         "result": {
           "success": true,
           "duration": 247277,
@@ -8291,7 +8683,7 @@
       },
       {
         "evalPath": "nuxt-015-shared-source-of-truth",
-        "costUsd": 0.171227,
+        "costUsd": 0.22837375,
         "result": {
           "success": true,
           "duration": 246707,
@@ -8305,7 +8697,7 @@
       },
       {
         "evalPath": "nuxt-016-hydration-mismatch",
-        "costUsd": 0.098116,
+        "costUsd": 0.12809,
         "result": {
           "success": true,
           "duration": 186016,
@@ -8319,7 +8711,7 @@
       },
       {
         "evalPath": "nuxt-017-shallow-reactivity",
-        "costUsd": 0.1625502,
+        "costUsd": 0.21528275,
         "result": {
           "success": true,
           "duration": 228446,
@@ -8333,7 +8725,7 @@
       },
       {
         "evalPath": "nuxt-018-nuxt5-migration",
-        "costUsd": 0.4193524,
+        "costUsd": 0.5507455,
         "result": {
           "success": true,
           "duration": 277880,
@@ -8347,7 +8739,7 @@
       },
       {
         "evalPath": "nuxt-019-nuxt5-runtime-semantics",
-        "costUsd": 0.8843836,
+        "costUsd": 1.1534045,
         "result": {
           "success": true,
           "duration": 320603,
@@ -8361,7 +8753,7 @@
       },
       {
         "evalPath": "nuxt-020-fix-nuxt-module",
-        "costUsd": 0.7774404,
+        "costUsd": 1.0551605,
         "result": {
           "success": true,
           "duration": 417421,
@@ -8375,7 +8767,7 @@
       },
       {
         "evalPath": "nuxt-ui-000-theming",
-        "costUsd": 0.1193122,
+        "costUsd": 0.15963525,
         "result": {
           "success": true,
           "duration": 314855,
@@ -8389,7 +8781,7 @@
       },
       {
         "evalPath": "nuxt-ui-001-fix-raw-html-page",
-        "costUsd": 0.526273,
+        "costUsd": 0.70024625,
         "result": {
           "success": true,
           "duration": 451879,
@@ -8403,7 +8795,7 @@
       },
       {
         "evalPath": "nuxt-ui-002-dashboard-layout",
-        "costUsd": 0.2657602,
+        "costUsd": 0.35178525,
         "result": {
           "success": true,
           "duration": 358720,
@@ -8417,7 +8809,7 @@
       },
       {
         "evalPath": "nuxt-ui-003-fix-raw-form",
-        "costUsd": 0.26588720000000005,
+        "costUsd": 0.35520399999999996,
         "result": {
           "success": true,
           "duration": 370804.99999999994,
@@ -8431,7 +8823,7 @@
       },
       {
         "evalPath": "nuxt-ui-004-table",
-        "costUsd": 0.28772440000000005,
+        "costUsd": 0.3873955,
         "result": {
           "success": true,
           "duration": 356619,
@@ -8445,7 +8837,7 @@
       },
       {
         "evalPath": "nuxt-ui-005-modal",
-        "costUsd": 0.18173579999999998,
+        "costUsd": 0.24870475,
         "result": {
           "success": true,
           "duration": 335090,
@@ -8459,7 +8851,7 @@
       },
       {
         "evalPath": "nuxt-ui-006-command-palette",
-        "costUsd": 0.8153792,
+        "costUsd": 1.076139,
         "result": {
           "success": true,
           "duration": 520111,
@@ -8473,7 +8865,7 @@
       },
       {
         "evalPath": "nuxt-ui-007-dropdown-menu",
-        "costUsd": 0.3714226,
+        "costUsd": 0.49830825,
         "result": {
           "success": true,
           "duration": 340843,
@@ -12775,6 +13167,372 @@
           "duration": 284175,
           "evalPath": "nuxt-ui-007-dropdown-menu",
           "timestamp": "2026-11-16T11:24:09.218Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      }
+    ],
+    "minimax-m4": [
+      {
+        "evalPath": "nuxt-001-prefer-nuxt-link",
+        "costUsd": 0.007058700000000001,
+        "result": {
+          "success": true,
+          "duration": 158462,
+          "evalPath": "nuxt-001-prefer-nuxt-link",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-003-page-meta",
+        "costUsd": 0.08956,
+        "result": {
+          "success": true,
+          "duration": 393984,
+          "evalPath": "nuxt-003-page-meta",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-004-error-handling",
+        "costUsd": 0.4438788,
+        "result": {
+          "success": true,
+          "duration": 747175.9999999999,
+          "evalPath": "nuxt-004-error-handling",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 0.5,
+          "passedRuns": 1,
+          "totalRuns": 2,
+          "firstRunSuccess": false
+        }
+      },
+      {
+        "evalPath": "nuxt-006-runtime-config",
+        "costUsd": 0.044020500000000004,
+        "result": {
+          "success": true,
+          "duration": 213897,
+          "evalPath": "nuxt-006-runtime-config",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-008-fix-exposed-secret",
+        "costUsd": 0.0863241,
+        "result": {
+          "success": true,
+          "duration": 477982,
+          "evalPath": "nuxt-008-fix-exposed-secret",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-012-nuxt3-to-nuxt4-migration",
+        "costUsd": 0.169191,
+        "result": {
+          "success": true,
+          "duration": 503713,
+          "evalPath": "nuxt-012-nuxt3-to-nuxt4-migration",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-014-prefer-use-cookie",
+        "costUsd": 0.102148,
+        "result": {
+          "success": true,
+          "duration": 286435,
+          "evalPath": "nuxt-014-prefer-use-cookie",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-015-shared-source-of-truth",
+        "costUsd": 0.0691377,
+        "result": {
+          "success": true,
+          "duration": 282423,
+          "evalPath": "nuxt-015-shared-source-of-truth",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-016-hydration-mismatch",
+        "costUsd": 0.0219569,
+        "result": {
+          "success": true,
+          "duration": 190748,
+          "evalPath": "nuxt-016-hydration-mismatch",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-017-shallow-reactivity",
+        "costUsd": 0.0426021,
+        "result": {
+          "success": true,
+          "duration": 199334,
+          "evalPath": "nuxt-017-shallow-reactivity",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-018-nuxt5-migration",
+        "costUsd": 0.2385182,
+        "result": {
+          "success": true,
+          "duration": 383637,
+          "evalPath": "nuxt-018-nuxt5-migration",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-019-nuxt5-runtime-semantics",
+        "costUsd": 0.2712656,
+        "result": {
+          "success": true,
+          "duration": 516532.00000000006,
+          "evalPath": "nuxt-019-nuxt5-runtime-semantics",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-020-fix-nuxt-module",
+        "costUsd": 0.4222625,
+        "result": {
+          "success": true,
+          "duration": 679338,
+          "evalPath": "nuxt-020-fix-nuxt-module",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-021-custom-fetch-client",
+        "costUsd": 0.6178031,
+        "result": {
+          "success": true,
+          "duration": 840493,
+          "evalPath": "nuxt-021-custom-fetch-client",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-022-session-cookie",
+        "costUsd": 0.4007581666666667,
+        "result": {
+          "success": true,
+          "duration": 707419.3333333333,
+          "evalPath": "nuxt-022-session-cookie",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 0.3333333333333333,
+          "passedRuns": 1,
+          "totalRuns": 3,
+          "firstRunSuccess": false
+        }
+      },
+      {
+        "evalPath": "nuxt-023-runtime-config-schema",
+        "costUsd": 0.3302325,
+        "result": {
+          "success": true,
+          "duration": 515037.00000000006,
+          "evalPath": "nuxt-023-runtime-config-schema",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-024-ssr-error-boundary",
+        "costUsd": 0.5706095,
+        "result": {
+          "success": true,
+          "duration": 960522,
+          "evalPath": "nuxt-024-ssr-error-boundary",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-025-conditional-fetch",
+        "costUsd": 0.2281324,
+        "result": {
+          "success": true,
+          "duration": 592718,
+          "evalPath": "nuxt-025-conditional-fetch",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-ui-000-theming",
+        "costUsd": 0.1487377,
+        "result": {
+          "success": true,
+          "duration": 384107,
+          "evalPath": "nuxt-ui-000-theming",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-ui-001-fix-raw-html-page",
+        "costUsd": 0.24887960000000003,
+        "result": {
+          "success": true,
+          "duration": 441757,
+          "evalPath": "nuxt-ui-001-fix-raw-html-page",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-ui-002-dashboard-layout",
+        "costUsd": 0.11894000000000002,
+        "result": {
+          "success": true,
+          "duration": 337724,
+          "evalPath": "nuxt-ui-002-dashboard-layout",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-ui-003-fix-raw-form",
+        "costUsd": 0.1170007,
+        "result": {
+          "success": true,
+          "duration": 345613,
+          "evalPath": "nuxt-ui-003-fix-raw-form",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-ui-004-table",
+        "costUsd": 0.3347759,
+        "result": {
+          "success": true,
+          "duration": 582089,
+          "evalPath": "nuxt-ui-004-table",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-ui-005-modal",
+        "costUsd": 0.23887540000000002,
+        "result": {
+          "success": true,
+          "duration": 646199,
+          "evalPath": "nuxt-ui-005-modal",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-ui-006-command-palette",
+        "costUsd": 0.17422030000000002,
+        "result": {
+          "success": true,
+          "duration": 645890,
+          "evalPath": "nuxt-ui-006-command-palette",
+          "timestamp": "2026-12-21T09:59:39.551Z",
+          "passRate": 1,
+          "passedRuns": 1,
+          "totalRuns": 1,
+          "firstRunSuccess": true
+        }
+      },
+      {
+        "evalPath": "nuxt-ui-007-dropdown-menu",
+        "costUsd": 0.1946959,
+        "result": {
+          "success": true,
+          "duration": 553472,
+          "evalPath": "nuxt-ui-007-dropdown-menu",
+          "timestamp": "2026-12-21T09:59:39.551Z",
           "passRate": 1,
           "passedRuns": 1,
           "totalRuns": 1,
