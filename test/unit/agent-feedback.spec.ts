@@ -28,7 +28,8 @@ async function applyMigrations(client: Client) {
 
 const getUserSessionMock = vi.fn()
 const getRateLimitPrincipalIdMock = vi.fn()
-const fetchMock = vi.fn()
+const fetchMock = vi.hoisted(() => vi.fn())
+vi.mock('ofetch', () => ({ $fetch: fetchMock }))
 
 let dir: string
 let client: Client
@@ -37,7 +38,6 @@ let testDb: LibSQLDatabase
 vi.stubGlobal('schema', { users, chats, messages, agentDailyUsage })
 vi.stubGlobal('getUserSession', getUserSessionMock)
 vi.stubGlobal('getRateLimitPrincipalId', getRateLimitPrincipalIdMock)
-vi.stubGlobal('$fetch', fetchMock)
 
 vi.mock('nuxt/server', async importOriginal => ({
   ...await importOriginal<typeof import('nuxt/server')>(),
