@@ -27,6 +27,39 @@ import { useNuxiPreview } from './useNuxiPreview'
 
 export type NuxiChatSendInput = string | { parts: UIMessage['parts'], persist?: boolean }
 
+export interface FeedbackCardOutcome {
+  state: 'submitted' | 'failed'
+  title: string
+  status?: number
+  message?: string
+}
+
+const MAX_FEEDBACK_OUTCOMES = 20
+const feedbackOutcomes = new Map<string, FeedbackCardOutcome>()
+
+/** Records the latest inline feedback card submission outcome so Nuxi sees it on follow-up turns. */
+export function recordFeedbackOutcome(chatId: string, outcome: FeedbackCardOutcome) {
+  feedbackOutcomes.delete(chatId)
+  feedbackOutcomes.set(chatId, outcome)
+  if (feedbackOutcomes.size > MAX_FEEDBACK_OUTCOMES) {
+    const oldest = feedbackOutcomes.keys().next().value
+    if (oldest) feedbackOutcomes.delete(oldest)
+  }
+}
+
+export function formatFeedbackClientContext(chatId: string): string | undefined {
+  const outcome = feedbackOutcomes.get(chatId)
+  if (!outcome) return undefined
+  if (outcome.state === 'submitted') {
+    return `Feedback card "${outcome.title}": submitted by the user.`
+  }
+  const detail = [
+    outcome.status ? `HTTP ${outcome.status}` : undefined,
+    outcome.message?.trim().slice(0, 200)
+  ].filter(Boolean).join(' — ')
+  return `Feedback card "${outcome.title}": submission failed${detail ? ` (${detail})` : ''}.`
+}
+
 export interface UseNuxiChatOptions {
   chatId: MaybeRefOrGetter<string>
   initialMessages?: MaybeRefOrGetter<UIMessage[] | undefined>
@@ -374,7 +407,8 @@ export function useNuxiChat(options: UseNuxiChatOptions) {
     handoff: { key: chatId.value, account: user.value?.id ?? null },
     clientContext: () => [
       useContext.value && agent.currentPage.value ? `Current page: ${agent.currentPage.value}` : undefined,
-      livePreview.clientContext()
+      livePreview.clientContext(),
+      formatFeedbackClientContext(chatId.value)
     ].filter(Boolean).join('\n') || undefined,
     onFinish: createChatSyncHandler({
       chatId: () => chatId.value,
