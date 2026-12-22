@@ -268,7 +268,6 @@ describe('playgroundCardProps & create_reproduction', () => {
       repo: undefined,
       title: 'Nuxt Fonts with Geist Mono',
       file: 'app/app.vue',
-      dir: undefined,
       nuxt: 5,
       preview: '/demo'
     })
@@ -293,7 +292,6 @@ describe('playgroundCardProps & create_reproduction', () => {
       repo: undefined,
       title: undefined,
       file: 'app/pages/about.vue',
-      dir: undefined,
       nuxt: 5,
       preview: '/about'
     })
@@ -304,24 +302,16 @@ describe('playgroundCardProps & create_reproduction', () => {
     expect(getToolIcon(part)).toBe('i-lucide-play')
   })
 
-  it('keeps legacy open_playground StackBlitz cards working and rejects errors or unsafe URLs', () => {
+  it('rejects non-play.nuxt.com URLs (including StackBlitz) and error envelopes', () => {
     expect(playgroundCardProps({
       url: 'https://stackblitz.com/github/nuxt/starter/tree/main?file=app/app.vue',
       repo: 'nuxt/starter',
       title: 'Nuxt Starter',
-      file: 'app/app.vue',
-      dir: ''
-    })).toEqual({
-      url: 'https://stackblitz.com/github/nuxt/starter/tree/main?file=app/app.vue',
-      repo: 'nuxt/starter',
-      title: 'Nuxt Starter',
-      file: 'app/app.vue',
-      dir: undefined,
-      nuxt: undefined,
-      preview: undefined
-    })
+      file: 'app/app.vue'
+    })).toBeNull()
 
     expect(playgroundCardProps({ error: 'play.nuxt.com failed', url: 'https://play.nuxt.com/api/share' })).toBeNull()
+    expect(playgroundCardProps({ isError: true, ...mcpTextOutput({ url: 'https://play.nuxt.com/#files=abc' }) })).toBeNull()
     expect(playgroundCardProps(mcpTextOutput({ error: true, url: 'https://play.nuxt.com/api/share' }))).toBeNull()
     expect(playgroundCardProps({ url: 'javascript:alert(1)' })).toBeNull()
     expect(playgroundCardProps({ url: 'https://evil.example/phish' })).toBeNull()

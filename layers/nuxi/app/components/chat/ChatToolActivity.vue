@@ -9,7 +9,7 @@ const sourceNames: Record<string, string> = {
   'search_docs': 'Nuxt docs', 'read_page': 'Nuxt docs', 'search_modules': 'Modules', 'show_module': 'Modules',
   'show_blog_post': 'Blog', 'web_search': 'Web', 'connection_search': 'Connections', 'show_template': 'Templates',
   'show_hosting': 'Hosting', 'show_nuxter': 'Nuxters', 'create_reproduction': 'Playground', 'create-reproduction': 'Playground',
-  'open_playground': 'Playground', 'show_prompt': 'Prompt', 'report_issue': 'Feedback'
+  'show_prompt': 'Prompt', 'report_issue': 'Feedback'
 }
 const entries = computed(() => props.parts.map((part, index) => {
   if (!isToolUIPart(part)) {

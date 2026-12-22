@@ -103,7 +103,7 @@ function parseToolName(toolName: string): { verb?: [string, string], label: stri
   return { label: parts.join(' ') || toolName }
 }
 
-type RichToolName = 'show_module' | 'show_template' | 'show_blog_post' | 'show_hosting' | 'show_nuxter' | 'create_reproduction' | 'create-reproduction' | 'open_playground' | 'report_issue' | 'show_prompt'
+type RichToolName = 'show_module' | 'show_template' | 'show_blog_post' | 'show_hosting' | 'show_nuxter' | 'create_reproduction' | 'create-reproduction' | 'report_issue' | 'show_prompt'
 
 const RICH_TOOL_HEADERS = {
   'show_module': { loading: 'Loading module', success: 'Found module', error: 'Module unavailable' },
@@ -113,7 +113,6 @@ const RICH_TOOL_HEADERS = {
   'show_nuxter': { loading: 'Finding Nuxter', success: 'Found Nuxter', error: 'Nuxter unavailable' },
   'create_reproduction': { loading: 'Creating playground', success: 'Playground ready', error: 'Playground unavailable' },
   'create-reproduction': { loading: 'Creating playground', success: 'Playground ready', error: 'Playground unavailable' },
-  'open_playground': { loading: 'Generating playground', success: 'Playground ready', error: 'Playground unavailable' },
   'report_issue': { loading: 'Preparing feedback form', success: 'Help us improve', error: 'Feedback form unavailable' },
   'show_prompt': { loading: 'Preparing prompt', success: 'Ready to apply', error: 'Prompt unavailable' }
 } as const satisfies Record<RichToolName, { loading: string, success: string, error: string }>
@@ -274,26 +273,22 @@ function unwrapMcpJson(output: unknown): Record<string, unknown> {
   return o
 }
 
-function playgroundUrl(value: unknown): string | undefined {
+function playNuxtUrl(value: unknown): string | undefined {
   const s = str(value)
   if (!s) return undefined
   try {
     const url = new URL(s)
-    if (url.protocol !== 'https:') return undefined
-    const host = url.hostname
-    if (host === 'play.nuxt.com' || host === 'stackblitz.com' || host.endsWith('.stackblitz.com')) {
-      return url.href
-    }
-    return undefined
+    return url.origin === 'https://play.nuxt.com' ? url.href : undefined
   } catch {
     return undefined
   }
 }
 
 export function playgroundCardProps(output: unknown, input?: unknown): PlaygroundCardData | null {
+  if (hasToolError(output)) return null
   const o = unwrapMcpJson(output)
   if (hasToolError(o)) return null
-  const url = playgroundUrl(o.url)
+  const url = playNuxtUrl(o.url)
   if (!url) return null
   const inp = asRecord(input)
   const openFiles = Array.isArray(o.open) ? o.open : Array.isArray(inp.open) ? inp.open : undefined
@@ -312,7 +307,6 @@ export function playgroundCardProps(output: unknown, input?: unknown): Playgroun
     repo: str(o.repo ?? inp.repo),
     title: str(o.title ?? inp.title),
     file: str(o.file) ?? firstOpen ?? firstInputFile,
-    dir: str(o.dir ?? inp.dir),
     nuxt,
     preview
   }
@@ -431,7 +425,6 @@ function hasRichToolSuccess(part: ToolPart, toolName: RichToolName): boolean {
       return !!nuxterCardProps(part.output)
     case 'create_reproduction':
     case 'create-reproduction':
-    case 'open_playground':
       return !!playgroundCardProps(part.output, part.input)
     case 'report_issue':
       return !!getFeedbackOutput(part.output)

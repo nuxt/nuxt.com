@@ -60,7 +60,7 @@ const moduleCards = computed(() => getModuleCards(props.part).filter(isValidModu
         />
       </template>
 
-      <template v-else-if="name === 'create_reproduction' || name === 'create-reproduction' || name === 'open_playground'">
+      <template v-else-if="name === 'create_reproduction' || name === 'create-reproduction'">
         <ToolsPlaygroundCard
           v-if="showCardOutput(part) && playgroundCardProps(part.output, part.input)"
           v-bind="playgroundCardProps(part.output, part.input)!"

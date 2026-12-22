@@ -6,25 +6,17 @@ const props = defineProps<{
   repo?: string
   title?: string
   file?: string
-  dir?: string
   nuxt?: 4 | 5
   preview?: string
 }>()
 
-const parsedUrl = computed(() => {
+const safeUrl = computed(() => {
   try {
     const parsed = new URL(props.url)
-    return ['http:', 'https:'].includes(parsed.protocol) ? parsed : null
+    return parsed.origin === 'https://play.nuxt.com' ? parsed.href : '#'
   } catch {
-    return null
+    return '#'
   }
-})
-
-const safeUrl = computed(() => parsedUrl.value?.href ?? '#')
-
-const isStackBlitz = computed(() => {
-  const host = parsedUrl.value?.hostname
-  return host === 'stackblitz.com' || !!host?.endsWith('.stackblitz.com')
 })
 
 const displayTitle = computed(() => {
@@ -41,28 +33,18 @@ const displayTitle = computed(() => {
   return 'Nuxt Playground'
 })
 
-const subtitle = computed(() => {
-  if (isStackBlitz.value) {
-    return `${props.file || 'app.vue'}${props.dir ? ` · ${props.dir}` : ''}`
-  }
-
-  return [
-    props.file,
-    props.preview && props.preview !== '/' ? props.preview : undefined,
-    props.nuxt === 5 ? 'Nuxt 5' : undefined,
-    'play.nuxt.com'
-  ].filter(Boolean).join(' · ')
-})
+const subtitle = computed(() => [
+  props.file,
+  props.preview && props.preview !== '/' ? props.preview : undefined,
+  props.nuxt === 5 ? 'Nuxt 5' : undefined,
+  'play.nuxt.com'
+].filter(Boolean).join(' · '))
 </script>
 
 <template>
   <div class="flex items-center gap-3 rounded-lg border border-default bg-elevated/50 p-3">
     <div class="flex items-center justify-center size-10 rounded-md bg-elevated shrink-0">
-      <UIcon
-        :name="isStackBlitz ? 'i-simple-icons-stackblitz' : 'i-custom-nuxt'"
-        class="size-5"
-        :class="isStackBlitz ? 'text-[#1389FD]' : 'text-primary'"
-      />
+      <UIcon name="i-custom-nuxt" class="size-5 text-primary" />
     </div>
     <div class="min-w-0 flex-1">
       <span class="text-sm font-semibold text-highlighted truncate block">{{ displayTitle }}</span>
