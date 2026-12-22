@@ -15,6 +15,9 @@ export interface TemplateCardData {
   slug: string
   description?: string
   repo?: string
+  source?: string
+  template?: string
+  kind?: 'starter'
   demo?: string
   badge?: string
   purchase?: string

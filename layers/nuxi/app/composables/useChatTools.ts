@@ -162,6 +162,18 @@ function githubRepo(value: unknown): string | undefined {
   return s && /^[\w.-]+\/[\w.-]+$/.test(s) ? s : undefined
 }
 
+function githubSource(value: unknown): string | undefined {
+  const s = str(value)
+  if (!s?.startsWith('gh:')) return undefined
+  const parts = s.slice(3).split('/')
+  return parts.length >= 2 && parts.every(part => /^(?!\.{1,2}$)[\w.-]+$/.test(part)) ? s : undefined
+}
+
+function templateName(value: unknown): string | undefined {
+  const s = str(value)
+  return s && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(s) ? s : undefined
+}
+
 function slugLike(value: unknown): string | undefined {
   const s = str(value)
   return s && /^[\w.@/-]+$/.test(s) && !s.includes('..') ? s : undefined
@@ -263,6 +275,9 @@ function templateCardProps(value: unknown): TemplateCardData | null {
     slug,
     description: str(o.description),
     repo: githubRepo(o.repo),
+    source: githubSource(o.source),
+    template: templateName(o.template),
+    kind: o.kind === 'starter' ? 'starter' : undefined,
     demo: httpUrl(o.demo),
     badge: str(o.badge),
     purchase: httpUrl(o.purchase)

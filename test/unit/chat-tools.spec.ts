@@ -2,6 +2,7 @@ import type { DynamicToolUIPart, ToolUIPart } from 'ai'
 import { describe, expect, it } from 'vitest'
 import {
   getModuleCards,
+  getTemplates,
   getToolIcon,
   getToolState,
   getToolReferences,
@@ -218,5 +219,21 @@ describe('tool activity', () => {
     ] })
     expect(getToolPresentation(part, false).suffix).toBe('1 source')
     expect(getToolReferences(part)).toHaveLength(1)
+  })
+})
+
+describe('getTemplates', () => {
+  it('passes valid source, template, and starter kind and drops unsafe values', () => {
+    expect(getTemplates({
+      templates: [
+        { name: 'Docus', slug: 'docus', repo: 'nuxt-content/docus', source: 'gh:nuxt-content/docus/.starters/default' },
+        { name: 'Content', slug: 'content', kind: 'starter', template: 'content', repo: 'nuxt/starter' },
+        { name: 'Bad', slug: 'bad', kind: 'other', template: 'content; rm -rf /', source: 'gh:owner/../evil', repo: 'owner/repo' }
+      ]
+    })).toEqual([
+      expect.objectContaining({ slug: 'docus', repo: 'nuxt-content/docus', source: 'gh:nuxt-content/docus/.starters/default', template: undefined, kind: undefined }),
+      expect.objectContaining({ slug: 'content', repo: 'nuxt/starter', source: undefined, template: 'content', kind: 'starter' }),
+      expect.objectContaining({ slug: 'bad', repo: 'owner/repo', source: undefined, template: undefined, kind: undefined })
+    ])
   })
 })
