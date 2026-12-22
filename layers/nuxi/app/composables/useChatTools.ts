@@ -274,16 +274,35 @@ function unwrapMcpJson(output: unknown): Record<string, unknown> {
   return o
 }
 
+function playgroundUrl(value: unknown): string | undefined {
+  const s = str(value)
+  if (!s) return undefined
+  try {
+    const url = new URL(s)
+    if (url.protocol !== 'https:') return undefined
+    const host = url.hostname
+    if (host === 'play.nuxt.com' || host === 'stackblitz.com' || host.endsWith('.stackblitz.com')) {
+      return url.href
+    }
+    return undefined
+  } catch {
+    return undefined
+  }
+}
+
 export function playgroundCardProps(output: unknown, input?: unknown): PlaygroundCardData | null {
   const o = unwrapMcpJson(output)
   if (hasToolError(o)) return null
-  const url = httpUrl(o.url)
+  const url = playgroundUrl(o.url)
   if (!url) return null
   const inp = asRecord(input)
   const openFiles = Array.isArray(o.open) ? o.open : Array.isArray(inp.open) ? inp.open : undefined
   const firstOpen = openFiles?.map(str).find((f): f is string => !!f)
   const inputFiles = asRecord(inp.files)
-  const firstInputFile = Object.entries(inputFiles).find(([, value]) => typeof value === 'string')?.[0]
+  const firstInputFile = Object.entries(inputFiles)
+    .filter(([, value]) => typeof value === 'string')
+    .map(([path]) => path)
+    .sort()[0]
   const nuxtRaw = o.nuxt ?? inp.nuxt
   const nuxt = nuxtRaw === 4 || nuxtRaw === 5 ? nuxtRaw : undefined
   const preview = sitePath(o.preview ?? inp.preview)

@@ -1,7 +1,17 @@
 import { defineTool } from 'eve/tools'
 import { z } from 'zod'
 
-const PLAY_SHARE_API = 'https://play.nuxt.com/api/share'
+const PLAY_ORIGIN = 'https://play.nuxt.com'
+const PLAY_SHARE_API = `${PLAY_ORIGIN}/api/share`
+
+function isPlayNuxtUrl(value: unknown): value is string {
+  if (typeof value !== 'string' || !value) return false
+  try {
+    return new URL(value).origin === PLAY_ORIGIN
+  } catch {
+    return false
+  }
+}
 
 const inputSchema = z.object({
   title: z.string().optional().describe('Short display title for the playground card (e.g. "Nuxt Fonts with Geist Mono")'),
@@ -56,7 +66,7 @@ Parameters:
     }
 
     const data = await response.json().catch(() => null) as { url?: unknown, message?: unknown } | null
-    if (!response.ok || typeof data?.url !== 'string' || !data.url) {
+    if (!response.ok || !isPlayNuxtUrl(data?.url)) {
       const message = typeof data?.message === 'string' && data.message
         ? data.message
         : `play.nuxt.com could not create the link (${response.status})`
@@ -64,7 +74,12 @@ Parameters:
     }
 
     const file = open?.[0]
-      ?? (files ? Object.entries(files).find(([, content]) => typeof content === 'string')?.[0] : undefined)
+      ?? (files
+        ? Object.entries(files)
+          .filter(([, content]) => typeof content === 'string')
+          .map(([path]) => path)
+          .sort()[0]
+        : undefined)
 
     return {
       url: data.url,

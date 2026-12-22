@@ -24,7 +24,10 @@ export default defineEval({
     const session = await t.session({ ...web, stubs: [createReproductionStub] })
     const turn = await session.send('Create a play.nuxt.com reproduction of a counter using useState in app/app.vue.', web)
     turn.succeeded()
-    turn.calledTool('create_reproduction')
-    t.check(turn.reply, includes(playUrl))
+    turn.calledTool('create_reproduction', {
+      input: (input: { files?: Record<string, string | null> }) =>
+        typeof input.files?.['app/app.vue'] === 'string' && input.files['app/app.vue'].includes('useState')
+    })
+    t.check(turn.reply, includes(`](${playUrl})`))
   }
 })

@@ -324,9 +324,11 @@ describe('playgroundCardProps & create_reproduction', () => {
     expect(playgroundCardProps({ error: 'play.nuxt.com failed', url: 'https://play.nuxt.com/api/share' })).toBeNull()
     expect(playgroundCardProps(mcpTextOutput({ error: true, url: 'https://play.nuxt.com/api/share' }))).toBeNull()
     expect(playgroundCardProps({ url: 'javascript:alert(1)' })).toBeNull()
+    expect(playgroundCardProps({ url: 'https://evil.example/phish' })).toBeNull()
+    expect(playgroundCardProps({ url: 'http://play.nuxt.com/#files=123' })).toBeNull()
   })
 
-  it('posts only play.nuxt.com share fields and handles HTTP error payloads that include a url', async () => {
+  it('posts only play.nuxt.com share fields, picks fallback file in path order, and rejects error or off-origin responses', async () => {
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
 
@@ -336,7 +338,7 @@ describe('playgroundCardProps & create_reproduction', () => {
     fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ url: 'https://play.nuxt.com/#files=123' }), { status: 200 }))
     const ok = await execute({
       title: 'Counter demo',
-      files: { 'app/app.vue': '<template><button /></template>' },
+      files: { 'nuxt.config.ts': 'export default defineNuxtConfig({})', 'app/app.vue': '<template><button /></template>' },
       nuxt: 5,
       preview: '/counter'
     })
@@ -344,7 +346,7 @@ describe('playgroundCardProps & create_reproduction', () => {
     expect(fetchMock).toHaveBeenCalledWith('https://play.nuxt.com/api/share', expect.objectContaining({
       method: 'POST',
       body: JSON.stringify({
-        files: { 'app/app.vue': '<template><button /></template>' },
+        files: { 'nuxt.config.ts': 'export default defineNuxtConfig({})', 'app/app.vue': '<template><button /></template>' },
         nuxt: 5,
         preview: '/counter'
       })
@@ -365,5 +367,9 @@ describe('playgroundCardProps & create_reproduction', () => {
     }), { status: 400 }))
     const bad = await execute({ repo: 'nuxt/starter' })
     expect(bad).toEqual({ error: '"repo" must be a web URL' })
+
+    fetchMock.mockResolvedValueOnce(new Response(JSON.stringify({ url: 'https://evil.example/redirect' }), { status: 200 }))
+    const offOrigin = await execute({ files: { 'app/app.vue': '<template />' } })
+    expect(offOrigin).toEqual({ error: 'play.nuxt.com could not create the link (200)' })
   })
 })
