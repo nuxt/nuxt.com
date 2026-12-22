@@ -248,6 +248,26 @@ describe('POST /api/agent/feedback', () => {
       .where(eq(agentDailyUsage.userId, 'feedback:anon-ip-session-fresh'))
     expect(rows).toEqual([])
   })
+
+  it('fails closed in production when an anonymous request has no IP key, while allowing signed-in users', async () => {
+    vi.stubEnv('VERCEL_ENV', 'production')
+
+    await expect(handler(feedbackEvent({
+      chatId: 'chat-no-ip',
+      title: 'Missing IP',
+      summary: 'Summary'
+    }))).rejects.toMatchObject({ statusCode: 503 })
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    await seedUserChat('chat-prod-user', 'user-prod')
+    getUserSessionMock.mockResolvedValueOnce({ user: { id: 'user-prod' } })
+    const result = await handler(feedbackEvent({
+      chatId: 'chat-prod-user',
+      title: 'Signed in without IP',
+      summary: 'Summary'
+    }))
+    expect(result).toEqual({ url: 'https://linear.app/nuxt/issue/NUXT-1' })
+  })
 })
 
 describe('report_issue tool', () => {

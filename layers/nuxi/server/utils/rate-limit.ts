@@ -121,6 +121,12 @@ export async function consumeFeedbackRateLimit(
   const dayKey = today()
   const ip = authenticated ? undefined : clientIp(name => getRequestHeader(event, name))
   const ipKey = ip ? await anonymousIpKey(ip) : undefined
+  if (!authenticated && !ipKey && process.env.VERCEL_ENV === 'production') {
+    throw createError({
+      statusCode: 503,
+      message: 'Anonymous feedback is temporarily unavailable.'
+    })
+  }
   const limitMessage = () => 'Too many feedback reports today. Try again tomorrow.'
 
   const sessionLimit = authenticated ? FEEDBACK_DAILY_LIMIT : ANONYMOUS_FEEDBACK_DAILY_LIMIT
