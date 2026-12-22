@@ -2,9 +2,10 @@ import { createStorage } from 'unstorage'
 import { $fetch } from 'ofetch'
 import { getRouterParam, type RequestEvent } from 'nuxt/server'
 import type { ContentInstance, NavigationItem } from '@nuxt/content'
+import { content } from '#server/content'
 import type { PullPreviewSummary } from '#shared/types'
 import { cliDocsPathPrefix, hasCliDocs } from '#shared/utils/cli'
-import { CONTENT_INSTANCE_KEYS, cliInstanceKey, docsInstanceKey, isNavigationConfig, type ContentInstanceKey } from '#shared/utils/content'
+import { CONTENT_INSTANCE_KEYS, cliInstanceKey, docsInstanceKey, instanceName, isNavigationConfig, type ContentInstanceKey } from '#shared/utils/content'
 import { docsPathPrefix, EXAMPLES_PATH_PREFIX, hasExamples, type DocVersion } from '#shared/utils/docs'
 import { isPullContentPage, parsePullTarget, pullRepoName, type PullTarget } from '#shared/utils/pull'
 import { createStandaloneInstance, instanceSourceFor } from '../../../utils/factory'
@@ -222,45 +223,29 @@ function getPullBaseInstance(key: ContentInstanceKey): ContentInstance {
 /** Most pull request previews kept warm per server instance, least recently used evicted first. */
 const MAX_PULL_INSTANCES = 8
 
-/** Keyed by `key@sha`, holding the promise so concurrent requests share one init. */
-const pullInstances = new Map<string, Promise<ContentInstance>>()
+const pullInstances = new Map<string, ContentInstance>()
 
 /**
  * The instance for `key` at a pull request's head commit.
  * Evicted instances are dropped, not disposed: a request may still be reading one.
  */
-export function getInstanceAtPull(key: ContentInstanceKey, sha: string): Promise<ContentInstance> {
+export function getInstanceAtPull(key: ContentInstanceKey, sha: string): ContentInstance {
   const id = `${key}@${sha}`
-  const existing = pullInstances.get(id)
-  if (existing) {
-    pullInstances.delete(id)
-    pullInstances.set(id, existing)
-    return existing
-  }
+  const instance = pullInstances.get(id) ?? getPullBaseInstance(key).withRef(sha)
 
-  const instance: Promise<ContentInstance> = (async () => {
-    const created = getPullBaseInstance(key).withRef(sha)
-    const startedAt = performance.now()
-    await created.init()
-    recordDuration('content.pull.init.ms', startedAt, { instance: key })
-    return created
-  })().catch((error) => {
-    if (pullInstances.get(id) === instance) pullInstances.delete(id)
-    throw error
-  })
+  pullInstances.delete(id)
   pullInstances.set(id, instance)
 
-  for (const oldest of pullInstances.keys()) {
-    if (pullInstances.size <= MAX_PULL_INSTANCES) break
-    pullInstances.delete(oldest)
+  if (pullInstances.size > MAX_PULL_INSTANCES) {
+    pullInstances.delete(pullInstances.keys().next().value!)
   }
 
   return instance
 }
 
 /** The instance serving `key` in this preview: the PR's head commit if it replaces `key`, production otherwise. */
-export function getInstanceForPull(preview: PullPreview, key: ContentInstanceKey): Promise<ContentInstance> {
-  return key === preview.instanceKey ? getInstanceAtPull(key, preview.sha) : getInstanceAtHead(key)
+export function getInstanceForPull(preview: PullPreview, key: ContentInstanceKey): ContentInstance {
+  return key === preview.instanceKey ? getInstanceAtPull(key, preview.sha) : content.from(instanceName(key))
 }
 
 /** The `:repo` and `:number` route params, validated. */
@@ -290,13 +275,12 @@ export async function pullPages(preview: PullPreview): Promise<PullPreviewSummar
   const dir = instanceContentDir(preview.instanceKey)
   // comark-content gives `.navigation.yml` a path but it's no page
   const files = preview.files.filter(file => file.path.startsWith(dir) && !isNavigationConfig(file.path))
-  const [content, production] = await Promise.all([
-    getInstanceAtPull(preview.instanceKey, preview.sha),
-    files.some(file => file.removed) ? getInstanceAtHead(preview.instanceKey) : undefined
-  ])
+  const pinned = getInstanceAtPull(preview.instanceKey, preview.sha)
+  const production = files.some(file => file.removed) ? content.from(instanceName(preview.instanceKey)) : undefined
+  await Promise.all([pinned.init(), production?.init()])
 
   return files.flatMap((file) => {
-    const entry = (file.removed ? production : content)?.stat(file.path.slice(dir.length))
+    const entry = (file.removed ? production : pinned)?.stat(file.path.slice(dir.length))
     if (!entry?.path) return []
 
     // A data entry links to the listing showing it
@@ -323,9 +307,9 @@ export async function pullLandingPath(preview: PullPreview): Promise<string> {
   const { prefix } = instanceSource(key).source
   if (prefix === '/') return prefix
 
-  const content = await getInstanceAtPull(key, preview.sha)
+  const pinned = getInstanceAtPull(key, preview.sha)
 
-  return firstPagePath(findByPath(await content.navigation(), prefix)?.children) ?? prefix
+  return firstPagePath(findByPath(await pinned.navigation(), prefix)?.children) ?? prefix
 }
 
 /** `items` with `nodes` inserted after the item at `path`, or at the end. */
@@ -341,7 +325,7 @@ function insertAfter(items: NavigationItem[], path: string, nodes: NavigationIte
  */
 export async function pullNavigation(version: DocVersion, preview: PullPreview): Promise<NavigationItem[]> {
   const subtree = async (key: ContentInstanceKey, path: string): Promise<NavigationItem[]> => {
-    const item = findByPath(await (await getInstanceForPull(preview, key)).navigation(), path)
+    const item = findByPath(await getInstanceForPull(preview, key).navigation(), path)
     return item ? [item] : []
   }
 

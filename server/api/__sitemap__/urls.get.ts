@@ -1,3 +1,4 @@
+import { content } from '#server/content'
 import { cliInstanceKey, docsInstanceKey, moduleInstanceKey } from '#shared/utils/content'
 import { CURRENT_DOCS_VERSION } from '#shared/utils/docs'
 import { supportsNuxt3OrLater } from '#shared/utils/modules'
@@ -11,7 +12,7 @@ export default defineHandler(async (event) => {
     listInstancePages(docsInstanceKey(CURRENT_DOCS_VERSION)),
     listInstancePages(cliInstanceKey(CURRENT_DOCS_VERSION)).catch(() => []),
     listInstancePages('examples').catch(() => []),
-    getInstanceAtHead('site'),
+    content.from('site').list(),
     fetchModules(event).then(list => list ?? []).catch(() => []),
     // Hosted module docs; their root is the module page, already listed with the modules below.
     Promise.all(MODULE_DOCS_NAMES.map(name => listInstancePages(moduleInstanceKey(name))
@@ -21,7 +22,7 @@ export default defineHandler(async (event) => {
   ])
 
   // The site instance holds markdown pages and the yml-backed landing pages
-  const site = (await siteContent.list())
+  const site = siteContent
     .filter((item) => {
       const stem = item.meta.stem.split('/').pop()!
       return ['.md', '.yml'].includes(item.meta.extension)

@@ -183,11 +183,12 @@ export function instanceSource(key: ContentInstanceKey): { name: string, source:
  * Page-path prefix → instance, longest first: `/docs/4.x/api/commands` must beat `/docs/4.x`.
  * Derived from each instance's own `prefix`, so mounting and resolution can't disagree.
  */
-let cachedPagePrefixes: Array<readonly [string, ContentInstanceKey]> | undefined
+let cachedPagePrefixes: Array<readonly [string, string]> | undefined
 
-function pagePrefixes(): Array<readonly [string, ContentInstanceKey]> {
+function pagePrefixes(): Array<readonly [string, string]> {
   return cachedPagePrefixes ??= CONTENT_INSTANCE_KEYS
-    .map(key => [instanceSource(key).source.prefix, key] as const)
+    .map(instanceSource)
+    .map(({ source, name }) => [source.prefix, name] as const)
     .filter(([prefix]) => prefix !== '/')
     .sort((a, b) => b[0].length - a[0].length)
 }
@@ -196,7 +197,7 @@ function pagePrefixes(): Array<readonly [string, ContentInstanceKey]> {
  * The instance serving a page URL — `/docs/4.x/…`, `/docs/4.x/api/commands/…`,
  * `/docs/examples/…`, or anything else on the site.
  */
-export function instanceFromPagePath(path: string): ContentInstanceKey {
+export function instanceFromPagePath(path: string): string {
   const match = pagePrefixes().find(([prefix]) => path === prefix || path.startsWith(`${prefix}/`))
 
   return match?.[1] ?? 'site'

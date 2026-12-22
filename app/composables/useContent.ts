@@ -11,7 +11,7 @@ type PageClient = Omit<ContentClient, 'get' | 'list'> & {
 }
 
 /**
- * Client for one content instance — the app-side mirror of the server's `getInstanceAtHead()`:
+ * Client for one content instance:
  * - `site` (nuxt.com's own content: blog, deploy, landing pages…)
  * - `examples` (code examples)
  * - `docs:<version>` (one instance per docs version)

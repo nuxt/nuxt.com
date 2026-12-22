@@ -1,7 +1,8 @@
 import type { Node } from 'comark'
 import { render } from 'comark/render'
+import { content } from '#server/content'
 import { buildIndex, type DocPage, type DocsIndex } from '../../layers/nuxi/agent/lib/docs-index'
-import { cliInstanceKey, docsInstanceKey, moduleInstanceKey, type ContentInstanceKey } from '#shared/utils/content'
+import { cliInstanceKey, docsInstanceKey, instanceName, moduleInstanceKey, type ContentInstanceKey } from '#shared/utils/content'
 import type { CliDocVersion } from '#shared/utils/cli'
 import { MODULE_DOCS_NAMES } from '#shared/utils/module-docs'
 
@@ -27,8 +28,8 @@ async function loadInstanceDocs(
   key: ContentInstanceKey,
   opts?: { dir?: string }
 ): Promise<Array<{ page: DocPage, body: string | null }>> {
-  const content = await getInstanceAtHead(key)
-  const items = await content.list()
+  const instance = content.from(instanceName(key))
+  const items = await instance.list()
   const prefix = opts?.dir ? `${opts.dir}/` : undefined
   const pages = items
     .filter(item => item.meta.extension === '.md'
@@ -38,7 +39,7 @@ async function loadInstanceDocs(
 
   return await mapConcurrent(pages, RENDER_CONCURRENCY, async (entry) => {
     const data = (entry.data ?? {}) as Record<string, unknown>
-    const item = await content.get(entry.path).catch(() => null)
+    const item = await instance.get(entry.path).catch(() => null)
     let body: string | null = null
     if (item && item.meta.kind === 'document' && Array.isArray(item.nodes)) {
       body = await render({ nodes: item.nodes as Node[] }).catch(() => null)

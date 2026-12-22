@@ -11,7 +11,7 @@ export default defineHandler(async (event) => {
   const key = instanceKeyFromSegments(segments)
 
   const preview = await resolvePullPreview(target)
-  const content = await getInstanceForPull(preview, key)
+  const content = getInstanceForPull(preview, key)
   const url = new URL(event.req.url)
   url.pathname = `/__nuxt_content${url.pathname.slice(instancePullPath(key, target).length)}`
   return content.handler(new Request(url, event.req))

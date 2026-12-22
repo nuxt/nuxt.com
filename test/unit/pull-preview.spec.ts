@@ -4,7 +4,6 @@ import memoryDriver from 'unstorage/drivers/memory'
 import type { NavigationItem } from '@nuxt/content'
 import { instanceSource } from '../../server/utils/content/instances'
 import { findByPath } from '../../server/utils/content/navigation'
-import type { ContentInstanceKey } from '../../shared/utils/content'
 
 const SHA = 'a'.repeat(40)
 const NEXT_SHA = 'b'.repeat(40)
@@ -24,19 +23,22 @@ vi.stubGlobal('instanceSource', instanceSource)
 
 /** What the PR's pinned instance answers, and production's entries and navigation per instance. */
 const pageStat = vi.fn()
+const pullInit = vi.fn().mockResolvedValue(undefined)
 const headStat = vi.fn()
 const pullNav = vi.fn<() => NavigationItem[]>(() => [])
-const headNavs = new Map<ContentInstanceKey, NavigationItem[]>()
+const headNavs = new Map<string, NavigationItem[]>()
+const headInit = vi.fn().mockResolvedValue(undefined)
+vi.mock('#server/content', () => ({
+  content: { from: (name: string) => ({ init: headInit, stat: headStat, navigation: async () => headNavs.get(name) ?? [] }) }
+}))
 
 vi.mock('../../utils/factory', () => ({
   instanceSourceFor: () => ({}),
   createStandaloneInstance: () => ({
-    withRef: () => ({ init: async () => {}, stat: pageStat, navigation: async () => pullNav() })
+    withRef: () => ({ init: pullInit, stat: pageStat, navigation: async () => pullNav() })
   })
 }))
 vi.stubGlobal('contentCacheDriver', () => undefined)
-vi.stubGlobal('recordDuration', () => 0)
-vi.stubGlobal('getInstanceAtHead', async (key: ContentInstanceKey) => ({ stat: headStat, navigation: async () => headNavs.get(key) ?? [] }))
 vi.stubGlobal('findByPath', findByPath)
 
 type PullModule = typeof import('../../server/utils/content/pull')
@@ -74,7 +76,9 @@ const httpError = (status: number) => Object.assign(new Error(`HTTP ${status}`),
 beforeEach(async () => {
   github.mockReset()
   pageStat.mockReset()
+  pullInit.mockClear()
   headStat.mockReset()
+  headInit.mockClear()
   pullNav.mockReset().mockReturnValue([])
   headNavs.clear()
   vi.useFakeTimers({ toFake: ['Date'] })
@@ -218,6 +222,20 @@ describe('resolvePullPreview', () => {
   })
 })
 
+it('keeps the eight most recently used source and commit pairs without initializing them', async () => {
+  const { getInstanceAtPull } = await import('../../server/utils/content/pull')
+  const docs = getInstanceAtPull('docs:5.x', SHA)
+  const cli = getInstanceAtPull('cli:4.x', SHA)
+  expect(cli).not.toBe(docs)
+  for (let i = 0; i < 6; i++) getInstanceAtPull('docs:5.x', String(i).repeat(40))
+
+  expect(getInstanceAtPull('docs:5.x', SHA)).toBe(docs)
+  expect(getInstanceAtPull('docs:5.x', NEXT_SHA)).not.toBe(docs)
+  expect(getInstanceAtPull('docs:5.x', SHA)).toBe(docs)
+  expect(getInstanceAtPull('cli:4.x', SHA)).not.toBe(cli)
+  expect(pullInit).not.toHaveBeenCalled()
+})
+
 describe('pullPages', () => {
   it('maps changed files to the pages of the instance it replaces', async () => {
     pageStat.mockImplementation((key: string) => key === '1.getting-started/2.installation.md'
@@ -233,6 +251,7 @@ describe('pullPages', () => {
       files: changed('docs/1.getting-started/2.installation.md', 'docs/README.md', 'packages/nuxt/src/index.ts')
     })
 
+    expect(pullInit).toHaveBeenCalledBefore(pageStat)
     expect(pages).toEqual([{ title: 'Installation', path: '/docs/5.x/getting-started/installation', removed: false }])
   })
 
@@ -251,6 +270,7 @@ describe('pullPages', () => {
     })
 
     expect(pageStat).not.toHaveBeenCalled()
+    expect(headInit).toHaveBeenCalledBefore(headStat)
     expect(pages).toEqual([{ title: 'Old page', path: '/docs/5.x/getting-started/old', removed: true }])
   })
 
@@ -325,10 +345,10 @@ describe('pullNavigation', () => {
       nav('/docs/4.x/api', [nav('/docs/4.x/api/utils'), nav('/docs/4.x/api/kit')]),
       nav('/docs/4.x/new-section')
     ])])
-    headNavs.set('cli:4.x', [nav('/docs/4.x/api/commands')])
+    headNavs.set('cli_4_x', [nav('/docs/4.x/api/commands')])
     headNavs.set('examples', [nav('/docs/examples')])
     headNavs.set('site', [nav('/blog')])
-    headNavs.set('module:icon', [nav('/modules', [nav('/modules/icon', [nav('/modules/icon/usage')])])])
+    headNavs.set('module_icon', [nav('/modules', [nav('/modules/icon', [nav('/modules/icon/usage')])])])
 
     const tree = await pullNavigation('4.x', {
       target: { repo: 'nuxt', number: 1 },

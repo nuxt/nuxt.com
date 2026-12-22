@@ -1,6 +1,7 @@
 import type { NavigationItem } from '@nuxt/content'
+import { content } from '#server/content'
 import { docsPathPrefix, EXAMPLES_PATH_PREFIX, hasExamples, type DocVersion } from '#shared/utils/docs'
-import { cliInstanceKey, docsInstanceKey, moduleInstanceKey } from '#shared/utils/content'
+import { cliInstanceKey, docsInstanceKey, instanceName, moduleInstanceKey } from '#shared/utils/content'
 import { cliDocsPathPrefix, hasCliDocs } from '#shared/utils/cli'
 import { MODULE_DOCS_NAMES, moduleDocsPathPrefix, moduleDocsRoot } from '#shared/utils/module-docs'
 
@@ -10,10 +11,7 @@ import { MODULE_DOCS_NAMES, moduleDocsPathPrefix, moduleDocsRoot } from '#shared
 export async function cliTree(version: DocVersion): Promise<NavigationItem[]> {
   if (!hasCliDocs(version)) return []
 
-  const content = await getInstanceAtHead(cliInstanceKey(version)).catch(() => null)
-  if (!content) return []
-
-  const nav = await content.navigation()
+  const nav = await content.from(instanceName(cliInstanceKey(version))).navigation().catch(() => [])
   const root = findByPath(nav, cliDocsPathPrefix(version))
 
   return root ? [root] : []
@@ -23,7 +21,7 @@ export async function cliTree(version: DocVersion): Promise<NavigationItem[]> {
  * The examples subtree. Not version-scoped: one subtree, linked from every version.
  */
 export async function examplesTree(): Promise<NavigationItem[]> {
-  const nav = await getInstanceAtHead('examples').then(content => content.navigation()).catch((error) => {
+  const nav = await content.from('examples').navigation().catch((error) => {
     console.error('[content] could not read the examples navigation — serving the tree without it', error)
     return null
   })
@@ -39,9 +37,9 @@ export async function examplesTree(): Promise<NavigationItem[]> {
  * A module whose docs cannot be read is left out rather than failing the tree.
  */
 export async function moduleDocsTrees(): Promise<NavigationItem[]> {
-  const trees = await Promise.all(MODULE_DOCS_NAMES.map(name => getInstanceAtHead(moduleInstanceKey(name))
-    .then(async (content) => {
-      const root = findByPath(await content.navigation(), moduleDocsPathPrefix(name))
+  const trees = await Promise.all(MODULE_DOCS_NAMES.map(name => content.from(instanceName(moduleInstanceKey(name))).navigation()
+    .then((nav) => {
+      const root = findByPath(nav, moduleDocsPathPrefix(name))
       return root && moduleDocsRoot(root)
     })
     .catch((error) => {
@@ -57,12 +55,11 @@ export async function moduleDocsTrees(): Promise<NavigationItem[]> {
  * `withExamples: false` leaves the examples out, for callers that list them once on their own.
  */
 export async function docTree(version: DocVersion, { withExamples = hasExamples(version) } = {}): Promise<NavigationItem[]> {
-  const [content, commands, examples] = await Promise.all([
-    getInstanceAtHead(docsInstanceKey(version)),
+  const [nav, commands, examples] = await Promise.all([
+    content.from(instanceName(docsInstanceKey(version))).navigation(),
     cliTree(version),
     withExamples ? examplesTree() : []
   ])
-  const nav = await content.navigation()
 
   // A prefixed source is wrapped in nodes for its prefix, so unwrap to the version root.
   const root = findByPath(nav, docsPathPrefix(version))

@@ -1,6 +1,7 @@
 import { DEFAULT_MEDIA_EXTENSIONS, type MediaMethods } from '@nuxt/content/plugins/media'
+import { content } from '#server/content'
 import { hasModuleDocs, moduleDocsPathPrefix } from '#shared/utils/module-docs'
-import { moduleInstanceKey } from '#shared/utils/content'
+import { instanceName, moduleInstanceKey } from '#shared/utils/content'
 import { parsePullPath } from '#shared/utils/pull'
 import { decodePath } from 'ufo'
 import { defineHandler } from 'nuxt/server'
@@ -24,13 +25,14 @@ export default defineHandler(async (event) => {
 
   const key = moduleInstanceKey(name)
   // Module docs instances carry the `media()` plugin (`instancePlugins()`).
-  const content = (preview
-    ? await getInstanceForPull(await resolvePullPreview(preview.target), key)
-    : await getInstanceAtHead(key)) as Awaited<ReturnType<typeof getInstanceAtHead>> & MediaMethods
-  const item = content.stat(match[2]!)
+  const instance = preview
+    ? getInstanceForPull(await resolvePullPreview(preview.target), key)
+    : content.from(instanceName(key))
+  await instance.init()
+  const item = instance.stat(match[2]!)
   if (item?.meta.kind !== 'media' || !item.path.startsWith(`${moduleDocsPathPrefix(name)}/`)) return
 
-  const body = await content.media.get(item.meta.key)
+  const body = await (instance as typeof instance & MediaMethods).media.get(item.meta.key)
   if (body == null) return
 
   event.res.headers.set('content-type', item.meta.type || 'application/octet-stream')

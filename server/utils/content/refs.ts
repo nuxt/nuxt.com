@@ -1,6 +1,7 @@
 import { createStorage } from 'unstorage'
 import { instanceSource } from './instances'
-import type { ContentInstanceKey } from '#shared/utils/content'
+import { content } from '#server/content'
+import { instanceName, type ContentInstanceKey } from '#shared/utils/content'
 
 // Translation bundles live outside Nuxt Content and keep their own ref cache.
 
@@ -83,6 +84,6 @@ export async function resolveContentSha(
 }
 
 export async function resolveInstanceSha(key: ContentInstanceKey): Promise<string> {
-  const instance = await getInstanceAtHead(key)
-  return (await instance.manifest()).ref ?? instanceSource(key).source.branch
+  const manifest = await content.from(instanceName(key)).manifest()
+  return manifest.ref ?? instanceSource(key).source.branch
 }

@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NavigationItem } from '@nuxt/content'
-import type { ContentInstanceKey } from '../../shared/utils/content'
-import { cliInstanceKey, docsInstanceKey, moduleInstanceKey } from '../../shared/utils/content'
 import { docsPathPrefix, EXAMPLES_PATH_PREFIX } from '../../shared/utils/docs'
 import { cliDocsPathPrefix } from '../../shared/utils/cli'
 import { requestEvent } from '../utils/request-event'
@@ -9,19 +7,15 @@ import { requestEvent } from '../utils/request-event'
 const VERSION = '4.x'
 
 /** What each instance's `navigation()` resolves to, or the error it rejects with. */
-const navigations = new Map<ContentInstanceKey, NavigationItem[] | Error>()
-
-/**
- * `navigation.ts` and the route handler reach for these through Nitro's auto-imports.
- * Vitest has none, so they are stubbed on `globalThis` before the modules are loaded.
- */
-const getInstanceAtHead = vi.fn(async (key: ContentInstanceKey) => {
-  const nav = navigations.get(key)
-  if (nav instanceof Error) throw nav
-
-  return { navigation: async () => nav ?? [] }
-})
-vi.stubGlobal('getInstanceAtHead', getInstanceAtHead)
+const navigations = new Map<string, NavigationItem[] | Error>()
+const from = vi.fn((name: string) => ({
+  async navigation() {
+    const nav = navigations.get(name)
+    if (nav instanceof Error) throw nav
+    return nav ?? []
+  }
+}))
+vi.mock('#server/content', () => ({ content: { from } }))
 
 const navigationUtils = await import('../../server/utils/content/navigation')
 const { cliTree, docTree, examplesTree, findByPath, moduleDocsTrees } = navigationUtils
@@ -61,10 +55,10 @@ const childPaths = (tree: NavigationItem[]) =>
 
 beforeEach(() => {
   navigations.clear()
-  navigations.set(docsInstanceKey(VERSION), docsNav)
+  navigations.set('docs_4_x', docsNav)
   navigations.set('examples', examplesNav)
   navigations.set('site', siteNav)
-  navigations.set(moduleInstanceKey('icon'), iconNav)
+  navigations.set('module_icon', iconNav)
   vi.spyOn(console, 'error').mockImplementation(() => {})
 })
 
@@ -103,7 +97,7 @@ describe('docTree', () => {
   })
 
   it('rejects when the docs instance fails', async () => {
-    navigations.set(docsInstanceKey(VERSION), new Error('github is down'))
+    navigations.set('docs_4_x', new Error('github is down'))
 
     await expect(docTree(VERSION)).rejects.toThrow('github is down')
   })
@@ -113,12 +107,12 @@ describe('docTree', () => {
     [['utils', 'server', 'kit'], ['utils', 'server', 'commands', 'kit']]
   ])('places the command reference in the API section %j as %j', async (sections, expected) => {
     const api = `${docsPathPrefix(VERSION)}/api`
-    navigations.set(docsInstanceKey(VERSION), [{
+    navigations.set('docs_4_x', [{
       title: 'Docs',
       path: docsPathPrefix(VERSION),
       children: [{ title: 'API', path: api, children: sections.map(section => ({ title: section, path: `${api}/${section}` })) }]
     }] as unknown as NavigationItem[])
-    navigations.set(cliInstanceKey(VERSION), [{ title: 'Commands', path: cliDocsPathPrefix(VERSION) }] as unknown as NavigationItem[])
+    navigations.set('cli_4_x', [{ title: 'Commands', path: cliDocsPathPrefix(VERSION) }] as unknown as NavigationItem[])
 
     const tree = await docTree(VERSION, { withExamples: false })
 
@@ -126,7 +120,7 @@ describe('docTree', () => {
   })
 
   it('degrades to nothing when the cli instance fails', async () => {
-    navigations.set(cliInstanceKey(VERSION), new Error('github is down'))
+    navigations.set('cli_4_x', new Error('github is down'))
 
     await expect(cliTree(VERSION)).resolves.toEqual([])
     await expect(docTree(VERSION)).resolves.toHaveLength(1)
@@ -135,7 +129,7 @@ describe('docTree', () => {
 
 describe('GET /api/navigation/:version', () => {
   it('reads only the version, CLI and examples for the rendered tree', async () => {
-    getInstanceAtHead.mockClear()
+    from.mockClear()
     const tree = await handler({ version: VERSION })
 
     expect(childPaths(tree)).toEqual([
@@ -143,7 +137,7 @@ describe('GET /api/navigation/:version', () => {
       `${docsPathPrefix(VERSION)}/api`,
       EXAMPLES_PATH_PREFIX
     ])
-    expect(getInstanceAtHead.mock.calls.flat().sort()).toEqual(['cli:4.x', 'docs:4.x', 'examples'])
+    expect(from.mock.calls.flat().sort()).toEqual(['cli_4_x', 'docs_4_x', 'examples'])
     expect(tree.map(item => item.path)).toEqual([docsPathPrefix(VERSION)])
     expect(tree[0]).not.toHaveProperty('stem')
   })
@@ -164,7 +158,7 @@ describe('GET /api/navigation/:version', () => {
 
   it('serves an archived version without the Nuxt 3+ examples or module docs', async () => {
     const archived = docsPathPrefix('2.x')
-    navigations.set(docsInstanceKey('2.x'), [{
+    navigations.set('docs_2_x', [{
       title: 'Docs',
       path: archived,
       children: [{ title: 'Get Started', path: `${archived}/getting-started` }]
@@ -181,14 +175,14 @@ describe('GET /api/navigation/:version', () => {
    * A docs failure swallowed into a 200 would pin an empty navigation across the CDN.
    */
   it('fails rather than serving a docs-less tree the CDN would cache', async () => {
-    navigations.set(docsInstanceKey(VERSION), new Error('github is down'))
+    navigations.set('docs_4_x', new Error('github is down'))
 
     await expect(handler({ version: VERSION })).rejects.toThrow('github is down')
   })
 
   it('still serves the docs tree when the optional grafts fail', async () => {
     navigations.set('examples', new Error('github is down'))
-    navigations.set(cliInstanceKey(VERSION), new Error('github is down'))
+    navigations.set('cli_4_x', new Error('github is down'))
 
     const tree = await handler({ version: VERSION })
 
