@@ -211,6 +211,23 @@ describe('GitHub revalidation webhook', () => {
     expect(dispose).toHaveBeenCalledOnce()
   })
 
+  it('invalidates and warms the site even when the previous blog post cannot be read', async () => {
+    const dispose = vi.fn()
+    const path = '/blog/new'
+    const tag = `content:path:${path}`
+    from.mockReturnValue({
+      refresh: async () => ({ from: 'old', to: 'new', changed: [path], removed: [], tags: [tag], urls: { warm: [path] } }),
+      get: async () => ({ path, data: { title: 'New' } }),
+      withRef: () => ({ get: vi.fn().mockRejectedValue(new Error('GitHub is down')), dispose })
+    })
+    expect(await deliver('nuxt/nuxt.com')).toMatchObject({ published: [] })
+    expect(invalidateByTag).toHaveBeenCalledWith([tag])
+    await vi.mocked(waitUntil).mock.calls[0]![0]
+    expect(warm.mock.calls.map(([url]) => url.pathname)).toEqual([path])
+    expect(emitNuxtBlogPublished).not.toHaveBeenCalled()
+    expect(dispose).toHaveBeenCalledOnce()
+  })
+
   it('refreshes the changelog and notifies MCP subscribers for a published release', async () => {
     vi.stubEnv('VERCEL_BYPASS_TOKEN', 'isr')
     const release = { tag_name: 'v4.3.0', name: 'v4.3.0', body: 'Notes', html_url: 'https://github.com/nuxt/nuxt/releases/v4.3.0', published_at: '2026-12-17T00:00:00Z' }

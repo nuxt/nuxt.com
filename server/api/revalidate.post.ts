@@ -76,8 +76,6 @@ async function refreshContent(keys: ContentInstanceKey[], origin: Origin) {
   const failure = settled.find(result => result.status === 'rejected')
   const updated = results.filter(({ from, to }) => from !== to)
   const invalidated = [...new Set(updated.flatMap(result => result.tags))]
-  const site = updated.find(({ key }) => key === 'site')
-  const posts = site?.changed.some(path => path.startsWith('/blog/')) ? await newlyPublishedBlogPosts(site.from, site.changed) : []
 
   // The Vercel preset tags responses with their content reads. Vercel accepts 16 tags per call.
   for (let i = 0; i < invalidated.length; i += 16) await invalidateByTag(invalidated.slice(i, i + 16))
@@ -86,6 +84,13 @@ async function refreshContent(keys: ContentInstanceKey[], origin: Origin) {
   const warmed = new Set(updated.flatMap(result => result.urls.warm.filter(isWarmedUrl)))
   const warm = (url: string) => fetch(new URL(url, origin.baseURL), { headers: origin.headers })
   const initial = requestAll([...warmed], warm)
+  const site = updated.find(({ key }) => key === 'site')
+  const posts = site?.changed.some(path => path.startsWith('/blog/'))
+    ? await newlyPublishedBlogPosts(site.from, site.changed).catch((error) => {
+        console.error('[revalidate] could not identify newly published blog posts', error)
+        return []
+      })
+    : []
   if (warmed.size || posts.length) {
     waitUntil(initial.then(async () => {
       // After warming, so subscribers opening the post get the new page.
@@ -166,8 +171,7 @@ async function newlyPublishedBlogPosts(before: string | undefined, changed: stri
       category: typeof now.data.category === 'string' ? now.data.category : 'Article',
       tags: Array.isArray(now.data.tags) ? now.data.tags.map(String) : []
     }
-  }))
-  await previous?.dispose()
+  })).finally(() => previous?.dispose())
   return posts.filter(post => !!post)
 }
 
