@@ -30,7 +30,7 @@ const img = useImage()
 
 useSeoMeta({
   title: 'Wallpapers',
-  ogTitle: () => `${current.value.name} · Nuxt Wallpapers`,
+  ogTitle: () => findLinked(route.query.w) < 0 ? 'Nuxt Wallpapers' : `${current.value.name} · Nuxt Wallpapers`,
   description: 'Download mountain and particle wallpapers from Nuxt for your desktop, tablet or phone.'
 })
 useCanonical()
