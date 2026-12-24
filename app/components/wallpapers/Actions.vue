@@ -9,8 +9,7 @@ const position = ref<{ x: number, y: number }>()
 const ready = ref(false)
 const failed = ref(false)
 const logo = computed(() => wallpaperLogo(props.wallpaper, format.value, style.value, color.value, size.value, position.value))
-const movable = computed(() => ready.value && logo.value && !logo.value.mask)
-const crop = computed(() => (props.wallpaper.cropY ?? 50) / 100)
+const movable = computed(() => ready.value && !!logo.value)
 const downloading = ref(false)
 const toast = useToast()
 
@@ -55,6 +54,7 @@ function nudgeLogo(dx: number, dy: number) {
 
 const source = computed(() => {
   const { label } = format.value
+  if (label === 'Tablet' && props.wallpaper.tablet) return wallpaperPath(props.wallpaper, '-tablet')
   const variant = label === 'Phone' ? '-phone' : label === 'Ultrawide' && props.wallpaper.wide ? '-wide' : ''
   return wallpaperPath(props.wallpaper, variant)
 })
@@ -70,7 +70,7 @@ async function download() {
   const { wallpaper } = props
   downloading.value = true
   try {
-    const blob = await renderWallpaper(source.value, format.value, logo.value, crop.value)
+    const blob = await renderWallpaper(source.value, format.value, logo.value, wallpaper.credit)
     if (!blob) throw new Error('Could not encode wallpaper')
     const file = new File([blob], `Nuxt-${wallpaper.name}-${width}x${height}.jpg`, { type: blob.type })
     // Mobile browsers open a downloaded image instead of saving it; the share sheet offers Save Image.
@@ -155,7 +155,6 @@ async function download() {
                 :alt="`${wallpaper.name} preview`"
                 class="pointer-events-none absolute inset-0 size-full object-cover"
                 :class="{ invisible: !ready }"
-                :style="{ objectPosition: `center ${crop * 100}%` }"
                 @load="ready = true"
                 @error="failed = true"
               >
@@ -195,7 +194,7 @@ async function download() {
                 aria-label="Logo size"
                 :disabled="!logo"
                 :min="25"
-                :max="wallpaper.skyMask ? 120 : 180"
+                :max="180"
                 :step="5"
                 class="w-24"
                 :class="{ 'opacity-30': !logo }"

@@ -18,7 +18,7 @@ useRuntimeHook('page:view-transition:start', (transition) => {
 const editing = ref(false)
 // ?w=wake opens on that wallpaper, so each one has a link to share.
 const route = useRoute()
-const findLinked = (name: unknown) => wallpapers.findIndex(wallpaper => wallpaper.name.toLowerCase() === name)
+const findLinked = (name: unknown) => wallpapers.findIndex(wallpaper => wallpaperSlug(wallpaper) === name)
 const linked = findLinked(route.query.w)
 const index = ref(Math.max(0, linked))
 // A router navigation to this same page, such as from search, keeps it mounted.
@@ -44,7 +44,7 @@ defineOgImage('Wallpaper.takumi', piece
 // Going through the router keeps its current route in step, so a link back to /wallpapers still navigates.
 const router = useRouter()
 watch(index, (i) => {
-  router.replace({ query: { ...route.query, w: wallpapers[i]!.name.toLowerCase() } })
+  router.replace({ query: { ...route.query, w: wallpaperSlug(wallpapers[i]!) } })
 })
 
 function preloadNeighbors() {
@@ -60,9 +60,10 @@ onMounted(() => {
 
 const sources = computed(() => wallpaperSources(img, current.value))
 const portrait = useMediaQuery(portraitQuery)
-// Peek's faces sit in opposite corners, so portrait tablets get the whole phone artwork instead of a crop.
+// Keep both Nuxis in frame on portrait tablets.
+const portraitArt = computed(() => ['Peek', 'Golden Hour'].includes(current.value.name))
 const upright = useMediaQuery('(orientation: portrait)')
-const phoneArt = computed(() => portrait.value || (current.value.name === 'Peek' && upright.value))
+const phoneArt = computed(() => portrait.value || (portraitArt.value && upright.value))
 const phone = wallpaperFormats.find(format => format.label === 'Phone')
 
 function step(direction: number) {
@@ -91,10 +92,10 @@ useSwipe(gallery, {
 <template>
   <section ref="gallery" class="flex flex-1 flex-col touch-pan-y" aria-label="Nuxt wallpapers">
     <Transition name="landscape">
-      <div :key="current.name" class="landscape absolute inset-0 -z-20" :class="current.name.toLowerCase()">
+      <div :key="current.name" class="landscape absolute inset-0 -z-20" :class="wallpaperSlug(current)">
         <picture>
           <source :media="portraitQuery" v-bind="sources.phone">
-          <source v-if="current.name === 'Peek'" media="(orientation: portrait)" v-bind="sources.phone">
+          <source v-if="portraitArt" media="(orientation: portrait)" v-bind="sources.phone">
           <img
             :src="wallpaperPath(current)"
             v-bind="sources.desktop"
@@ -103,11 +104,10 @@ useSwipe(gallery, {
             fetchpriority="high"
             alt=""
             class="size-full object-cover object-[40%_20%]"
-            :style="current.skyMask ? { objectPosition: `center ${current.cropY}%` } : undefined"
             @load="preloadNeighbors"
           >
         </picture>
-        <WallpapersMark v-if="current.skyMask || ['Contour', 'Peek'].includes(current.name)" :logo="wallpaperLogo(current, phoneArt ? phone : undefined)" />
+        <WallpapersMark v-if="['Contour', 'Peek'].includes(current.name)" :logo="wallpaperLogo(current, phoneArt ? phone : undefined)" />
       </div>
     </Transition>
     <div class="shade absolute inset-0 -z-10" />
@@ -122,6 +122,7 @@ useSwipe(gallery, {
         </h1>
         <p :key="current.description" class="reveal mt-4 max-w-96 text-base leading-6 text-pretty text-white/80 [--delay:70ms]">
           {{ current.description }}
+          <a v-if="current.credit" :href="`/assets/wallpapers/${wallpaperSlug(current)}.txt`" target="_blank" class="block text-xs underline underline-offset-2">Photo credits · CC BY-SA 3.0</a>
         </p>
       </div>
       <WallpapersActions v-model:open="editing" :wallpaper="current" class="actions mt-6 sm:mt-8" />
@@ -158,7 +159,7 @@ useSwipe(gallery, {
               draggable="false"
               class="absolute inset-0 size-full -z-10"
             >
-            <WallpapersMark v-if="!wallpaper.skyMask" :logo="wallpaperLogo(wallpaper)" />
+            <WallpapersMark :logo="wallpaperLogo(wallpaper)" />
             <UIcon v-if="i === index" name="i-lucide-maximize" class="absolute right-3 bottom-3 size-4 opacity-0 group-hover:opacity-100 transition-opacity drop-shadow-lg" />
           </span>
           <span class="mt-3 flex items-center gap-2.5 text-sm font-medium">
@@ -196,12 +197,12 @@ useSwipe(gallery, {
     transform: scale(1.11);
   }
 
-  .flux, .galaxy, .peek { transform: none; }
+  .flux, .galaxy, .peek, .golden-hour { transform: none; }
   .peek img { object-position: center; }
 }
 
 @media (min-width: 641px) {
-  .eclipse, .echo, .tarn {
+  .echo, .tarn {
     inset: 40% auto auto 68%;
     width: 110%;
     aspect-ratio: 16 / 9;
@@ -220,7 +221,7 @@ useSwipe(gallery, {
 }
 
 @media (min-width: 641px) and (orientation: portrait) {
-  .peek {
+  .peek, .golden-hour {
     inset: 0 auto 0 50%;
     aspect-ratio: 1320 / 2868;
     translate: -50%;
@@ -233,10 +234,17 @@ useSwipe(gallery, {
   .galaxy img { object-position: 80% center; }
   .contour { right: -32%; top: -22%; }
 
-  .eclipse, .tarn {
+  .tarn {
     top: 45%;
     width: 140%;
   }
+}
+
+.golden-hour img {
+  /* Keep the pair above the filmstrip without changing the download crop. */
+  object-position: 85% 86%;
+  transform: translateY(-19%);
+  mask-image: linear-gradient(black 85%, transparent);
 }
 
 .shade {
@@ -284,12 +292,10 @@ useSwipe(gallery, {
   }
 
   .contour { bottom: -20%; }
-  .eclipse, .echo {
-    transform: translateY(10%);
+  .echo {
+    transform: translateY(30%);
     mask-image: linear-gradient(transparent, black 20%);
   }
-
-  .echo { transform: translateY(30%); }
 
   .shade {
     background: linear-gradient(to top, #050608 2%, #050608aa 28%, transparent 40%, #050608b8 57%, #050608bb);

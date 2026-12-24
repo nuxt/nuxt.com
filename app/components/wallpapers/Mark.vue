@@ -5,8 +5,7 @@ defineProps<{ logo: ReturnType<typeof wallpaperLogo> }>()
 <template>
   <span
     v-if="logo"
-    class="absolute inset-0 mask-cover"
-    :style="logo.mask ? { maskImage: `url(${logo.mask})`, maskPosition: `center ${logo.cropY}%` } : undefined"
+    class="absolute inset-0"
   >
     <img
       :src="logo.src"

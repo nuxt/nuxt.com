@@ -8,13 +8,11 @@ export type Wallpaper = {
   color: keyof typeof logoColors
   y: number
   phoneY?: number
-  cropY?: number
   wide?: boolean
-  skyMask?: boolean
+  tablet?: boolean
+  credit?: string
 }
 
-// Public domain photos: https://commons.wikimedia.org/?curid= followed by the source ID.
-// Ascent 163359251, Veil 163319862, Eclipse 163319867.
 export const wallpapers: Wallpaper[] = [{
   name: 'Spindrift',
   description: 'Wind lifts the summit\'s snow into Nuxt green.',
@@ -36,30 +34,15 @@ export const wallpapers: Wallpaper[] = [{
   logo: 'No logo', color: 'Green',
   y: 12, phoneY: 20
 }, {
-  name: 'Ascent',
-  description: 'Follow the Nuxt green all the way to the summit.',
-  logo: 'No logo', color: 'White',
-  y: 14, phoneY: 22, cropY: 14
-}, {
   name: 'Contour',
   description: 'The waves from the 2024 homepage, adrift in deep blue.',
   logo: 'Full logo', color: 'Green',
   y: 50
 }, {
-  name: 'Eclipse',
-  description: 'The logo rises behind the mountain like a moon.',
-  logo: 'Icon', color: 'Green',
-  y: 22, cropY: 56.5, skyMask: true
-}, {
   name: 'Flux',
   description: 'The loading screen\'s wave, caught mid-swell.',
   logo: 'No logo', color: 'Green',
   y: 22, wide: true
-}, {
-  name: 'Veil',
-  description: 'Even the summit takes a moment to load.',
-  logo: 'Icon', color: 'Black',
-  y: 14, cropY: 14
 }, {
   name: 'Signal',
   description: 'The peaks as the loading screen builds them, grain by grain.',
@@ -80,6 +63,12 @@ export const wallpapers: Wallpaper[] = [{
   description: 'Two plush Nuxis, checking in on your work.',
   logo: 'Full logo', color: 'Green',
   y: 50, wide: true
+}, {
+  name: 'Golden Hour',
+  description: 'Two Nuxis catch the last light on the Pic du Midi d’Ossau.',
+  logo: 'No logo', color: 'White',
+  y: 12, phoneY: 27, wide: true, tablet: true,
+  credit: 'Gentau Pic du Midi Ossau by Myrabella / Wikimedia Commons, cropped and composited. CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/ https://nuxt.com/assets/wallpapers/golden-hour.txt'
 }]
 
 export const wallpaperFormats = [
@@ -94,8 +83,12 @@ export type WallpaperFormat = typeof wallpaperFormats[number]
 
 export const portraitQuery = '(max-width: 640px) and (orientation: portrait)'
 
+export function wallpaperSlug(wallpaper: Wallpaper) {
+  return wallpaper.name.toLowerCase().replaceAll(' ', '-')
+}
+
 export function wallpaperPath(wallpaper: Wallpaper, variant = '') {
-  return `/assets/wallpapers/${wallpaper.name.toLowerCase()}${variant}.webp`
+  return `/assets/wallpapers/${wallpaperSlug(wallpaper)}${variant}.webp`
 }
 
 // The page shows resized copies; downloads render from the original files.
@@ -111,8 +104,7 @@ export function wallpaperSources(img: ReturnType<typeof useImage>, wallpaper: Wa
 // Fetches the same variant the gallery picture would pick, so it is in cache when shown.
 export function preloadWallpaper(img: ReturnType<typeof useImage>, wallpaper: Wallpaper) {
   const sources = wallpaperSources(img, wallpaper)
-  // Peek also shows its phone art on portrait tablets, matching its extra <source> in the gallery.
-  const phone = window.matchMedia(portraitQuery).matches || (wallpaper.name === 'Peek' && window.matchMedia('(orientation: portrait)').matches)
+  const phone = window.matchMedia(portraitQuery).matches || (['Peek', 'Golden Hour'].includes(wallpaper.name) && window.matchMedia('(orientation: portrait)').matches)
   Object.assign(new Image(), phone ? sources.phone : sources.desktop)
 }
 
@@ -127,24 +119,16 @@ export function wallpaperLogo(wallpaper: Wallpaper, format = wallpaperFormats[0]
   const phone = format.label === 'Phone'
   const ink = wallpaper.color === 'Black' ? 'black' : 'white'
   const variant = full && color === 'Green' ? `green-${ink}` : color.toLowerCase()
-  // Keep the large icon aligned to the photograph as the sides are cropped.
-  const behindRidge = wallpaper.skyMask && !full
-  const baseWidth = behindRidge
-    ? (phone ? 1 : 0.51 * Math.max(1, 16 / 9 * format.height / format.width))
-    : (phone ? 0.21 : 0.16 * format.height / format.width)
+  const baseWidth = phone ? 0.21 : 0.16 * format.height / format.width
   const width = baseWidth * (full ? 2 : 1) * size / 100
   const height = width * format.width / format.height / (full ? 4 : 1)
   const y = (phone ? wallpaper.phoneY ?? wallpaper.y : wallpaper.y) / 100
   const inset = (value: number, extent: number) => Math.max(extent / 2, Math.min(1 - extent / 2, value))
   return {
-    src: behindRidge && color === 'Green'
-      ? wallpaperPath(wallpaper, '-rim')
-      : `/assets/design-kit/${full ? 'logo' : 'icon'}-${variant}.svg`,
-    mask: behindRidge ? wallpaperPath(wallpaper, phone ? '-phone-sky' : '-sky') : undefined,
-    cropY: wallpaper.cropY ?? 50,
+    src: `/assets/design-kit/${full ? 'logo' : 'icon'}-${variant}.svg`,
     width,
-    x: behindRidge ? 0.5 : inset(position?.x ?? 0.5, width),
-    y: behindRidge ? (phone ? 0.505 : 0.565) : inset(position?.y ?? y, height)
+    x: inset(position?.x ?? 0.5, width),
+    y: inset(position?.y ?? y, height)
   }
 }
 
@@ -155,11 +139,10 @@ async function loadImage(src: string) {
   return image
 }
 
-export async function renderWallpaper(source: string, { width, height }: WallpaperFormat, logo: ReturnType<typeof wallpaperLogo>, crop: number) {
-  const [image, mark, mask] = await Promise.all([
+export async function renderWallpaper(source: string, { width, height }: WallpaperFormat, logo: ReturnType<typeof wallpaperLogo>, credit?: string) {
+  const [image, mark] = await Promise.all([
     loadImage(source),
-    logo && loadImage(logo.src),
-    logo?.mask && loadImage(logo.mask)
+    logo && loadImage(logo.src)
   ])
   const canvas = document.createElement('canvas')
   canvas.width = width
@@ -169,20 +152,22 @@ export async function renderWallpaper(source: string, { width, height }: Wallpap
   const w = image.naturalWidth * scale
   const h = image.naturalHeight * scale
   const x = (width - w) / 2
-  const y = (height - h) * crop
+  const y = (height - h) / 2
   ctx.imageSmoothingQuality = 'high'
 
   if (logo && mark) {
     const logoWidth = width * logo.width
     const logoHeight = logoWidth * mark.naturalHeight / mark.naturalWidth
     ctx.drawImage(mark, width * logo.x - logoWidth / 2, height * logo.y - logoHeight / 2, logoWidth, logoHeight)
-    if (mask) {
-      ctx.globalCompositeOperation = 'destination-in'
-      ctx.drawImage(mask, x, y, w, h)
-    }
     ctx.globalCompositeOperation = 'destination-over'
   }
   ctx.drawImage(image, x, y, w, h)
   // Wallpapers are opaque, so a high-quality JPEG looks the same as PNG at a fraction of the size.
-  return new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92))
+  const jpeg = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.92))
+  if (!jpeg || !credit) return jpeg
+  // Canvas drops source metadata. Keep attribution in a JPEG comment after the start marker.
+  const text = new TextEncoder().encode(credit)
+  const length = text.length + 2
+  const comment = new Uint8Array([0xFF, 0xFE, length >> 8, length & 0xFF])
+  return new Blob([jpeg.slice(0, 2), comment, text, jpeg.slice(2)], { type: jpeg.type })
 }

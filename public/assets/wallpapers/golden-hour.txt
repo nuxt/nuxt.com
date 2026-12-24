@@ -1,0 +1,15 @@
+Golden Hour | 3840 × 2160
+Mountain and lake: Gentau Pic du Midi Ossau, Myrabella / Wikimedia Commons, CC BY-SA 3.0. Mirrored, perspective reshaped, cropped, colour graded and composited with an extended sky, meadow and two procedural Nuxi renders.
+https://commons.wikimedia.org/wiki/File:Gentau_Pic_du_Midi_Ossau.jpg
+Meadow photographs: Lukas Gächter https://unsplash.com/photos/327wv8qPC6I and Guido Hofmann https://unsplash.com/photos/DUiRJVNG_Tg (Unsplash License, https://unsplash.com/license). Cropped, transformed, colour graded and blended.
+Additional photographs, cropped, colour graded and composited under the Unsplash License:
+Clouds: Ether Final https://unsplash.com/photos/SzOkzfbebAk
+Valley: Jose Maria Corbacho https://unsplash.com/photos/V1b5zfwCvVk
+Daisies: Kristine Cinate https://unsplash.com/photos/krlsGrxLa3U
+Pic du Midi d’Ossau: Oihan Brière https://unsplash.com/photos/Oy_0XywezgE (monochrome photograph, cut out and tinted).
+Landscape: Lukas Gächter https://unsplash.com/photos/gEhv8fe8lVo
+Landscape: Yuanpang Wa https://unsplash.com/photos/cFAQQUCE6W0
+Landscape: Claudio Testa https://unsplash.com/photos/-SO3JtE3gZo
+Cloud detail: Maryam F. https://unsplash.com/photos/_nISl40ZRUA
+Nuxis: procedural fur rendered from the Nuxt mascot vector. Grass blades and contact shadows were added procedurally. Concept exploration used generative AI. The final composite uses photographs and code, without AI-generated imagery.
+Adaptation: CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/
