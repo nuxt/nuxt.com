@@ -27,7 +27,7 @@ export const wallpapers: Wallpaper[] = [{
   y: 80, phoneY: 20, wide: true
 }, {
   name: 'Tarn',
-  description: 'The lake shows a green the mountain keeps hidden.',
+  description: 'Something green stirs beneath the still water.',
   logo: 'No logo', color: 'White',
   y: 12, phoneY: 20, wide: true
 }, {
@@ -37,7 +37,7 @@ export const wallpapers: Wallpaper[] = [{
   y: 12, phoneY: 20
 }, {
   name: 'Ascent',
-  description: 'A green trail climbs to the light at the summit.',
+  description: 'Follow the Nuxt green all the way to the summit.',
   logo: 'No logo', color: 'White',
   y: 14, phoneY: 22, cropY: 14
 }, {
@@ -57,7 +57,7 @@ export const wallpapers: Wallpaper[] = [{
   y: 22, wide: true
 }, {
   name: 'Veil',
-  description: 'Ascent\'s summit, on a day the clouds stayed.',
+  description: 'Even the summit takes a moment to load.',
   logo: 'Icon', color: 'Black',
   y: 14, cropY: 14
 }, {
