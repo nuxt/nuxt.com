@@ -238,6 +238,22 @@ it('reuses previews and disposes the oldest commit only within its source', asyn
 })
 
 describe('pullPages', () => {
+  it('keeps changed pages when the registry evicts a preview during initialization', async () => {
+    const { getInstanceAtPull } = await import('../../server/utils/content/pull')
+    const { createNuxtContent } = await import('@nuxt/content/server')
+    const factory = await import('../../utils/factory')
+    const source = { keys: () => ['blog/test.md'], getItem: () => '# Test', getItemRaw: () => null }
+    vi.spyOn(factory, 'createStandaloneInstance').mockReturnValueOnce(createNuxtContent({
+      name: 'site', source: { ...source, withRef: () => source }
+    }))
+    const pages = pullPages({
+      target: { repo: 'nuxt.com', number: 1 }, title: '', url: '', sha: SHA, instanceKey: 'site', files: changed('content/blog/test.md')
+    })
+    for (let i = 0; i < 8; i++) getInstanceAtPull('site', String(i).repeat(40))
+
+    expect(await pages).toMatchObject([{ path: '/blog/test' }])
+  })
+
   it('maps changed files to the pages of the instance it replaces', async () => {
     pageStat.mockImplementation((key: string) => key === '1.getting-started/2.installation.md'
       ? { path: '/docs/5.x/getting-started/installation', data: { title: 'Installation' } }

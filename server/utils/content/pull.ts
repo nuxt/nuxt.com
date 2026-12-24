@@ -253,9 +253,16 @@ export async function pullPages(preview: PullPreview): Promise<PullPreviewSummar
   const dir = instanceContentDir(preview.instanceKey)
   // comark-content gives `.navigation.yml` a path but it's no page
   const files = preview.files.filter(file => file.path.startsWith(dir) && !isNavigationConfig(file.path))
-  const pinned = getInstanceAtPull(preview.instanceKey, preview.sha)
+  let pinned = getInstanceAtPull(preview.instanceKey, preview.sha)
   const production = files.some(file => file.removed) ? content.from(instanceName(preview.instanceKey)) : undefined
   await Promise.all([pinned.init(), production?.init()])
+
+  // Eviction during init can leave the manifest empty. Retry once before reading it.
+  if (pinned.status === 'disposed') {
+    pinned = getInstanceAtPull(preview.instanceKey, preview.sha)
+    await pinned.init()
+    if (pinned.status === 'disposed') throw createError({ status: 503, statusText: 'Preview evicted during initialization' })
+  }
 
   return files.flatMap((file) => {
     const entry = (file.removed ? production : pinned)?.stat(file.path.slice(dir.length))
