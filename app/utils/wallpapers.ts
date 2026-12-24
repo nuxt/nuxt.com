@@ -17,67 +17,67 @@ export type Wallpaper = {
 // Ascent 163359251, Veil 163319862, Eclipse 163319867.
 export const wallpapers: Wallpaper[] = [{
   name: 'Spindrift',
-  description: 'The Nuxt loading particles as windblown snow.',
+  description: 'Wind lifts the summit\'s snow into Nuxt green.',
   logo: 'No logo', color: 'White',
   y: 22, phoneY: 30
 }, {
   name: 'Echo',
-  description: 'The Nuxt peaks through ribbed glass.',
+  description: 'The logo\'s two peaks, blurred behind ribbed glass.',
   logo: 'No logo', color: 'White',
   y: 80, phoneY: 20, wide: true
 }, {
   name: 'Tarn',
-  description: 'Loading particles in a mountain lake.',
+  description: 'The lake shows a green the mountain keeps hidden.',
   logo: 'No logo', color: 'White',
   y: 12, phoneY: 20, wide: true
 }, {
   name: 'Wake',
-  description: 'The Nuxt peaks traced in trailing light.',
+  description: 'The logo\'s peaks, drawn again and again in light.',
   logo: 'No logo', color: 'Green',
   y: 12, phoneY: 20
 }, {
   name: 'Ascent',
-  description: 'A trail of Nuxt green up the ridge.',
+  description: 'A green trail climbs to the light at the summit.',
   logo: 'No logo', color: 'White',
   y: 14, phoneY: 22, cropY: 14
 }, {
   name: 'Contour',
-  description: 'Four lines from the 2024 Nuxt homepage.',
+  description: 'The waves from the 2024 homepage, adrift in deep blue.',
   logo: 'Full logo', color: 'Green',
   y: 50
 }, {
   name: 'Eclipse',
-  description: 'The Nuxt peaks rise behind the ridge.',
+  description: 'The logo rises behind the mountain like a moon.',
   logo: 'Icon', color: 'Green',
   y: 22, cropY: 56.5, skyMask: true
 }, {
   name: 'Flux',
-  description: 'Two waves drawn by the Nuxt loading shader.',
+  description: 'The loading screen\'s wave, caught mid-swell.',
   logo: 'No logo', color: 'Green',
   y: 22, wide: true
 }, {
   name: 'Veil',
-  description: 'The peak from Ascent, half hidden in cloud.',
+  description: 'Ascent\'s summit, on a day the clouds stayed.',
   logo: 'Icon', color: 'Black',
   y: 14, cropY: 14
 }, {
   name: 'Signal',
-  description: 'A single frame of the Nuxt loading screen.',
+  description: 'The peaks as the loading screen builds them, grain by grain.',
   logo: 'Icon', color: 'Green',
   y: 78, wide: true
 }, {
   name: 'Galaxy',
-  description: 'The floating gems from the Nuxt 2 homepage.',
+  description: 'The gems that once floated across the Nuxt 2 homepage.',
   logo: 'Full logo', color: 'Green',
   y: 50
 }, {
   name: 'Graphite',
-  description: 'The loading screen in pencil.',
+  description: 'The loading screen\'s peaks, sketched in pencil.',
   logo: 'Full logo', color: 'Black',
   y: 22, wide: true
 }, {
   name: 'Peek',
-  description: 'Two plush Nuxis peek in from opposite corners.',
+  description: 'Two plush Nuxis, checking in on your work.',
   logo: 'Full logo', color: 'Green',
   y: 50, wide: true
 }]
