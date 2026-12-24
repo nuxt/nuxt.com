@@ -10,7 +10,7 @@ const route = useRoute()
 const { data: preview, error } = await useFetch<PullPreviewSummary>(pullApiPath(props.pull))
 
 if (error.value) {
-  throw createError({ status: 404, statusText: error.value.statusText || 'Preview not found', fatal: true })
+  throw createError({ status: error.value.status, statusText: error.value.statusText, fatal: true })
 }
 
 // A removed page has nothing to open in the preview.

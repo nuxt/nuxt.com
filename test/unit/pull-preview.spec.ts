@@ -35,7 +35,8 @@ vi.mock('#server/content', () => ({
 vi.mock('../../utils/factory', () => ({
   instanceSourceFor: () => ({}),
   createStandaloneInstance: () => ({
-    withRef: () => ({ init: pullInit, stat: pageStat, navigation: async () => pullNav() })
+    options: { source: { withRef: vi.fn() } },
+    withRef: () => ({ init: pullInit, stat: pageStat, navigation: async () => pullNav(), dispose: vi.fn(async () => {}) })
   })
 }))
 vi.stubGlobal('contentCacheDriver', () => undefined)
@@ -222,21 +223,40 @@ describe('resolvePullPreview', () => {
   })
 })
 
-it('keeps the eight most recently used source and commit pairs without initializing them', async () => {
+it('reuses previews and disposes the oldest commit only within its source', async () => {
   const { getInstanceAtPull } = await import('../../server/utils/content/pull')
   const docs = getInstanceAtPull('docs:5.x', SHA)
   const cli = getInstanceAtPull('cli:4.x', SHA)
   expect(cli).not.toBe(docs)
-  for (let i = 0; i < 6; i++) getInstanceAtPull('docs:5.x', String(i).repeat(40))
+  expect(getInstanceAtPull('docs:5.x', SHA)).toBe(docs)
+  for (let i = 0; i < 8; i++) getInstanceAtPull('docs:5.x', String(i).repeat(40))
 
-  expect(getInstanceAtPull('docs:5.x', SHA)).toBe(docs)
-  expect(getInstanceAtPull('docs:5.x', NEXT_SHA)).not.toBe(docs)
-  expect(getInstanceAtPull('docs:5.x', SHA)).toBe(docs)
-  expect(getInstanceAtPull('cli:4.x', SHA)).not.toBe(cli)
+  expect(docs.dispose).toHaveBeenCalledOnce()
+  expect(getInstanceAtPull('cli:4.x', SHA)).toBe(cli)
+  expect(cli.dispose).not.toHaveBeenCalled()
   expect(pullInit).not.toHaveBeenCalled()
 })
 
 describe('pullPages', () => {
+  it('keeps changed pages and navigation when the registry evicts a preview during initialization', async () => {
+    const { getInstanceAtPull } = await import('../../server/utils/content/pull')
+    const { createNuxtContent } = await import('@nuxt/content/server')
+    const factory = await import('../../utils/factory')
+    const source = { keys: () => ['docs/4.x/test.md'], getItem: () => '# Test', getItemRaw: () => null }
+    vi.spyOn(factory, 'createStandaloneInstance').mockReturnValueOnce(createNuxtContent({
+      name: 'docs_4_x', source: { ...source, withRef: () => source }
+    }))
+    const preview = {
+      target: target(1), title: '', url: '', sha: SHA, instanceKey: 'docs:4.x' as const, files: changed('docs/docs/4.x/test.md')
+    }
+    const pages = pullPages(preview)
+    const navigation = pullNavigation('4.x', preview)
+    for (let i = 0; i < 8; i++) getInstanceAtPull('docs:4.x', String(i).repeat(40))
+
+    expect(await pages).toMatchObject([{ path: '/docs/4.x/test' }])
+    expect((await navigation)[0]?.children).toMatchObject([{ path: '/docs/4.x/test' }])
+  })
+
   it('maps changed files to the pages of the instance it replaces', async () => {
     pageStat.mockImplementation((key: string) => key === '1.getting-started/2.installation.md'
       ? { path: '/docs/5.x/getting-started/installation', data: { title: 'Installation' } }
@@ -338,6 +358,15 @@ describe('pullLandingPath', () => {
 
 describe('pullNavigation', () => {
   const nav = (path: string, children?: NavigationItem[]) => ({ title: path, path, ...(children ? { children } : {}) }) as NavigationItem
+
+  it('does not silently omit the commands when previewing the CLI fails', async () => {
+    pullNav.mockImplementationOnce(() => {
+      throw createError({ statusCode: 503 })
+    })
+    await expect(pullNavigation('4.x', {
+      target: { repo: 'cli', number: 1 }, title: '', url: '', sha: SHA, instanceKey: 'cli:4.x', files: []
+    })).rejects.toMatchObject({ statusCode: 503 })
+  })
 
   it('reads the PR\'s instances and grafts the others like production', async () => {
     pullNav.mockReturnValue([nav('/docs/4.x', [
