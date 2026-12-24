@@ -15,6 +15,7 @@ const props = withDefaults(
 )
 
 const { installCommand, copyInstall, copyPrompt, openCursor, openClaude, openVSCode } = useModuleInstallActions(() => props.module, 'install-group')
+const { enabled: aiEnabled } = useAiFeatures()
 
 const items = computed<DropdownMenuItem[][]>(() => [
   [
@@ -23,29 +24,33 @@ const items = computed<DropdownMenuItem[][]>(() => [
       icon: 'i-lucide-terminal',
       onSelect: copyInstall
     },
-    {
-      label: 'Copy agent prompt',
-      icon: 'i-custom-ai',
-      onSelect: copyPrompt
-    }
+    ...(aiEnabled.value
+      ? [{
+          label: 'Copy agent prompt',
+          icon: 'i-custom-ai',
+          onSelect: copyPrompt
+        }]
+      : [])
   ],
-  [
-    {
-      label: 'Open in Cursor',
-      icon: 'i-simple-icons-cursor',
-      onSelect: openCursor
-    },
-    {
-      label: 'Open in Claude Code',
-      icon: 'i-simple-icons-anthropic',
-      onSelect: openClaude
-    },
-    {
-      label: 'Open in VS Code',
-      icon: 'i-simple-icons-visualstudiocode',
-      onSelect: openVSCode
-    }
-  ]
+  ...(aiEnabled.value
+    ? [[
+        {
+          label: 'Open in Cursor',
+          icon: 'i-simple-icons-cursor',
+          onSelect: openCursor
+        },
+        {
+          label: 'Open in Claude Code',
+          icon: 'i-simple-icons-anthropic',
+          onSelect: openClaude
+        },
+        {
+          label: 'Open in VS Code',
+          icon: 'i-simple-icons-visualstudiocode',
+          onSelect: openVSCode
+        }
+      ]]
+    : [])
 ])
 </script>
 

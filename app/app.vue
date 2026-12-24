@@ -111,9 +111,11 @@ provide('searchShas', searchShas)
         </NuxtLayout>
       </div>
 
-      <ClientOnly v-if="showAgent">
-        <LazyAgentFloatingInput />
-        <LazyAgentPanel />
+      <ClientOnly>
+        <template v-if="showAgent">
+          <LazyAgentFloatingInput />
+          <LazyAgentPanel />
+        </template>
       </ClientOnly>
     </div>
 

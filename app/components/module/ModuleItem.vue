@@ -35,6 +35,7 @@ const {
   openClaude: openPromptInClaudeCode,
   openVSCode: openPromptInVSCode
 } = useModuleInstallActions(() => props.module, 'context-menu')
+const { enabled: aiEnabled } = useAiFeatures()
 
 const publishedAgo = useTimeAgo(() => props.module.stats.publishedAt)
 const createdAgo = useTimeAgo(() => props.module.stats.createdAt)
@@ -79,29 +80,33 @@ const items = computed(() => [
       icon: 'i-lucide-terminal',
       onSelect: copyInstallCommand
     },
-    {
-      label: 'Copy agent prompt',
-      icon: 'i-custom-ai',
-      onSelect: copyAgentPrompt
-    }
+    ...(aiEnabled.value
+      ? [{
+          label: 'Copy agent prompt',
+          icon: 'i-custom-ai',
+          onSelect: copyAgentPrompt
+        }]
+      : [])
   ],
-  [
-    {
-      label: 'Open in Cursor',
-      icon: 'i-simple-icons-cursor',
-      onSelect: openPromptInCursor
-    },
-    {
-      label: 'Open in Claude Code',
-      icon: 'i-simple-icons-anthropic',
-      onSelect: openPromptInClaudeCode
-    },
-    {
-      label: 'Open in VS Code',
-      icon: 'i-simple-icons-visualstudiocode',
-      onSelect: openPromptInVSCode
-    }
-  ],
+  ...(aiEnabled.value
+    ? [[
+        {
+          label: 'Open in Cursor',
+          icon: 'i-simple-icons-cursor',
+          onSelect: openPromptInCursor
+        },
+        {
+          label: 'Open in Claude Code',
+          icon: 'i-simple-icons-anthropic',
+          onSelect: openPromptInClaudeCode
+        },
+        {
+          label: 'Open in VS Code',
+          icon: 'i-simple-icons-visualstudiocode',
+          onSelect: openPromptInVSCode
+        }
+      ]]
+    : []),
   [
     {
       icon: 'i-lucide-book',

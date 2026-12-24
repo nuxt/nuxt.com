@@ -6,12 +6,18 @@ const route = useRoute()
 const loginHref = computed(() => `/login?redirect=${encodeURIComponent(route.fullPath)}`)
 const colorMode = useColorMode()
 const { renameChat, deleteChat, groups, refresh: refreshChats } = useChats()
+const { enabled: aiEnabled } = useAiFeatures()
+// A chat opened from a link still shows its history with AI features off.
+const showChats = computed(() => aiEnabled.value || route.path.startsWith('/dashboard/chat'))
 
 const sidebarOpen = ref(false)
 
 watch(loggedIn, () => {
-  refreshChats()
   sidebarOpen.value = false
+})
+
+watch([loggedIn, showChats], () => {
+  if (showChats.value) refreshChats()
 }, { immediate: true })
 
 const items = computed(() => groups.value?.flatMap(group => [
@@ -112,7 +118,7 @@ const userMenuItems = computed<DropdownMenuItem[][]>(() => {
 })
 
 defineShortcuts({
-  meta_o: () => navigateTo('/dashboard/chat')
+  meta_o: () => showChats.value && navigateTo('/dashboard/chat')
 })
 </script>
 
@@ -136,6 +142,7 @@ defineShortcuts({
 
       <template #default="{ collapsed }">
         <UButton
+          v-if="showChats"
           color="neutral"
           variant="subtle"
           size="sm"
@@ -156,7 +163,7 @@ defineShortcuts({
         />
 
         <UNavigationMenu
-          v-if="!collapsed"
+          v-if="!collapsed && showChats"
           :items="items"
           :collapsed="collapsed"
           orientation="vertical"
