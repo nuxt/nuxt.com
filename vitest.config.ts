@@ -6,16 +6,19 @@ export default defineConfig({
   test: {
     projects: [
       {
+        define: { 'import.meta.content.anchorLinks': '[]' },
         // Stub server utils imports
         resolve: {
           alias: {
+            '#content/highlight': fileURLToPath(new URL('./test/utils/content-runtime.ts', import.meta.url)),
+            '#content/storage': fileURLToPath(new URL('./test/utils/content-runtime.ts', import.meta.url)),
             '#shared': fileURLToPath(new URL('./shared', import.meta.url)),
-            '#server': fileURLToPath(new URL('./server', import.meta.url)),
-            '#agent-discovery': fileURLToPath(new URL('./test/stubs/agent-discovery.ts', import.meta.url))
+            '#server': fileURLToPath(new URL('./server', import.meta.url))
           }
         },
         test: {
           name: 'unit',
+          server: { deps: { inline: ['@nuxt/content'] } },
           exclude: [
             ...defaultExclude,
             '.data/**',
@@ -39,7 +42,11 @@ export default defineConfig({
           environmentOptions: {
             nuxt: {
               overrides: {
-                ogImage: { enabled: false }
+                // Skip the production snapshot build during test discovery.
+                dev: true,
+                content: { watch: false },
+                ogImage: { enabled: false },
+                experimental: { appManifest: false }
               }
             }
           }

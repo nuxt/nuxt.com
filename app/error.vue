@@ -1,7 +1,5 @@
 <script setup lang="ts">
 import type { NuxtError } from '#app'
-import type { ContentShas } from '#shared/types'
-import { searchInstanceKeys } from '#shared/utils/content'
 
 useSeoMeta({
   title: 'Page not found',
@@ -11,27 +9,6 @@ useSeoMeta({
 defineProps<{ error: NuxtError }>()
 
 const route = useRoute()
-const { version: docsVersion } = useDocsVersion()
-
-// Only the client-only search palette uses it.
-const { data: navigation } = useDocsNavigation({ deferred: true })
-
-const searchKeys = computed(() => searchInstanceKeys(docsVersion.value))
-// Client-only: an SSR value gets baked into the page's ISR entry and would pin search to a stale commit.
-const { data: searchShas } = useAsyncData(
-  computed(() => `content-heads:${searchKeys.value.join(',')}`),
-  () => $fetch<ContentShas>('/api/content/heads', {
-    query: { keys: searchKeys.value.join(',') }
-  }).catch((error) => {
-    console.error('[search] could not resolve the content heads', error)
-    return null
-  }),
-  { server: false, watch: [searchKeys] }
-)
-
-const navigationByVersion = computed(() => navigation.value ?? [])
-
-provide('searchShas', searchShas)
 </script>
 
 <template>
@@ -45,7 +22,7 @@ provide('searchShas', searchShas)
       <AppFooter />
 
       <ClientOnly>
-        <Search :navigation="navigationByVersion" />
+        <Search />
       </ClientOnly>
     </div>
   </UApp>

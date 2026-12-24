@@ -1,8 +1,9 @@
-import type { ComarkContent, NavigationItem } from 'comark-content'
+import type { NavigationItem } from '@nuxt/content'
+import { content } from '#server/content'
 import { docsPathPrefix, EXAMPLES_PATH_PREFIX, hasExamples, type DocVersion } from '#shared/utils/docs'
-import { cliInstanceKey, docsInstanceKey, moduleInstanceKey, type ContentInstanceKey } from '#shared/utils/content'
+import { cliInstanceKey, docsInstanceKey, instanceName, moduleInstanceKey } from '#shared/utils/content'
 import { cliDocsPathPrefix, hasCliDocs } from '#shared/utils/cli'
-import { MODULE_DOCS_NAMES, moduleDocsPathPrefix } from '#shared/utils/module-docs'
+import { MODULE_DOCS_NAMES, moduleDocsPathPrefix, moduleDocsRoot } from '#shared/utils/module-docs'
 
 /**
  * The command reference subtree for `version`.
@@ -10,10 +11,7 @@ import { MODULE_DOCS_NAMES, moduleDocsPathPrefix } from '#shared/utils/module-do
 export async function cliTree(version: DocVersion): Promise<NavigationItem[]> {
   if (!hasCliDocs(version)) return []
 
-  const content = await getInstanceAtHead(cliInstanceKey(version)).catch(() => null)
-  if (!content) return []
-
-  const nav = await content.navigation()
+  const nav = await content.from(instanceName(cliInstanceKey(version))).navigation().catch(() => [])
   const root = findByPath(nav, cliDocsPathPrefix(version))
 
   return root ? [root] : []
@@ -23,7 +21,7 @@ export async function cliTree(version: DocVersion): Promise<NavigationItem[]> {
  * The examples subtree. Not version-scoped: one subtree, linked from every version.
  */
 export async function examplesTree(): Promise<NavigationItem[]> {
-  const nav = await getInstanceAtHead('examples').then(content => content.navigation()).catch((error) => {
+  const nav = await content.from('examples').navigation().catch((error) => {
     console.error('[content] could not read the examples navigation — serving the tree without it', error)
     return null
   })
@@ -37,23 +35,12 @@ export async function examplesTree(): Promise<NavigationItem[]> {
 /**
  * Each hosted module's docs, rooted at its module page. Not version-scoped, like the examples.
  * A module whose docs cannot be read is left out rather than failing the tree.
- * `getInstance` lets a pull request preview read them through its own instances.
  */
-export async function moduleDocsTrees(getInstance: (key: ContentInstanceKey) => Promise<ComarkContent> = getInstanceAtHead): Promise<NavigationItem[]> {
-  const trees = await Promise.all(MODULE_DOCS_NAMES.map(name => getInstance(moduleInstanceKey(name))
-    .then(async (content) => {
-      const root = findByPath(await content.navigation(), moduleDocsPathPrefix(name))
-      if (!root) return undefined
-      // The root already is the module page (`index.md`): drop its duplicate child, but keep its
-      // title (`Quick Start`) for the search palette to label the page with, under the module's.
-      // Its icon, the header's Modules one, is what the search palette shows on the module's results.
-      const index = root.children?.find(item => item.path === root.path)
-      return {
-        ...root,
-        icon: root.icon || 'i-lucide-puzzle',
-        ...(index && index.title !== root.title ? { indexTitle: index.title } : {}),
-        children: root.children?.filter(item => item.path !== root.path)
-      }
+export async function moduleDocsTrees(): Promise<NavigationItem[]> {
+  const trees = await Promise.all(MODULE_DOCS_NAMES.map(name => content.from(instanceName(moduleInstanceKey(name))).navigation()
+    .then((nav) => {
+      const root = findByPath(nav, moduleDocsPathPrefix(name))
+      return root && moduleDocsRoot(root)
     })
     .catch((error) => {
       console.error(`[content] could not read the ${name} module docs navigation — serving the tree without it`, error)
@@ -68,12 +55,11 @@ export async function moduleDocsTrees(getInstance: (key: ContentInstanceKey) => 
  * `withExamples: false` leaves the examples out, for callers that list them once on their own.
  */
 export async function docTree(version: DocVersion, { withExamples = hasExamples(version) } = {}): Promise<NavigationItem[]> {
-  const [content, commands, examples] = await Promise.all([
-    getInstanceAtHead(docsInstanceKey(version)),
+  const [nav, commands, examples] = await Promise.all([
+    content.from(instanceName(docsInstanceKey(version))).navigation(),
     cliTree(version),
     withExamples ? examplesTree() : []
   ])
-  const nav = await content.navigation()
 
   // A prefixed source is wrapped in nodes for its prefix, so unwrap to the version root.
   const root = findByPath(nav, docsPathPrefix(version))
@@ -100,16 +86,6 @@ export async function docTree(version: DocVersion, { withExamples = hasExamples(
     ...(root ?? { title: 'Docs', path: docsPathPrefix(version) }),
     children
   }]
-}
-
-/**
- * The blog subtree the palette and the docs aside link to — grafted onto every version.
- */
-export async function blogTree(): Promise<NavigationItem[]> {
-  const site = await getInstanceAtHead('site')
-  const blog = findByPath(await site.navigation(), '/blog')
-
-  return blog ? [blog] : []
 }
 
 export function findByPath(items: NavigationItem[] | undefined, path: string): NavigationItem | undefined {

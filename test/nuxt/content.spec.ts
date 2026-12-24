@@ -1,6 +1,24 @@
-import { describe, expect, it } from 'vitest'
+import { registerEndpoint } from '@nuxt/test-utils/runtime'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { navPageFromPath, findTitleTemplate } from '../../app/utils/content'
-import type { NavigationItem } from 'comark-content'
+import type { NavigationItem } from '@nuxt/content'
+
+registerEndpoint('/api/l10n/fr/get/docs/4.x/guide', () => ({ data: { title: 'Guide FR' } }))
+registerEndpoint('/api/content/pull/nuxt/42/docs/4.x/get/docs/4.x/guide', () => ({ data: { title: 'Guide PR' } }))
+
+it('reads the same path from the localized and pull preview endpoints', async () => {
+  const locale = useDocsLocale()
+  const pull = usePullPreview()
+  onTestFinished(() => {
+    locale.value = undefined
+    pull.value = null
+  })
+  locale.value = 'fr'
+  expect((await useContent('docs:4.x').get('/docs/4.x/guide'))?.data.title).toBe('Guide FR')
+  locale.value = undefined
+  pull.value = { repo: 'nuxt', number: 42 }
+  expect((await useContent('docs:4.x').get('/docs/4.x/guide'))?.data.title).toBe('Guide PR')
+})
 
 describe('utils/content', () => {
   describe('navPageFromPath', () => {

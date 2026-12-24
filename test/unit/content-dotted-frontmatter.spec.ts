@@ -1,4 +1,4 @@
-import { generateNavigation } from 'comark-content/utils'
+import { generateNavigation } from '@nuxt/content/utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { dottedFrontmatter, hoistNavigationPrefix, unflattenDotted } from '../../server/utils/content/plugins/dotted-frontmatter'
 

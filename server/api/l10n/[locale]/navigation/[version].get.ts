@@ -1,4 +1,4 @@
-import type { NavigationItem } from 'comark-content'
+import type { NavigationItem } from '@nuxt/content'
 import { isDocVersion } from '#shared/utils/docs'
 import { isL10nLocale, isLocalisedDocVersion, l10nNavigationPath } from '#shared/utils/l10n'
 import { navigationPath } from '#shared/utils/content'

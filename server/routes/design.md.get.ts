@@ -1,11 +1,11 @@
 import { renderMarkdown } from 'comark/render'
+import { content } from '#server/content'
 import { getAgentSiteUrl } from '#agent-discovery'
 
 export default defineCachedEventHandler(async (event) => {
   const domain = getAgentSiteUrl(event)
 
-  const content = await getInstanceAtHead('site')
-  const document = await content.get('/design')
+  const document = await content.from('site').get('/design')
   if (!document) {
     throw createError({ statusCode: 404, statusMessage: 'Not found' })
   }

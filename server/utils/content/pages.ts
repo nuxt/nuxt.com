@@ -1,4 +1,5 @@
-import type { ContentInstanceKey } from '#shared/utils/content'
+import { content } from '#server/content'
+import { instanceName, type ContentInstanceKey } from '#shared/utils/content'
 
 // TODO: use comark types
 export interface ContentPage {
@@ -16,8 +17,7 @@ export async function listInstancePages(
   key: ContentInstanceKey,
   opts: { dir?: string } = {}
 ): Promise<ContentPage[]> {
-  const content = await getInstanceAtHead(key)
-  const items = await content.list()
+  const items = await content.from(instanceName(key)).list()
   const prefix = opts.dir ? `${opts.dir}/` : undefined
 
   return items

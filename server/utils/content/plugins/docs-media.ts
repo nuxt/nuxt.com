@@ -1,6 +1,6 @@
 import type { Node } from 'comark'
 import { visit } from 'comark/utils'
-import type { ContentPlugin } from 'comark-content'
+import type { ContentPlugin } from '@nuxt/content'
 import { hasProtocol, joinURL } from 'ufo'
 
 /** The attributes of each element that name a media file. */

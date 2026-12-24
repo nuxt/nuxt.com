@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { content } from '#server/content'
 import type { BlogAuthorFrontmatter, TemplateCheck } from '#shared/types'
 import { blogAuthors } from '#shared/utils/blog'
 import { defineHandler, readValidatedBody } from 'nuxt/server'
@@ -33,7 +34,7 @@ export default defineHandler(async (event) => {
   ]).parse)
 
   if (body.kind === 'showcase') {
-    const page = await (await getInstanceAtHead('site')).get('/showcase')
+    const page = await content.from('site').get('/showcase')
     const websites = (page?.data?.websites ?? []) as Array<{ name: string, url: string, industry?: string }>
 
     return {

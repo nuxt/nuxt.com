@@ -1,19 +1,43 @@
 <script setup lang="ts">
-import type { NavigationItem, SearchOptions, SearchResult } from 'comark-content'
+import type { NavigationItem, SearchOptions, SearchResult } from '@nuxt/content'
+import { hasModuleDocsSearch, instanceName, moduleInstanceKey } from '#shared/utils/content'
+import { MODULE_DOCS_NAMES, moduleDocsRoot } from '#shared/utils/module-docs'
 
-const props = defineProps<{
-  navigation?: NavigationItem[]
-}>()
-
-const { search, status, load } = useSearch()
+const { search, status, load, navigation: workerNavigation } = useSearch()
+const { version } = useDocsVersion()
+const docs = useDocsNavigation({ deferred: true })
 const { searchGroups, searchLinks, searchTerm } = useNavigation()
-const { mapSearchResults } = useContentSearch()
+const { open, mapSearchResults } = useContentSearch()
 const { track } = useAnalytics()
+
+const modules = shallowRef<NavigationItem[]>([])
+// A partial navigation tree would filter out docs hits in UContentSearch.
+const navigation = computed(() => docs.data.value?.length ? [...docs.data.value, ...modules.value] : [])
+
+watch(open, (visible) => {
+  if (visible && !docs.data.value?.length) docs.execute({ dedupe: 'defer' })
+}, { immediate: true })
+
+watch(status, (state, _, onCleanup) => {
+  if (state !== 'ready' || !hasModuleDocsSearch(version.value)) return
+
+  // Ignore a previous version's response if the worker switches snapshots mid-read.
+  let current = true
+  onCleanup(() => {
+    current = false
+    modules.value = []
+  })
+  workerNavigation(MODULE_DOCS_NAMES.map(name => instanceName(moduleInstanceKey(name))))
+    .then((tree) => {
+      if (current) modules.value = navPageFromPath('/modules', tree)?.children?.map(moduleDocsRoot) ?? []
+    })
+    .catch(error => console.error('[search] could not load module navigation', error))
+}, { immediate: true, flush: 'sync' })
 
 // A module docs root is both the module and its `index.md` page: label the page with its own title
 // (`Nuxt Fonts > Quick Start`), not the module's again (`Nuxt Fonts > Nuxt Fonts`).
-const indexRoots = computed(() => new Map(props.navigation
-  ?.filter(item => typeof item.indexTitle === 'string')
+const indexRoots = computed(() => new Map(modules.value
+  .filter(item => typeof item.indexTitle === 'string')
   .map(item => [item.path, item])))
 
 async function searchWithIndexTitles(query: string, opts?: SearchOptions): Promise<SearchResult[]> {
@@ -61,8 +85,8 @@ useAgentTool(defineAgentTool<{ query: string }>({
 // index loads or when the search fails, so those don't count as empty.
 watchDebounced(searchTerm, async (term) => {
   if (!term) return
-  const results = status.value === 'ready' ? await search(term, { limit: fuse.resultLimit }).catch(() => undefined) : undefined
-  track('Search Performed', { term, docsResults: results && mapSearchResults(results, props.navigation).length })
+  const results = status.value === 'ready' ? await searchWithIndexTitles(term, { limit: fuse.resultLimit }).catch(() => undefined) : undefined
+  track('Search Performed', { term, docsResults: results && mapSearchResults(results, navigation.value).length })
 }, { debounce: 500 })
 </script>
 
@@ -72,7 +96,7 @@ watchDebounced(searchTerm, async (term) => {
     :links="searchLinks"
     :groups="searchGroups"
     :navigation="navigation"
-    :search="searchWithIndexTitles"
+    :search="indexRoots.size ? searchWithIndexTitles : search"
     :search-status="status"
     :loading="status === 'loading'"
     :fuse="fuse"

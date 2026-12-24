@@ -1,10 +1,11 @@
 import { withLeadingSlash } from 'ufo'
+import { content } from '#server/content'
 import { isL10nLocale, isLocalisedPage } from '#shared/utils/l10n'
 import { createError, defineHandler, getRouterParam } from 'nuxt/server'
 
 /**
  * A localised docs page: the English page at the instance's head commit, with the translations of
- * the pinned bundle substituted. Same shape as `/api/content/<instance>/get/<path>`, plus `meta.l10n`.
+ * the pinned bundle substituted. Same shape as `/__nuxt_content/get/<path>`, plus `meta.l10n`.
  */
 export default defineHandler(async (event) => {
   const locale = getRouterParam(event, 'locale', { decode: true })
@@ -13,11 +14,10 @@ export default defineHandler(async (event) => {
     throw createError({ status: 404, statusText: 'Page not found' })
   }
 
-  const [content, bundle] = await Promise.all([
-    getInstanceAtHead(instanceFromPagePath(path)),
+  const [page, bundle] = await Promise.all([
+    content.from(instanceFromPagePath(path)).get(path),
     getL10nBundle(locale)
   ])
-  const page = await content.get(path)
   if (!page) {
     throw createError({ status: 404, statusText: 'Page not found' })
   }

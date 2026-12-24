@@ -1,67 +1,20 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { ContentInstanceKey } from '../../shared/utils/content'
+import { expect, it, vi } from 'vitest'
 import { instanceKeyFromSegments } from '../../server/utils/content/instances'
+import serve from '../../server/api/content/pull/[repo]/[number]/[...path].get'
 import { requestEvent } from '../utils/request-event'
 
-const PR_SHA = 'a'.repeat(40)
-const HEAD_SHA = 'b'.repeat(40)
+it('serves preview search snapshots through the same instance as the page', async () => {
+  const preview = { instanceKey: 'docs:5.x', sha: 'a'.repeat(40) }
+  const handler = vi.fn(() => new Response('{}'))
+  const getInstanceForPull = vi.fn(() => ({ handler }))
+  vi.stubGlobal('pullTargetFromEvent', () => ({ repo: 'nuxt', number: 1 }))
+  vi.stubGlobal('resolvePullPreview', async () => preview)
+  vi.stubGlobal('instanceKeyFromSegments', instanceKeyFromSegments)
+  vi.stubGlobal('getInstanceForPull', getInstanceForPull)
 
-/** The preview both routes resolve: `nuxt/nuxt#1`, targeting the 5.x docs. */
-const preview = {
-  target: { repo: 'nuxt', number: 1 },
-  title: '',
-  url: '',
-  sha: PR_SHA,
-  instanceKey: 'docs:5.x' as ContentInstanceKey,
-  files: []
-}
-
-/** The request each instance's `handler()` receives, by key. */
-const handled: Array<{ key: ContentInstanceKey, pathname: string }> = []
-const instanceFor = (key: ContentInstanceKey) => ({
-  handler: async (request: Request) => {
-    handled.push({ key, pathname: new URL(request.url).pathname })
-    return new Response('{}')
+  for (const path of ['get/docs/5.x/guide', 'snapshot/docs_5_x.json']) {
+    await serve(requestEvent(`/api/content/pull/nuxt/1/docs/5.x/${path}`, { params: { path: `docs/5.x/${path}` } }))
+    expect(getInstanceForPull).toHaveBeenLastCalledWith(preview, 'docs:5.x')
+    expect(handler).toHaveBeenLastCalledWith(expect.objectContaining({ url: `https://nuxt.com/__nuxt_content/${path}` }))
   }
-})
-
-/** The routes reach for these through Nitro's auto-imports. */
-vi.stubGlobal('pullTargetFromEvent', () => preview.target)
-vi.stubGlobal('resolvePullPreview', async () => preview)
-vi.stubGlobal('instanceKeyFromSegments', instanceKeyFromSegments)
-vi.stubGlobal('getInstanceAtPull', async (key: ContentInstanceKey) => instanceFor(key))
-
-const headRoute = (await import('../../server/api/content/pull/[repo]/[number]/head.get')).default
-const blobRoute = (await import('../../server/api/content/pull/[repo]/[number]/blob/[sha]/[...path].get')).default
-
-beforeEach(() => {
-  handled.length = 0
-})
-
-describe('GET /api/content/pull/:repo/:number/head', () => {
-  it('names the instance the PR replaces and its commit', async () => {
-    expect(await headRoute(requestEvent('/api/content/pull/nuxt/1/head'))).toEqual({ instanceKey: 'docs:5.x', sha: PR_SHA })
-  })
-})
-
-describe('GET /api/content/pull/:repo/:number/blob/:sha/...', () => {
-  const blob = (sha: string, path: string) => blobRoute(requestEvent(`/api/content/pull/nuxt/1/blob/${sha}/${path}`, {
-    params: { sha, path }
-  }))
-
-  it('serves a targeted instance at the PR\'s commit, under the instance\'s own base path', async () => {
-    await blob(PR_SHA, 'docs/5.x/manifest.json')
-
-    expect(handled).toEqual([{ key: 'docs:5.x', pathname: '/api/content/docs/5.x/manifest.json' }])
-  })
-
-  it('404s another commit or another instance, which would otherwise be cached forever', async () => {
-    await expect(blob(HEAD_SHA, 'docs/5.x/manifest.json')).rejects.toMatchObject({ statusCode: 404 })
-    await expect(blob(PR_SHA, 'docs/4.x/manifest.json')).rejects.toMatchObject({ statusCode: 404 })
-    expect(handled).toEqual([])
-  })
-
-  it('rejects a malformed commit before resolving anything', async () => {
-    await expect(blob('not-a-sha', 'docs/5.x/manifest.json')).rejects.toMatchObject({ statusCode: 400 })
-  })
 })

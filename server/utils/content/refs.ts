@@ -1,13 +1,9 @@
 import { createStorage } from 'unstorage'
 import { instanceSource } from './instances'
-import type { ContentInstanceKey } from '#shared/utils/content'
+import { content } from '#server/content'
+import { instanceName, type ContentInstanceKey } from '#shared/utils/content'
 
-/**
- * Ref pointers: which commit an instance's branch currently resolves to, and their cache.
- *
- * Nitro-only — `useRuntimeConfig()` and the ref storage cannot leave the server.
- * The GitHub query itself is in `commits.ts`, which the build module shares.
- */
+// Translation bundles live outside Nuxt Content and keep their own ref cache.
 
 /**
  * Bounds recovery when webhook delivery fails
@@ -61,8 +57,6 @@ export async function resolveContentSha(
     await expireGithubRef(key)
   }
 
-  // Shared with the build-time snapshot, which walks the built commit instead of a branch.
-  // One query, so the commit a snapshot is stored under is the one it is looked up by.
   let sha: string | undefined
   try {
     sha = await fetchLastContentCommit({
@@ -89,17 +83,7 @@ export async function resolveContentSha(
   return sha
 }
 
-/**
- * The commit `key`'s source reads
- * - in dev the branch name
- * - otherwise the latest commit that touched that source's content directory
- */
-export async function resolveInstanceSha(
-  key: ContentInstanceKey,
-  opts: { refresh?: boolean } = {}
-): Promise<string> {
-  const { source } = instanceSource(key)
-
-  // `resolveContentSha` itself returns `branch` unresolved in dev.
-  return resolveContentSha(source.repo, source.branch, source.contentDir, opts)
+export async function resolveInstanceSha(key: ContentInstanceKey): Promise<string> {
+  const manifest = await content.from(instanceName(key)).manifest()
+  return manifest.ref ?? instanceSource(key).source.branch
 }

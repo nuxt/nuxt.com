@@ -1,5 +1,5 @@
 import { matchGlossary, recordStatus, sentenceDiff, type Glossary } from '@diglot/core'
-import type { ContentFile } from 'comark-content'
+import type { ContentFile } from '@nuxt/content'
 import type { L10nEditorSegment } from '../../../shared/utils/l10n'
 import type { L10nBundle } from './bundle'
 import { pageSegments } from './write'
