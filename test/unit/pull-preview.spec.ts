@@ -238,20 +238,23 @@ it('reuses previews and disposes the oldest commit only within its source', asyn
 })
 
 describe('pullPages', () => {
-  it('keeps changed pages when the registry evicts a preview during initialization', async () => {
+  it('keeps changed pages and navigation when the registry evicts a preview during initialization', async () => {
     const { getInstanceAtPull } = await import('../../server/utils/content/pull')
     const { createNuxtContent } = await import('@nuxt/content/server')
     const factory = await import('../../utils/factory')
-    const source = { keys: () => ['blog/test.md'], getItem: () => '# Test', getItemRaw: () => null }
+    const source = { keys: () => ['docs/4.x/test.md'], getItem: () => '# Test', getItemRaw: () => null }
     vi.spyOn(factory, 'createStandaloneInstance').mockReturnValueOnce(createNuxtContent({
-      name: 'site', source: { ...source, withRef: () => source }
+      name: 'docs_4_x', source: { ...source, withRef: () => source }
     }))
-    const pages = pullPages({
-      target: { repo: 'nuxt.com', number: 1 }, title: '', url: '', sha: SHA, instanceKey: 'site', files: changed('content/blog/test.md')
-    })
-    for (let i = 0; i < 8; i++) getInstanceAtPull('site', String(i).repeat(40))
+    const preview = {
+      target: target(1), title: '', url: '', sha: SHA, instanceKey: 'docs:4.x' as const, files: changed('docs/docs/4.x/test.md')
+    }
+    const pages = pullPages(preview)
+    const navigation = pullNavigation('4.x', preview)
+    for (let i = 0; i < 8; i++) getInstanceAtPull('docs:4.x', String(i).repeat(40))
 
-    expect(await pages).toMatchObject([{ path: '/blog/test' }])
+    expect(await pages).toMatchObject([{ path: '/docs/4.x/test' }])
+    expect((await navigation)[0]?.children).toMatchObject([{ path: '/docs/4.x/test' }])
   })
 
   it('maps changed files to the pages of the instance it replaces', async () => {
@@ -355,6 +358,15 @@ describe('pullLandingPath', () => {
 
 describe('pullNavigation', () => {
   const nav = (path: string, children?: NavigationItem[]) => ({ title: path, path, ...(children ? { children } : {}) }) as NavigationItem
+
+  it('does not silently omit the commands when previewing the CLI fails', async () => {
+    pullNav.mockImplementationOnce(() => {
+      throw createError({ statusCode: 503 })
+    })
+    await expect(pullNavigation('4.x', {
+      target: { repo: 'cli', number: 1 }, title: '', url: '', sha: SHA, instanceKey: 'cli:4.x', files: []
+    })).rejects.toMatchObject({ statusCode: 503 })
+  })
 
   it('reads the PR\'s instances and grafts the others like production', async () => {
     pullNav.mockReturnValue([nav('/docs/4.x', [

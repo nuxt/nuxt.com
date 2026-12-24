@@ -221,9 +221,20 @@ export function getInstanceAtPull(key: ContentInstanceKey, sha: string): Content
   return refs.get(sha)!
 }
 
-/** The instance serving `key` in this preview: the PR's head commit if it replaces `key`, production otherwise. */
-export function getInstanceForPull(preview: PullPreview, key: ContentInstanceKey): ContentInstance {
-  return key === preview.instanceKey ? getInstanceAtPull(key, preview.sha) : content.from(instanceName(key))
+/** Eviction can leave a read with an empty manifest. Retry once at the same commit. */
+export async function readPullInstance<T>(preview: PullPreview | undefined, key: ContentInstanceKey, read: (instance: ContentInstance) => Promise<T>): Promise<T> {
+  if (preview?.instanceKey !== key) return read(content.from(instanceName(key)))
+
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const pinned = getInstanceAtPull(key, preview.sha)
+    try {
+      const result = await read(pinned)
+      if (pinned.status !== 'disposed') return result
+    } catch (error) {
+      if (pinned.status !== 'disposed') throw error
+    }
+  }
+  throw createError({ status: 503, statusText: 'Preview temporarily unavailable' })
 }
 
 /** The `:repo` and `:number` route params, validated. */
@@ -253,26 +264,20 @@ export async function pullPages(preview: PullPreview): Promise<PullPreviewSummar
   const dir = instanceContentDir(preview.instanceKey)
   // comark-content gives `.navigation.yml` a path but it's no page
   const files = preview.files.filter(file => file.path.startsWith(dir) && !isNavigationConfig(file.path))
-  let pinned = getInstanceAtPull(preview.instanceKey, preview.sha)
   const production = files.some(file => file.removed) ? content.from(instanceName(preview.instanceKey)) : undefined
-  await Promise.all([pinned.init(), production?.init()])
+  return readPullInstance(preview, preview.instanceKey, async (pinned) => {
+    await Promise.all([pinned.init(), production?.init()])
 
-  // Eviction during init can leave the manifest empty. Retry once before reading it.
-  if (pinned.status === 'disposed') {
-    pinned = getInstanceAtPull(preview.instanceKey, preview.sha)
-    await pinned.init()
-    if (pinned.status === 'disposed') throw createError({ status: 503, statusText: 'Preview evicted during initialization' })
-  }
+    return files.flatMap((file) => {
+      const entry = (file.removed ? production : pinned)?.stat(file.path.slice(dir.length))
+      if (!entry?.path) return []
 
-  return files.flatMap((file) => {
-    const entry = (file.removed ? production : pinned)?.stat(file.path.slice(dir.length))
-    if (!entry?.path) return []
+      // A data entry links to the listing showing it
+      const page = previewedPage(entry.path)
+      if (!page) return []
 
-    // A data entry links to the listing showing it
-    const page = previewedPage(entry.path)
-    if (!page) return []
-
-    return [{ title: String(entry.data?.title || entry.path), path: page, removed: file.removed }]
+      return [{ title: String(entry.data?.title || entry.path), path: page, removed: file.removed }]
+    })
   })
 }
 
@@ -292,9 +297,8 @@ export async function pullLandingPath(preview: PullPreview): Promise<string> {
   const { prefix } = instanceSource(key).source
   if (prefix === '/') return prefix
 
-  const pinned = getInstanceAtPull(key, preview.sha)
-
-  return firstPagePath(findByPath(await pinned.navigation(), prefix)?.children) ?? prefix
+  const navigation = await readPullInstance(preview, key, instance => instance.navigation())
+  return firstPagePath(findByPath(navigation, prefix)?.children) ?? prefix
 }
 
 /** `items` with `nodes` inserted after the item at `path`, or at the end. */
@@ -310,16 +314,22 @@ function insertAfter(items: NavigationItem[], path: string, nodes: NavigationIte
  */
 export async function pullNavigation(version: DocVersion, preview: PullPreview): Promise<NavigationItem[]> {
   const subtree = async (key: ContentInstanceKey, path: string): Promise<NavigationItem[]> => {
-    const item = findByPath(await getInstanceForPull(preview, key).navigation(), path)
+    const navigation = await readPullInstance(preview, key, instance => instance.navigation())
+    const item = findByPath(navigation, path)
     return item ? [item] : []
+  }
+
+  // A graft is optional unless it's the source being previewed.
+  const graft = (key: ContentInstanceKey, path: string) => {
+    const items = subtree(key, path)
+    return key === preview.instanceKey ? items : items.catch(() => [])
   }
 
   const prefix = docsPathPrefix(version)
   const [[docs], commands, examples] = await Promise.all([
     subtree(docsInstanceKey(version), prefix),
-    // Optional grafts, as in production: losing one keeps the rest of the tree.
-    hasCliDocs(version) ? subtree(cliInstanceKey(version), cliDocsPathPrefix(version)).catch(() => []) : [],
-    hasExamples(version) ? subtree('examples', EXAMPLES_PATH_PREFIX).catch(() => []) : []
+    hasCliDocs(version) ? graft(cliInstanceKey(version), cliDocsPathPrefix(version)) : [],
+    hasExamples(version) ? graft('examples', EXAMPLES_PATH_PREFIX) : []
   ])
 
   // Examples after the API section, commands after its utils.
