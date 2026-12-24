@@ -64,7 +64,7 @@ export const wallpapers: Wallpaper[] = [{
   name: 'Signal',
   description: 'The peaks as the loading screen builds them, grain by grain.',
   logo: 'Icon', color: 'Green',
-  y: 78, wide: true
+  y: 50, wide: true
 }, {
   name: 'Galaxy',
   description: 'The gems that once floated across the Nuxt 2 homepage.',
