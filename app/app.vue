@@ -6,7 +6,7 @@ const colorMode = useColorMode()
 const route = useRoute()
 const { isAgentEnabled } = useNuxtAgent()
 const isChatRoute = computed(() => route.path.startsWith('/dashboard/chat') || route.path.startsWith('/admin/analytics'))
-const showAgent = computed(() => isAgentEnabled.value && !isChatRoute.value)
+const showAgent = computed(() => isAgentEnabled.value && !isChatRoute.value && route.meta.layout !== 'wallpapers')
 
 const { version: docsVersion } = useDocsVersion()
 const { track } = useAnalytics()
