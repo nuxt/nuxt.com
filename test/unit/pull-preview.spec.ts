@@ -35,7 +35,8 @@ vi.mock('#server/content', () => ({
 vi.mock('../../utils/factory', () => ({
   instanceSourceFor: () => ({}),
   createStandaloneInstance: () => ({
-    withRef: () => ({ init: pullInit, stat: pageStat, navigation: async () => pullNav() })
+    options: { source: { withRef: vi.fn() } },
+    withRef: () => ({ init: pullInit, stat: pageStat, navigation: async () => pullNav(), dispose: vi.fn(async () => {}) })
   })
 }))
 vi.stubGlobal('contentCacheDriver', () => undefined)
@@ -222,17 +223,17 @@ describe('resolvePullPreview', () => {
   })
 })
 
-it('keeps the eight most recently used source and commit pairs without initializing them', async () => {
+it('reuses previews and disposes the oldest commit only within its source', async () => {
   const { getInstanceAtPull } = await import('../../server/utils/content/pull')
   const docs = getInstanceAtPull('docs:5.x', SHA)
   const cli = getInstanceAtPull('cli:4.x', SHA)
   expect(cli).not.toBe(docs)
-  for (let i = 0; i < 6; i++) getInstanceAtPull('docs:5.x', String(i).repeat(40))
+  expect(getInstanceAtPull('docs:5.x', SHA)).toBe(docs)
+  for (let i = 0; i < 8; i++) getInstanceAtPull('docs:5.x', String(i).repeat(40))
 
-  expect(getInstanceAtPull('docs:5.x', SHA)).toBe(docs)
-  expect(getInstanceAtPull('docs:5.x', NEXT_SHA)).not.toBe(docs)
-  expect(getInstanceAtPull('docs:5.x', SHA)).toBe(docs)
-  expect(getInstanceAtPull('cli:4.x', SHA)).not.toBe(cli)
+  expect(docs.dispose).toHaveBeenCalledOnce()
+  expect(getInstanceAtPull('cli:4.x', SHA)).toBe(cli)
+  expect(cli.dispose).not.toHaveBeenCalled()
   expect(pullInit).not.toHaveBeenCalled()
 })
 

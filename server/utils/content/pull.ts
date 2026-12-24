@@ -2,6 +2,7 @@ import { createStorage } from 'unstorage'
 import { $fetch } from 'ofetch'
 import { getRouterParam, type RequestEvent } from 'nuxt/server'
 import type { ContentInstance, NavigationItem } from '@nuxt/content'
+import { createRefRegistry } from '@nuxt/content/server'
 import { content } from '#server/content'
 import type { PullPreviewSummary } from '#shared/types'
 import { cliDocsPathPrefix, hasCliDocs } from '#shared/utils/cli'
@@ -205,42 +206,19 @@ export async function resolvePullPreview(target: PullTarget): Promise<PullPrevie
   }
 }
 
-/** Unpinned bases previews pin, reading GitHub only: a PR never renders the local checkout. */
-const pullBases = new Map<ContentInstanceKey, ContentInstance>()
+const pullRefs = new Map<ContentInstanceKey, ReturnType<typeof createRefRegistry>>()
 
-function getPullBaseInstance(key: ContentInstanceKey): ContentInstance {
-  let base = pullBases.get(key)
-  if (!base) {
-    base = createStandaloneInstance(key, {
+/** Always pin a GitHub source, even when the live instance reads a local checkout. */
+export function getInstanceAtPull(key: ContentInstanceKey, sha: string): ContentInstance {
+  let refs = pullRefs.get(key)
+  if (!refs) {
+    refs = createRefRegistry(createStandaloneInstance(key, {
       source: instanceSourceFor(key, true),
       cache: { driver: contentCacheDriver(key) }
-    })
-    pullBases.set(key, base)
+    }))
+    pullRefs.set(key, refs)
   }
-  return base
-}
-
-/** Most pull request previews kept warm per server instance, least recently used evicted first. */
-const MAX_PULL_INSTANCES = 8
-
-const pullInstances = new Map<string, ContentInstance>()
-
-/**
- * The instance for `key` at a pull request's head commit.
- * Evicted instances are dropped, not disposed: a request may still be reading one.
- */
-export function getInstanceAtPull(key: ContentInstanceKey, sha: string): ContentInstance {
-  const id = `${key}@${sha}`
-  const instance = pullInstances.get(id) ?? getPullBaseInstance(key).withRef(sha)
-
-  pullInstances.delete(id)
-  pullInstances.set(id, instance)
-
-  if (pullInstances.size > MAX_PULL_INSTANCES) {
-    pullInstances.delete(pullInstances.keys().next().value!)
-  }
-
-  return instance
+  return refs.get(sha)!
 }
 
 /** The instance serving `key` in this preview: the PR's head commit if it replaces `key`, production otherwise. */
