@@ -100,6 +100,9 @@ describe('isPullContentPage', () => {
     expect(isPullContentPage('/modules/image')).toBe(true)
     expect(isPullContentPage('/modules/image/providers/cloudinary')).toBe(true)
     expect(isPullContentPage('/modules/imagekit')).toBe(false)
+    expect(isPullContentPage('/modules/content')).toBe(true)
+    expect(isPullContentPage('/modules/content/guide/sources')).toBe(true)
+    expect(isPullContentPage('/modules/contentful')).toBe(false)
     expect(isPullContentPage('/blogs')).toBe(false)
   })
 
