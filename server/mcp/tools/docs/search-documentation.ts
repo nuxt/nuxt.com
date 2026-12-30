@@ -4,9 +4,9 @@ import { getServerDocsIndex } from '../../../utils/mcp-docs-index'
 import type { CliDocVersion } from '#shared/utils/cli'
 
 const inputSchema = z.object({
-  query: z.string().min(2).describe('Keywords, API names, config keys, or an error code/message excerpt'),
-  version: z.enum(['3.x', '4.x', '5.x']).optional().default('4.x').describe('Nuxt docs version to search (default: 4.x)'),
-  scope: z.enum(['all', 'docs', 'deploy', 'modules', 'blog', 'examples', 'errors']).optional().default('all').describe('Restrict results to one section (default: all)')
+  query: z.string().min(2).describe('Keywords, API names, config keys, or error excerpt'),
+  version: z.enum(['3.x', '4.x', '5.x']).optional().default('4.x').describe('Docs version'),
+  scope: z.enum(['all', 'docs', 'deploy', 'modules', 'blog', 'examples', 'errors']).optional().default('all').describe('Section filter')
 })
 
 function scopePrefix(scope: z.output<typeof inputSchema>['scope'], version: CliDocVersion): string | undefined {
@@ -21,12 +21,9 @@ function scopePrefix(scope: z.output<typeof inputSchema>['scope'], version: CliD
 
 export default defineMcpTool({
   public: true,
-  description: `Full-text search across Nuxt docs (v3/v4/v5, including Nostics error codes and CLI), runnable examples, deploy guides, hosted module docs (/modules/<slug>), and release blog posts. Returns top matching sections with paths and anchors.
-
-Use first for Nuxt how-to questions, composables, config options, SSR/hydration, Nitro/routeRules, testing, or upgrading. Use keywords, not full sentences. For a known page path (e.g. /docs/4.x/directory-structure/server for server/api naming), call get-documentation-page directly.`,
+  description: 'Full-text keyword search across Nuxt docs (v3-v5, Nostics errors, CLI), examples, deploy guides, hosted module docs, and blog posts. Use first for Nuxt questions (keywords, not sentences); call get-documentation-page directly for known paths (e.g. /docs/4.x/directory-structure/server).',
   inputSchema: inputSchema.meta({ examples: [
-    { query: 'useFetch enabled conditional' },
-    { query: 'nitroLegacy routeRules', version: '5.x' },
+    { query: 'useFetch enabled' },
     { query: 'cloudflare preset', scope: 'deploy' }
   ] }),
   annotations: {

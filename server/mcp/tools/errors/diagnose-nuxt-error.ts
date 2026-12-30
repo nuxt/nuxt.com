@@ -10,9 +10,9 @@ import { searchGitHubIssues } from '../../../../layers/nuxi/server/utils/search-
 const NOSTICS_RE = /\b(?:NUXT_)?([EB]\d{1,4})\b/i
 
 const inputSchema = z.object({
-  query: z.string().min(2).max(300).describe('Nostics error code (e.g. "NUXT_E1001", "NUXT_B4025") or error/warning text (e.g. "INVALID_EXTERNAL_ID unctx", "css.devSourcemap")'),
-  version: z.enum(['4.x', '5.x']).optional().default('4.x').describe('Nuxt docs version for Nostics error pages (default: 4.x)'),
-  includeIssues: z.boolean().optional().default(true).describe('Also search live GitHub issues across nuxt, nuxt-modules, and nuxt-content (default: true)')
+  query: z.string().min(2).max(300).describe('Nostics code (e.g. "NUXT_E1001") or error/warning text'),
+  version: z.enum(['4.x', '5.x']).optional().default('4.x').describe('Nuxt docs version'),
+  includeIssues: z.boolean().optional().default(true).describe('Also search public GitHub issues')
 })
 
 const getResult = defineCachedFunction(async (event: H3Event, { query, version = '4.x', includeIssues = true }: z.output<typeof inputSchema>) => {
@@ -117,11 +117,10 @@ const getResult = defineCachedFunction(async (event: H3Event, { query, version =
 
 export default defineMcpTool({
   public: true,
-  description: `Diagnoses a Nuxt error code (Nostics NUXT_E*/NUXT_B*) or build/runtime error message by looking up official /docs/<version>/errors/* pages and searching recent GitHub issues across nuxt, nuxt-modules, and nuxt-content.`,
+  description: 'Diagnoses a Nuxt Nostics error code (NUXT_E*/NUXT_B*) or error message using official error docs and GitHub issues across nuxt, nuxt-modules, and nuxt-content.',
   inputSchema: inputSchema.meta({ examples: [
     { query: 'NUXT_E1001' },
-    { query: 'INVALID_EXTERNAL_ID unctx' },
-    { query: 'NUXT_B4025', includeIssues: false }
+    { query: 'INVALID_EXTERNAL_ID unctx' }
   ] }),
   annotations: {
     readOnlyHint: true,

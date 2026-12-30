@@ -6,7 +6,7 @@ import { getAgentDocument } from '#agent-discovery'
 
 const inputSchema = z.object({
   version: z.enum(['3.x', '4.x', '5.x']).optional().default('4.x').describe('Nuxt major version'),
-  sections: z.array(z.string()).optional().describe('Specific h2 section titles to return. If omitted, returns full guide.')
+  sections: z.array(z.string()).optional().describe('Specific h2 section titles (omit for full guide)')
 })
 
 const getResult = defineCachedFunction(async (event: H3Event, { version, sections }: z.output<typeof inputSchema>) => {
@@ -29,13 +29,9 @@ const getResult = defineCachedFunction(async (event: H3Event, { version, section
 
 export default defineMcpTool({
   public: true,
-  description: `Retrieves the official "Getting Started" introduction page for a given Nuxt major version.
-
-WHEN TO USE: When the user wants a high-level overview / setup guide for Nuxt without specifying a precise documentation page.
-WHEN NOT TO USE: For a specific page outside the introduction, prefer get-documentation-page.`,
+  description: 'Fetches the official Nuxt Getting Started introduction page for a major version (3.x, 4.x, 5.x). Prefer get-documentation-page for specific pages outside the intro.',
   inputSchema: inputSchema.meta({ examples: [
-    { version: '4.x' },
-    { version: '3.x', sections: ['Quick Start'] }
+    { version: '4.x' }
   ] }),
   annotations: {
     readOnlyHint: true,

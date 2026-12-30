@@ -8,10 +8,10 @@ import { CHANGELOG_REPOS } from '../../../utils/changelog'
 const MAX_TOTAL_CHARS = 16_000
 
 const inputSchema = z.object({
-  repo: z.enum(CHANGELOG_REPOS).optional().describe('Repository filter (e.g. "nuxt/nuxt", "nuxt/ui"). Omit for all tracked repos.'),
-  from: z.string().optional().describe('Exclusive lower semver bound (e.g. "4.5.2") to inspect releases after an installed version'),
+  repo: z.enum(CHANGELOG_REPOS).optional().describe('Repository filter; omit for all tracked repos'),
+  from: z.string().optional().describe('Exclusive lower semver bound (e.g. "4.5.2")'),
   to: z.string().optional().describe('Inclusive upper semver bound (e.g. "4.7.1")'),
-  limit: z.number().min(1).max(20).default(5).describe('Max releases to return (default: 5, max: 20)')
+  limit: z.number().min(1).max(20).default(5).describe('Max releases (1-20)')
 })
 
 const getResult = defineCachedFunction(async (_event: H3Event, { repo, from, to, limit }: z.output<typeof inputSchema>) => {
@@ -63,11 +63,10 @@ const getResult = defineCachedFunction(async (_event: H3Event, { repo, from, to,
 
 export default defineMcpTool({
   public: true,
-  description: `Retrieves recent releases and upgrade deltas for Nuxt core and official modules (latest 30 per repo). Pass from/to (e.g. from: "4.5.2", to: "4.7.1") to inspect changes across a dependency bump.`,
+  description: 'Fetches recent releases and upgrade deltas for Nuxt core and official modules (latest 30 per repo). Pass from/to semver bounds for upgrade diffs.',
   inputSchema: inputSchema.meta({ examples: [
     { repo: 'nuxt/nuxt', from: '4.5.2', to: '4.7.1' },
-    { repo: 'nuxt/ui', limit: 3 },
-    { limit: 5 }
+    { repo: 'nuxt/ui', limit: 3 }
   ] }),
   annotations: {
     readOnlyHint: true,

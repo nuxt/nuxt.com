@@ -23,12 +23,12 @@ function matchesCompatibility(range: string | undefined, target: '3.x' | '4.x' |
 }
 
 const inputSchema = z.object({
-  search: z.string().optional().describe('Keywords to match name, npm package, description, category, or provider (e.g. "google fonts", "cloudinary", "auth")'),
-  category: z.string().optional().describe('Category filter, case-insensitive (e.g. "Authentication", "UI Frameworks", "Backend & Database", "SEO"). Prefer search for keyword discovery.'),
-  compatibility: z.enum(['3.x', '4.x', '5.x']).optional().describe('Only modules whose compatibility.nuxt range covers this Nuxt major version'),
-  sort: z.enum(['downloads', 'stars', 'publishedAt', 'createdAt']).optional().default('downloads').describe('Sort field (default: downloads)'),
-  order: z.enum(['asc', 'desc']).optional().default('desc').describe('Sort order (default: desc)'),
-  includeStats: z.boolean().optional().describe('Include full stats object. Defaults to true when sorting by publishedAt or createdAt.')
+  search: z.string().optional().describe('Keywords matching name, npm, description, category, or provider'),
+  category: z.string().optional().describe('Case-insensitive category (e.g. "UI Frameworks", "SEO"). Prefer search.'),
+  compatibility: z.enum(['3.x', '4.x', '5.x']).optional().describe('Filter to modules supporting this Nuxt major'),
+  sort: z.enum(['downloads', 'stars', 'publishedAt', 'createdAt']).optional().default('downloads').describe('Sort field'),
+  order: z.enum(['asc', 'desc']).optional().default('desc').describe('Sort order'),
+  includeStats: z.boolean().optional().describe('Include full stats (defaults true for publishedAt/createdAt)')
 })
 
 const getResult = defineCachedFunction(async (event: H3Event, { search, category, compatibility, sort = 'downloads', order = 'desc', includeStats }: z.output<typeof inputSchema>) => {
@@ -160,11 +160,10 @@ const getResult = defineCachedFunction(async (event: H3Event, { search, category
 
 export default defineMcpTool({
   public: true,
-  description: `Discovers and filters official and community Nuxt modules by keywords, category, or Nuxt compatibility (3.x/4.x/5.x). Returns compatibility ranges, nuxt.care health scores, dedicated module MCP URLs, and hosted docs paths. Prefer get-module when you already know the exact slug or npm name.`,
+  description: 'Searches and filters Nuxt modules by keywords, category, or Nuxt compatibility (3.x/4.x/5.x), returning health scores, module MCP URLs, and docs paths. Use get-module for a known slug or npm name.',
   inputSchema: inputSchema.meta({ examples: [
     { search: 'auth', compatibility: '4.x' },
-    { search: 'google fonts' },
-    { category: 'UI Frameworks', sort: 'downloads' }
+    { category: 'UI Frameworks' }
   ] }),
   annotations: {
     readOnlyHint: true,

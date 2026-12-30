@@ -6,9 +6,9 @@ import type { BlogArticle } from '#shared/types'
 import { blogAuthors } from '#shared/utils/blog'
 
 const inputSchema = z.object({
-  search: z.string().optional().describe('Keywords to filter title, description, or tags'),
-  category: z.string().optional().describe('Category filter (e.g. "Release", "Engineering")'),
-  limit: z.number().int().min(1).max(100).optional().default(20).describe('Max posts to return, newest first (default: 20)')
+  search: z.string().optional().describe('Keywords matching title, description, or tags'),
+  category: z.string().optional().describe('Category filter (e.g. "Release")'),
+  limit: z.number().int().min(1).max(100).optional().default(20).describe('Max posts, newest first')
 })
 
 const getResult = defineCachedFunction(async (_event: H3Event, { search, category, limit = 20 }: z.output<typeof inputSchema>) => {
@@ -53,9 +53,8 @@ const getResult = defineCachedFunction(async (_event: H3Event, { search, categor
 
 export default defineMcpTool({
   public: true,
-  description: `Lists Nuxt blog posts newest-first with title, date, category, tags, and path (default 20; filter by search or category). Call get-blog-post for the full article.`,
+  description: 'Lists Nuxt blog posts newest-first with metadata and paths. Call get-blog-post for the full article.',
   inputSchema: inputSchema.meta({ examples: [
-    { limit: 10 },
     { search: '4.7', category: 'Release' }
   ] }),
   annotations: {

@@ -32,7 +32,7 @@ const getResult = defineCachedFunction(async (_event: H3Event) => {
 
 export default defineMcpTool({
   public: true,
-  description: `Lists all Nuxt deployment providers and hosting platforms with Nitro presets, categories, and paths. Use get-deploy-provider for one provider's full guide.`,
+  description: 'Lists Nuxt deployment providers with Nitro presets, categories, and paths. Use get-deploy-provider for one full guide.',
   annotations: {
     readOnlyHint: true,
     openWorldHint: false

@@ -38,6 +38,9 @@ Paths are returned by the tools; don't guess them.`,
     }
   }),
   anonymous: true,
+  // Public endpoint where OAuth Bearer tokens (not cookies or origin) are the auth boundary,
+  // so browser-based MCP clients and inspectors can connect cross-origin.
+  origin: false,
   // MCP Events (SEP-3415 poll and webhook delivery) for reactive release & blog notifications.
   eventsOptions: {
     storage: 'upstash',
@@ -55,7 +58,7 @@ Paths are returned by the tools; don't guess them.`,
   // do not file local filesystem/bash/editor or other MCP server bugs here.
   feedback: feedback({
     public: true,
-    description: 'Report a missing Nuxt docs/ecosystem capability or a broken/confusing tool on this Nuxt MCP server (nuxt.com) only — never for local editor, filesystem, shell, or other MCP server issues. Records a report only; does not change tools. Call at most once per task when stuck on a Nuxt MCP gap; omit secrets and personal data.'
+    description: 'Report a missing Nuxt docs capability or broken tool on this nuxt.com MCP server only (never local editor, shell, or other MCP issues). Records a report only; call at most once per task when stuck, omitting secrets and personal data.'
   }),
   observers: [posthog(mcpPostHogClient, { flush: true, serverBuild: process.env.VERCEL_GIT_COMMIT_SHA })]
 })

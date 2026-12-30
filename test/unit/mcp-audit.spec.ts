@@ -108,8 +108,7 @@ describe('MCP catalog audit', () => {
     const report = await auditMcpHandler(publicHandler, {
       strict: true,
       // `anonymous: true` adds OAuth `securitySchemes` metadata to each public tool entry.
-      maxCatalogTokens: 7000,
-      maxDescriptionLength: 1600
+      maxCatalogTokens: 4800
     })
 
     expect(report.issues).toEqual([])
@@ -117,6 +116,25 @@ describe('MCP catalog audit', () => {
     expect(report.catalog.toolCount).toBe(publicTools.length + 1)
     expect(report.catalog.promptCount).toBe(publicPrompts.length)
     expect(report.examples.found).toBeGreaterThan(0)
+  })
+
+  it('allows cross-origin browser requests on public /mcp while keeping origin protection on /mcp/admin', async () => {
+    const body = JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })
+    const headers = {
+      'content-type': 'application/json',
+      'accept': 'application/json, text/event-stream',
+      'origin': 'https://specforge.dev'
+    }
+
+    const publicRes = await publicHandler.fetch(new Request('http://localhost/mcp', { method: 'POST', headers, body }))
+    expect(publicRes.status).toBe(200)
+
+    const adminRes = await adminHandler.fetch(new Request('http://localhost/mcp/admin', {
+      method: 'POST',
+      headers: { ...headers, authorization: 'Bearer test' },
+      body
+    }))
+    expect(adminRes.status).toBe(403)
   })
 
   it('passes strict contract and token-budget checks on the admin /mcp/admin server', async () => {

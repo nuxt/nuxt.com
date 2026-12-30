@@ -12,9 +12,9 @@ const STOP_WORDS = new Set([
 ])
 
 const inputSchema = z.object({
-  version: z.enum(['3.x', '4.x', '5.x', 'all']).optional().default('4.x').describe('Documentation version to list'),
-  search: z.string().optional().describe('Keywords to filter title, path, and description. Recommended to avoid large results.'),
-  limit: z.number().int().min(1).max(200).optional().describe('Max pages to return (defaults to 50 when searching, 200 otherwise)')
+  version: z.enum(['3.x', '4.x', '5.x', 'all']).optional().default('4.x').describe('Docs version'),
+  search: z.string().optional().describe('Keywords filtering title, path, and description'),
+  limit: z.number().int().min(1).max(200).optional().describe('Max pages (default: 50 with search, 200 otherwise)')
 })
 
 const getResult = defineCachedFunction(async (event: H3Event, { version, search, limit }: z.output<typeof inputSchema>) => {
@@ -85,11 +85,9 @@ const getResult = defineCachedFunction(async (event: H3Event, { version, search,
 
 export default defineMcpTool({
   public: true,
-  description: `Lists Nuxt docs page titles and paths for a version (3.x, 4.x, 5.x, or all), optionally filtered by keywords. Prefer search-documentation for topic questions and get-documentation-page for known paths.`,
+  description: 'Lists Nuxt docs page titles and paths for a version, optionally filtered by keywords. Prefer search-documentation for topic queries.',
   inputSchema: inputSchema.meta({ examples: [
-    { search: 'data fetching', version: '4.x' },
-    { search: 'middleware' },
-    { version: '5.x', search: 'upgrade' }
+    { search: 'data fetching', version: '4.x' }
   ] }),
   annotations: {
     readOnlyHint: true,

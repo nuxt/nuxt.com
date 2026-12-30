@@ -9,8 +9,8 @@ import type { Module, ModuleHealth } from '#shared/types'
 import { hasModuleDocs, moduleDocsPathPrefix } from '#shared/utils/module-docs'
 
 const inputSchema = z.object({
-  slug: z.string().describe('Module slug ("ui", "i18n", "image") or npm package name ("@nuxt/ui", "@nuxtjs/i18n")'),
-  includeReadme: z.boolean().optional().default(true).describe('Include truncated README markdown (default: true; set false for metadata/compatibility only)')
+  slug: z.string().describe('Module slug (e.g. "ui") or npm name (e.g. "@nuxt/ui")'),
+  includeReadme: z.boolean().optional().default(true).describe('Include truncated README markdown')
 })
 
 function moduleRedirectFor(pkgOrSlug: string): string | undefined {
@@ -153,10 +153,9 @@ const getResult = defineCachedFunction(async (event: H3Event, { slug, includeRea
 
 export default defineMcpTool({
   public: true,
-  description: `Retrieves details for one Nuxt module by slug ("ui", "i18n") or npm name ("@nuxt/ui", "@nuxtjs/i18n"): compatibility, version, nuxt.care health, dedicated MCP server URL, providers, hosted docs path, and README. Use list-modules to search when unsure of the name.`,
+  description: 'Fetches one Nuxt module by slug or npm name: compatibility, version, nuxt.care health, MCP URL, providers, docs path, and README. Use list-modules to search.',
   inputSchema: inputSchema.meta({ examples: [
-    { slug: '@nuxt/ui' },
-    { slug: '@nuxtjs/i18n', includeReadme: false }
+    { slug: '@nuxt/ui' }
   ] }),
   annotations: {
     readOnlyHint: true,
