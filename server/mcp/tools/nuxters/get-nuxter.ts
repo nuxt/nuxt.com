@@ -6,8 +6,8 @@ import { NUXTERS_CORE_MULTIPLIER, NUXTERS_CORE_REPOS, isNuxtersPeriod, nuxterFor
 import { countryName } from '#shared/utils/nuxters-countries'
 
 const inputSchema = z.object({
-  username: z.string().trim().min(1).max(39).describe('GitHub username, case-insensitive (e.g., "danielroe")'),
-  period: z.string().optional().default('all').describe('"all" (default), "30d", "12m", or a year from 2016 such as "2024"')
+  username: z.string().trim().min(1).max(39).describe('GitHub username (case-insensitive)'),
+  period: z.string().optional().default('all').describe('"all", "30d", "12m", or a year since 2016')
 })
 
 const getResult = defineCachedFunction(async (event: H3Event, { username, period = 'all' }: z.output<typeof inputSchema>) => {
@@ -70,10 +70,9 @@ const getResult = defineCachedFunction(async (event: H3Event, { username, period
 
 export default defineMcpTool({
   public: true,
-  description: `Retrieves one Nuxter's contribution stats, rank, modules, and blog posts by GitHub username for "all", "30d", "12m", or a year. Core repos (${NUXTERS_CORE_REPOS.join(', ')}) count ${NUXTERS_CORE_MULTIPLIER}x for merged PRs, helpful issues, and helpful comments. Use list-nuxters to rank or search contributors.`,
+  description: `Fetches one Nuxter profile (rank, score, modules, blog posts) by GitHub username for a period. Core repos (${NUXTERS_CORE_REPOS.join(', ')}) count ${NUXTERS_CORE_MULTIPLIER}x. Use list-nuxters to search.`,
   inputSchema: inputSchema.meta({ examples: [
-    { username: 'danielroe' },
-    { username: 'atinux', period: '2024' }
+    { username: 'danielroe', period: '2024' }
   ] }),
   annotations: {
     readOnlyHint: true,

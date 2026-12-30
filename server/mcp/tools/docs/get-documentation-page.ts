@@ -125,11 +125,8 @@ const getResult = defineCachedFunction(async (event: H3Event, { path, sections }
 
 export default defineMcpTool({
   public: true,
-  description: `Retrieves a Nuxt docs page by exact path (from search-documentation or list-documentation-pages). Use sections to read specific h2 headings on long pages.
-
-Paths: composables /docs/4.x/api/composables/<kebab>, utils /docs/4.x/api/utils/<kebab>, app/ /docs/4.x/directory-structure/app/<name>, server routes /docs/4.x/directory-structure/server (sections ["Server Routes", "Recipes"]), upgrade /docs/4.x/getting-started/upgrade, rendering /docs/4.x/guide/concepts/rendering, runtimeConfig /docs/4.x/guide/going-further/runtime-config, hydration /docs/4.x/guide/best-practices/hydration.`,
+  description: 'Fetches a Nuxt docs page by exact path (from search-documentation or list-documentation-pages). Under /docs/4.x/: api/composables/<kebab>, api/utils/<kebab>, directory-structure/app/<name>, directory-structure/server (sections ["Server Routes", "Recipes"]), getting-started/upgrade.',
   inputSchema: inputSchema.meta({ examples: [
-    { path: '/docs/4.x/getting-started/introduction' },
     { path: '/docs/4.x/directory-structure/app/components', sections: ['Usage'] }
   ] }),
   annotations: {

@@ -15,8 +15,8 @@ function normalizeDeployPath(raw: string): string {
 }
 
 const inputSchema = z.object({
-  path: z.string().max(200).describe('Deploy provider path or slug (e.g. "/deploy/vercel" or "cloudflare")'),
-  sections: z.array(z.string()).max(20).optional().describe('Specific h2 section titles to return.')
+  path: z.string().max(200).describe('Provider path or slug (e.g. "/deploy/vercel" or "cloudflare")'),
+  sections: z.array(z.string()).max(20).optional().describe('Specific h2 section titles')
 })
 
 const getResult = defineCachedFunction(async (event: H3Event, { path, sections }: z.output<typeof inputSchema>) => {
@@ -54,9 +54,8 @@ const getResult = defineCachedFunction(async (event: H3Event, { path, sections }
 
 export default defineMcpTool({
   public: true,
-  description: `Retrieves the deployment guide for one hosting provider by path or slug (e.g. "/deploy/vercel", "cloudflare", "netlify", "aws-amplify", "docker"). Use list-deploy-providers to compare options.`,
+  description: 'Fetches the deployment guide for one hosting provider by path or slug (e.g. "vercel", "cloudflare", "docker"). Use list-deploy-providers to list options.',
   inputSchema: inputSchema.meta({ examples: [
-    { path: '/deploy/vercel' },
     { path: 'cloudflare', sections: ['Setup'] }
   ] }),
   annotations: {

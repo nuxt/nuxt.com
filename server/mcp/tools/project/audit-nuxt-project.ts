@@ -20,8 +20,8 @@ function deprecatedRedirectFor(pkg: string): string | undefined {
 const inputSchema = z.object({
   dependencies: z.record(z.string().max(214), z.string().max(100))
     .refine(deps => Object.keys(deps).length <= 500, 'Too many dependencies (max 500)')
-    .describe('Map of package names to version ranges from package.json (dependencies + devDependencies)'),
-  target: z.enum(['4.x', '5.x']).optional().default('4.x').describe('Target Nuxt major version to audit against (default: 4.x)')
+    .describe('Package names to version ranges from package.json'),
+  target: z.enum(['4.x', '5.x']).optional().default('4.x').describe('Target Nuxt major version')
 })
 
 async function loadRegistryModules(event: H3Event): Promise<Module[] | undefined> {
@@ -136,9 +136,9 @@ async function auditProject(event: H3Event, { dependencies, target = '4.x' }: z.
 
 export default defineMcpTool({
   public: true,
-  description: `Audits a Nuxt project's package.json dependencies against Nuxt 4.x or 5.x in one call. Checks installed Nuxt modules against the live registry and nuxt.care health, flags deprecated packages, and lists dedicated MCP servers for installed modules.`,
+  description: 'Audits package.json dependencies against Nuxt 4.x or 5.x: checks module compatibility and nuxt.care health, flags deprecated packages, and lists module MCP URLs.',
   inputSchema: inputSchema.meta({ examples: [
-    { dependencies: { 'nuxt': '^4.6.4', '@nuxt/ui': '^4.11.0', '@nuxtjs/google-fonts': '^3.2.0' }, target: '4.x' }
+    { dependencies: { 'nuxt': '^4.6.4', '@nuxt/ui': '^4.11.0' }, target: '4.x' }
   ] }),
   annotations: {
     readOnlyHint: true,

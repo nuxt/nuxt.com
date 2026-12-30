@@ -6,11 +6,11 @@ import { NUXTERS_CORE_MULTIPLIER, NUXTERS_CORE_REPOS, isNuxtersPeriod, nuxterCou
 import { countryName } from '#shared/utils/nuxters-countries'
 
 const inputSchema = z.object({
-  period: z.string().optional().default('all').describe('"all" (default), "30d", "12m", or a year from 2016 such as "2024"'),
-  country: z.string().trim().optional().describe('ISO 3166-1 alpha-2 country code such as "FR": only the Nuxters from that country'),
-  search: z.string().trim().max(39).optional().describe('Part of a GitHub username to search for'),
-  limit: z.number().int().min(1).max(50).optional().default(10).describe('Number of entries, 1 to 50 (default 10)'),
-  offset: z.number().int().min(0).optional().default(0).describe('Entries to skip, for the next pages (ignored with search)')
+  period: z.string().optional().default('all').describe('"all", "30d", "12m", or a year since 2016 (e.g. "2024")'),
+  country: z.string().trim().optional().describe('ISO 3166-1 alpha-2 code (e.g. "FR")'),
+  search: z.string().trim().max(39).optional().describe('GitHub username substring'),
+  limit: z.number().int().min(1).max(50).optional().default(10).describe('Max entries (1-50)'),
+  offset: z.number().int().min(0).optional().default(0).describe('Entries to skip (ignored with search)')
 })
 
 const getResult = defineCachedFunction(async (event: H3Event, { period = 'all', country: requestedCountry, search, limit = 10, offset = 0 }: z.output<typeof inputSchema>) => {
@@ -55,12 +55,10 @@ const getResult = defineCachedFunction(async (event: H3Event, { period = 'all', 
 
 export default defineMcpTool({
   public: true,
-  description: `Lists Nuxters (Nuxt ecosystem contributors) ranked by score for a period ("all", "30d", "12m", or a year), optionally filtered by ISO country code or username search. Core repos (${NUXTERS_CORE_REPOS.join(', ')}) count ${NUXTERS_CORE_MULTIPLIER}x. Use get-nuxter for one username's full stats.`,
+  description: `Lists Nuxters contributors ranked by score for a period, optionally filtered by country or username. Core repos (${NUXTERS_CORE_REPOS.join(', ')}) count ${NUXTERS_CORE_MULTIPLIER}x. Use get-nuxter for one profile.`,
   inputSchema: inputSchema.meta({ examples: [
-    { period: 'all' },
     { period: '2024', limit: 20 },
-    { country: 'FR' },
-    { search: 'dan' }
+    { country: 'FR' }
   ] }),
   annotations: {
     readOnlyHint: true,

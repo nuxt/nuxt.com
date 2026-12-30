@@ -46,10 +46,9 @@ const getResult = defineCachedFunction(async (event: H3Event, { path }: z.output
 
 export default defineMcpTool({
   public: true,
-  description: `Retrieves the full content of one Nuxt blog post by path or slug (e.g. "/blog/v4", "/blog/v3", "/blog/nuxt-on-the-edge"). Use list-blog-posts when you don't know the exact path.`,
+  description: 'Fetches one Nuxt blog post by path or slug (e.g. "/blog/v4" or "v4"). Use list-blog-posts to browse.',
   inputSchema: inputSchema.meta({ examples: [
-    { path: '/blog/v4' },
-    { path: '/blog/nuxt-on-the-edge' }
+    { path: '/blog/v4' }
   ] }),
   annotations: {
     readOnlyHint: true,
