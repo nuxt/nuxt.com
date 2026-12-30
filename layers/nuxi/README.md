@@ -144,7 +144,7 @@ Nothing in `coder` is built for `nuxt/nuxt.com`. Its tools take the repository a
 To open Nuxi to a repository:
 
 1. Install the `nuxi-code` App on it. An App installed on a whole account covers every repository of that account.
-2. Give the account of `NUXI_GITHUB_ATTACHMENTS_PAT` write access to it.
+2. Give the account of `NUXI_GITHUB_ATTACHMENTS_PAT` write access to it, and add it to the repositories its fine-grained token can access.
 3. Put how it installs and runs in its own `AGENTS.md` or README. Add a section to `coder/instructions.md` only for what those can't hold, like the notes on `nuxt/nuxt.com`.
 
 Letting people outside the Nuxt team use Nuxi on their own repositories needs more. None of it is built:
