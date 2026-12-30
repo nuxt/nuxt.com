@@ -22,7 +22,9 @@ function fakeGithub(routes: Record<string, unknown>) {
     const url = new URL(String(input))
     const call = `${init?.method ?? 'GET'} ${url.origin}${url.pathname}`
     requests.push({ call, url, headers: new Headers(init?.headers), body: init?.body })
-    return call in routes ? Response.json(routes[call]) : Response.json({ message: 'Not Found' }, { status: 404 })
+    if (!(call in routes)) return Response.json({ message: 'Not Found' }, { status: 404 })
+    const body = routes[call]
+    return typeof body === 'string' ? new Response(body) : Response.json(body)
   }) as typeof fetch
   return { fetchImpl, requests }
 }
@@ -261,7 +263,9 @@ describe('media types', () => {
 describe('publishMedia', () => {
   const REPOSITORY = 'GET https://api.github.com/repos/nuxt/ui'
   const UPLOAD = 'POST https://uploads.github.com/user-attachments/assets'
+  const RENDER = 'POST https://api.github.com/markdown'
   const url = 'https://github.com/user-attachments/assets/1b2c'
+  const signedUrl = 'https://private-user-images.githubusercontent.com/1/1b2c'
   const clip = { repository: 'nuxt/ui', name: 'header-menu.mp4', bytes: MP4 }
 
   beforeEach(() => {
@@ -272,17 +276,26 @@ describe('publishMedia', () => {
   })
 
   it('attaches the file to the repository with the personal access token and returns the URL GitHub serves', async () => {
-    const { fetchImpl, requests } = fakeGithub({ [REPOSITORY]: { id: 42 }, [UPLOAD]: { url }, [`GET ${url}`]: {} })
+    const { fetchImpl, requests } = fakeGithub({ [REPOSITORY]: { id: 42 }, [UPLOAD]: { url }, [RENDER]: `<video src="${signedUrl}?jwt=a&amp;b=c" controls></video>`, [`GET ${signedUrl}`]: {} })
 
     expect(await publishMedia({ ...clip, fetchImpl })).toEqual({ url, mediaType: 'video/mp4', bytes: MP4.byteLength })
-    expect(requests.map(request => request.call)).toEqual([REPOSITORY, UPLOAD, `GET ${url}`])
+    expect(requests.map(request => request.call)).toEqual([REPOSITORY, UPLOAD, RENDER, `GET ${signedUrl}`])
 
     const upload = requests[1]!
     expect(Object.fromEntries(upload.url.searchParams)).toEqual({ name: 'header-menu.mp4', content_type: 'video/mp4', repository_id: '42' })
     expect(upload.headers.get('content-type')).toBe('application/octet-stream')
     expect(upload.body).toEqual(Buffer.from(MP4))
-    // Nothing references the attachment yet, so it is read back with the token too.
-    expect(requests.map(request => request.headers.get('authorization'))).toEqual(Array(3).fill('Bearer attachments-pat'))
+    expect(JSON.parse(String(requests[2]!.body))).toMatchObject({ text: url, context: 'nuxt/ui' })
+    expect(requests[3]!.url.search).toBe('?jwt=a&b=c')
+    // The signed link is on another host, which must not receive the token.
+    expect(requests.map(request => request.headers.get('authorization'))).toEqual([...Array(3).fill('Bearer attachments-pat'), null])
+  })
+
+  it('checks an image through the link GitHub embeds it with', async () => {
+    const { fetchImpl, requests } = fakeGithub({ [REPOSITORY]: { id: 42 }, [UPLOAD]: { url }, [RENDER]: `<p><a href="${url}"><img src="${signedUrl}?jwt=a" alt=""></a></p>`, [`GET ${signedUrl}`]: {} })
+
+    expect(await publishMedia({ ...clip, name: 'header-menu.png', bytes: PNG, fetchImpl })).toMatchObject({ url, mediaType: 'image/png' })
+    expect(JSON.parse(String(requests[2]!.body))).toMatchObject({ text: `![](${url})` })
   })
 
   it('sends nothing to GitHub without the token', async () => {
@@ -312,9 +325,15 @@ describe('publishMedia', () => {
   })
 
   it('reports a URL that does not load instead of returning it', async () => {
-    const { fetchImpl } = fakeGithub({ [REPOSITORY]: { id: 42 }, [UPLOAD]: { url } })
+    const { fetchImpl } = fakeGithub({ [REPOSITORY]: { id: 42 }, [UPLOAD]: { url }, [RENDER]: `<video src="${signedUrl}"></video>` })
 
     await expect(publishMedia({ ...clip, fetchImpl })).rejects.toThrow(`${url} answers HTTP 404`)
+  })
+
+  it('reports an attachment GitHub does not render', async () => {
+    const { fetchImpl } = fakeGithub({ [REPOSITORY]: { id: 42 }, [UPLOAD]: { url }, [RENDER]: `<p><a href="${url}">${url}</a></p>` })
+
+    await expect(publishMedia({ ...clip, fetchImpl })).rejects.toThrow(`GitHub doesn't render ${url}`)
   })
 })
 
