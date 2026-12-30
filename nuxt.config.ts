@@ -277,9 +277,6 @@ export default defineNuxtConfig({
     '/mcp': { cors: { methods: ['GET', 'POST', 'DELETE', 'OPTIONS'], maxAge: '86400' } },
     // The pre-SEP-2127 card location; the toolkit now serves the card at the MCP endpoint.
     '/.well-known/mcp/server-card.json': { redirect: { to: '/mcp/server-card', status: 301 } },
-    // Static image: nothing in it should ever run, even when opened directly
-    // TODO: remove once @nuxtjs/mcp-toolkit ships nuxt-modules/mcp-toolkit#387, which sends this header itself
-    '/mcp/badge.svg': { headers: { 'content-security-policy': 'default-src \'none\'; style-src \'unsafe-inline\'; sandbox' } },
     // Main navigation
     '/api/navigation/**': { isr: CONTENT_ISR },
     '/api/l10n/:locale/navigation/**': { isr: CONTENT_ISR },
