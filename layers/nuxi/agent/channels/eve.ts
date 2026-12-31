@@ -102,6 +102,8 @@ export default eveChannel({
     localDevWithStubs,
     vercelOidc()
   ],
+  // Sessions belong to the visitor who started them; the Nuxt server ends them when a chat is deleted.
+  sessionAccess: caller => caller.authenticator === 'internal',
   // Anything scoped to a single turn (the page the user has open) rides on
   // `clientContext` from the client instead — what lands here is prepended to
   // durable history, so it has to be worth keeping for the whole session.

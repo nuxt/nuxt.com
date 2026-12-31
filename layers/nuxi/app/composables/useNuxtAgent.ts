@@ -69,7 +69,7 @@ export const useNuxtAgent = createSharedComposable(() => {
   })
 
   const pendingPrompt = ref<string | null>(null)
-  const pendingMessageParts = ref<UIMessage['parts'] | null>(null)
+  const pendingMessageParts = shallowRef<UIMessage['parts'] | null>(null)
 
   function consumePendingPrompt(): string | null {
     const value = pendingPrompt.value
