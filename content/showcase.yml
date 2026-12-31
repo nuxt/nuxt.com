@@ -612,3 +612,9 @@ websites:
       height: 58
     screenshotOptions:
       delay: 4
+  - name: Boot.dev
+    url: https://www.boot.dev/
+    industry: Software & Tech
+    logo:
+      width: 2861.64
+      height: 603.71
