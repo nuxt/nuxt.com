@@ -113,7 +113,8 @@ export const npm = {
           break
         }
         console.error(`Failed to fetch npm downloads of ${batch.join(', ')}: ${err}`)
-        for (const name of batch) if (!known.has(name)) known.set(name, { downloads: 0 })
+        // Only a single-package request responds with 404: a bulk one has `null` for unpublished packages.
+        if (err?.status === 404 && !known.has(batch[0]!)) known.set(batch[0]!, { downloads: 0 })
       }
     }
 

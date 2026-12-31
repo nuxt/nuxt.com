@@ -74,4 +74,9 @@ describe('fetchBulkPackageStats', () => {
     fetchMock.mockReset().mockRejectedValueOnce(Object.assign(new Error('Not Found'), { status: 404 })).mockResolvedValueOnce({ downloads: 3 })
     expect(await npm.fetchBulkPackageStats(['@a/gone', '@b/b'])).toEqual({ '@a/gone': { downloads: 0 }, '@b/b': { downloads: 3 } })
   })
+
+  it('leaves a count unknown when npm is unavailable', async () => {
+    fetchMock.mockReset().mockRejectedValueOnce(Object.assign(new Error('Service Unavailable'), { status: 503 })).mockResolvedValueOnce({ downloads: 3 })
+    expect(await npm.fetchBulkPackageStats(['@a/a', '@b/b'])).toEqual({ '@b/b': { downloads: 3 } })
+  })
 })
