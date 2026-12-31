@@ -57,9 +57,8 @@ describe('fetchBulkPackageStats', () => {
     vi.useRealTimers()
   })
 
-  it('uses counts stored by fetchPackageStats until they are refreshed', async () => {
-    npmApi(1, 5)
-    await npm.fetchPackageStats('@a/a')
+  it('uses counts stored without a date until they are refreshed', async () => {
+    store.set('npm-stats:@a/a:last-month', { downloads: 5 })
 
     npmApi(0, 9)
     expect(await npm.fetchBulkPackageStats(['@a/a'])).toEqual({ '@a/a': { downloads: 5 } })
@@ -78,5 +77,36 @@ describe('fetchBulkPackageStats', () => {
   it('leaves a count unknown when npm is unavailable', async () => {
     fetchMock.mockReset().mockRejectedValueOnce(Object.assign(new Error('Service Unavailable'), { status: 503 })).mockResolvedValueOnce({ downloads: 3 })
     expect(await npm.fetchBulkPackageStats(['@a/a', '@b/b'])).toEqual({ '@b/b': { downloads: 3 } })
+  })
+})
+
+describe('fetchPackageStats', () => {
+  beforeEach(() => {
+    store.clear()
+    vi.spyOn(console, 'log').mockImplementation(() => {})
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+  })
+
+  it('refreshes a count after a day, and keeps the old one when npm refuses', async () => {
+    npmApi(1, 5)
+    await npm.fetchBulkPackageStats(['@a/a'])
+    npmApi(1, 9)
+    expect(await npm.fetchPackageStats('@a/a')).toMatchObject({ downloads: 5 })
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    vi.useFakeTimers({ now: Date.now() + 2 * DAY, toFake: ['Date'] })
+    npmApi(0, 9)
+    expect(await npm.fetchPackageStats('@a/a')).toMatchObject({ downloads: 5 })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    npmApi(1, 9)
+    expect(await npm.fetchPackageStats('@a/a')).toMatchObject({ downloads: 9 })
+    vi.useRealTimers()
+  })
+
+  it('keeps the old count when the request fails', async () => {
+    store.set('npm-stats:@a/a:last-month', { downloads: 5, fetchedAt: Date.now() - 2 * DAY })
+    fetchMock.mockReset().mockRejectedValue(new TypeError('fetch failed'))
+    expect(await npm.fetchPackageStats('@a/a')).toMatchObject({ downloads: 5 })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 })
