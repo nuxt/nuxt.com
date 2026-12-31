@@ -612,3 +612,19 @@ websites:
       height: 58
     screenshotOptions:
       delay: 4
+  - name: Barbup
+    url: https://barbup.com.br/
+    industry: Software & Tech
+    logo:
+      width: 412
+      height: 422
+    screenshotOptions:
+      delay: 3
+  - name: Gear Auto
+    url: https://gearauto.com.br/
+    industry: Software & Tech
+    logo:
+      width: 180
+      height: 180
+    screenshotOptions:
+      delay: 3
