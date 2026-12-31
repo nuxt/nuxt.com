@@ -1,6 +1,7 @@
 import { mtEnabled, type ManifestEntry } from '@diglot/store'
 import { $fetch } from 'ofetch'
 import { createStorage } from 'unstorage'
+import { content } from '#server/content'
 import { isIndexableCoverage, isIndexableDocsPath, isLocalisedPage, L10N_LOCALE_CODES, type L10nIndexable, type L10nLocale, type L10nLocaleStatus } from '#shared/utils/l10n'
 
 /** How long a bundle that could not be read is served empty before the next attempt. */
@@ -65,8 +66,8 @@ async function sourcePaths(source: (typeof TRANSLATION_SOURCES)[number]): Promis
   await Promise.all(source.instances.map(async (key) => {
     const { name, source: instance } = instanceSource(key)
     if (normalizeContentDir(instance.contentDir) !== source.dir) return
-    const content = await getInstanceAtHead(key)
-    for (const item of Object.values((await content.manifest()).items)) {
+    const manifest = await content.from(name).manifest()
+    for (const item of Object.values(manifest.items)) {
       const file = item.meta.key.slice(name.length + 1)
       if (!item.meta.key.startsWith(`${name}/`) || !isLocalisedPage(item.path)) continue
       const key = `${source.dir}/${file}`

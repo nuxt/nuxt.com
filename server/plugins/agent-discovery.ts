@@ -1,4 +1,5 @@
 import { parseURL } from 'ufo'
+import { content } from '#server/content'
 import { rawUrl, getAgentSiteUrl } from '#agent-discovery'
 import { agentHowToCall, agentWhenToUse } from '#shared/utils/agents'
 import { CURRENT_DOCS_VERSION } from '#shared/utils/docs'
@@ -9,8 +10,7 @@ export default defineNitroPlugin((nitroApp) => {
   // metadata and body only the site knows.
   nitroApp.hooks.hook('agent-discovery:index', async (event, index) => {
     const domain = getAgentSiteUrl(event)
-    const site = await getInstanceAtHead('site')
-    const home = (await site.get('/'))?.data as {
+    const home = (await content.from('site').get('/'))?.data as {
       hero?: { title?: string, description?: string }
       features?: { features?: { title: string, description: string }[] }
     } | undefined

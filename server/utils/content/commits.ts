@@ -1,10 +1,3 @@
-/**
- * The GitHub `commits` query `refs.ts` and the build-time snapshot share.
- * One implementation, so the two cannot drift on which commit holds the content.
- *
- * Free of nitro auto-imports: `modules/snapshot/` imports this file directly.
- */
-
 export interface LastContentCommitOptions {
   /** `owner/name` of the content repository. */
   repo: string

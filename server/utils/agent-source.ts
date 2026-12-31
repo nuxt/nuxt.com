@@ -1,5 +1,6 @@
-import type { ComarkContent, NavigationItem } from 'comark-content'
+import type { ContentInstance, NavigationItem } from '@nuxt/content'
 import { createComarkSource } from '#agent-discovery/comark'
+import { content } from '#server/content'
 import { AGENT_DOC_VERSIONS } from '#shared/utils/docs'
 
 /**
@@ -23,27 +24,24 @@ function prune(items: NavigationItem[]): NavigationItem[] {
 
 const facade = {
   async navigation() {
-    const [site, examplesContent, versions, moduleDocs] = await Promise.all([
-      getInstanceAtHead('site').then(content => content.navigation()),
-      getInstanceAtHead('examples').catch(() => null),
+    const [site, examples, versions, moduleDocs] = await Promise.all([
+      content.from('site').navigation(),
+      examplesTree(),
       // Examples are left out of the version trees
       Promise.all(AGENT_DOC_VERSIONS.map(version => docTree(version, { withExamples: false }).catch(() => [] as NavigationItem[]))),
       moduleDocsTrees()
     ])
 
-    const examples = examplesContent ? findByPath(await examplesContent.navigation(), '/docs/examples') : undefined
-
     return [
       ...prune(site),
       ...versions.flat(),
-      ...(examples ? [examples] : []),
+      ...examples,
       ...moduleDocs
     ]
   },
   async get(path: string) {
-    const content = await getInstanceAtHead(instanceFromPagePath(path))
-    return content.get(path)
+    return content.from(instanceFromPagePath(path)).get(path)
   }
-} as ComarkContent
+} as ContentInstance
 
 export default createComarkSource(() => facade)

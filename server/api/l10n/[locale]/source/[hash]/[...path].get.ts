@@ -1,4 +1,5 @@
 import { withLeadingSlash } from 'ufo'
+import { content } from '#server/content'
 import { isL10nLocale, isLocalisedPage, type L10nSegmentSource } from '#shared/utils/l10n'
 import { createError, defineHandler, getRouterParam } from 'nuxt/server'
 
@@ -11,11 +12,10 @@ export default defineHandler(async (event): Promise<L10nSegmentSource> => {
     throw createError({ status: 404, statusText: 'Segment not found' })
   }
 
-  const [content, bundle] = await Promise.all([
-    getInstanceAtHead(instanceFromPagePath(path)),
+  const [page, bundle] = await Promise.all([
+    content.from(instanceFromPagePath(path)).get(path),
     getL10nBundle(locale)
   ])
-  const page = await content.get(path)
   const source = page && await segmentSource(page, bundle, hash)
   if (!source) {
     throw createError({ status: 404, statusText: 'Segment not found' })

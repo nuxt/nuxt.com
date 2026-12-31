@@ -2,7 +2,7 @@ import { editRecord, recordStatus, rejectRecord, verifyRecord, type Policy, type
 import { extract } from '@diglot/comark'
 import { parseRecordFile, recordPath, serialiseRecord } from '@diglot/store'
 import type { Node } from 'comark'
-import type { ContentFile } from 'comark-content'
+import type { ContentFile } from '@nuxt/content'
 import { L10N_NOTE_MAX_LENGTH, type L10nChange, type L10nChangeAction, type L10nChangeIssue, type L10nLocale, type L10nTranslator } from '../../../shared/utils/l10n'
 import type { GitAuthor, GitFileChange, GitPullRequest, TranslationsGit } from './git'
 

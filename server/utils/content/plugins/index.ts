@@ -6,10 +6,10 @@ import attributes from 'comark/plugins/attributes'
 import toc from 'comark/plugins/toc'
 import emoji from 'comark/plugins/emoji'
 import security from 'comark/plugins/security'
-import markdownFields from 'comark-content/plugins/markdown-fields'
-import media from 'comark-content/plugins/media'
-import type { ContentPlugin } from 'comark-content'
-// Explicit, not auto-imported: `modules/snapshot/` imports this file outside nitro.
+import markdownFields from '@nuxt/content/plugins/markdown-fields'
+import media from '@nuxt/content/plugins/media'
+import type { ContentPlugin } from '@nuxt/content'
+// Nuxt Content also loads this file outside Nitro at build time.
 import { highlightPlugin } from './highlight.ts'
 import { codeblockFilename } from './codeblock-filename.ts'
 import { headingIds } from './heading-ids.ts'
@@ -40,7 +40,6 @@ export const sanitizePlugin = sanitizeData(SECURITY_OPTIONS)
 
 /**
  * The comark plugin chain every instance parses markdown with.
- * Bump `CONTENT_PARSER_VERSION` when it changes: cached bodies keep the old output.
  *
  * `markdown()` only installs `frontmatter()`, so the syntax plugins are listed here, `security` last.
  * `task-list` is left out: no page uses it.

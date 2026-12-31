@@ -1,4 +1,5 @@
 import { withLeadingSlash } from 'ufo'
+import { content } from '#server/content'
 import { isL10nLocale, isLocalisedPage, type L10nEditorPage } from '#shared/utils/l10n'
 import { createError, defineHandler, getRouterParam } from 'nuxt/server'
 
@@ -10,12 +11,11 @@ export default defineHandler(async (event): Promise<L10nEditorPage> => {
     throw createError({ status: 404, statusText: 'Page not found' })
   }
 
-  const [{ user }, content, { bundle, glossary }] = await Promise.all([
+  const [{ user }, page, { bundle, glossary }] = await Promise.all([
     getUserSession(event),
-    getInstanceAtHead(instanceFromPagePath(path)),
+    content.from(instanceFromPagePath(path)).get(path),
     getL10nSnapshot(locale)
   ])
-  const page = await content.get(path)
   if (!page) {
     throw createError({ status: 404, statusText: 'Page not found' })
   }

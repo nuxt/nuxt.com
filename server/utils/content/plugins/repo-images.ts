@@ -1,6 +1,6 @@
 import type { Node } from 'comark'
 import { visit } from 'comark/utils'
-import type { ContentPlugin } from 'comark-content'
+import type { ContentPlugin } from '@nuxt/content'
 
 const isImage = (node: Node): boolean => Array.isArray(node) && node[0] === 'img'
 

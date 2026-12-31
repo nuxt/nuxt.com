@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import type { ContentFile } from 'comark-content'
-import fs from 'comark-content/sources/fs'
+import type { ContentFile } from '@nuxt/content'
+import fs from '@nuxt/content/sources/fs'
 import { beforeAll, describe, expect, it } from 'vitest'
 import { createBundle } from '../../server/utils/l10n/bundle'
 import { editorSegments } from '../../server/utils/l10n/editor'
-import { createBuildInstance } from '../../utils/factory'
+import { createStandaloneInstance } from '../../utils/factory'
 import { hasL10nBlock, isSaveServed, otherTextGroups, withKnownRecord } from '../../shared/utils/l10n-editor'
 import type { L10nEditorSegment } from '../../shared/utils/l10n'
 
@@ -22,7 +22,7 @@ let page: ContentFile
 let useFetch: ContentFile
 
 beforeAll(async () => {
-  const content = createBuildInstance('docs:4.x', { source: fs(`${FIXTURES}docs`, { prefix: '/docs/4.x' }) })
+  const content = createStandaloneInstance('docs:4.x', { source: fs(`${FIXTURES}docs`, { prefix: '/docs/4.x' }) })
   await content.init({ partial: false })
   page = (await content.get('/docs/4.x/getting-started/introduction'))!
   useFetch = (await content.get('/docs/4.x/api/composables/use-fetch'))!

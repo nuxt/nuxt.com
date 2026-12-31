@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { kebabCase } from 'scule'
 import { decode } from 'ufo'
-import type { NavigationItem } from 'comark-content'
+import type { NavigationItem } from '@nuxt/content'
 import { DocsProseImg, Browser, CodeExplorer, Important, LinkExample, ReadMore, VideoAccordion } from '#components'
 import { CLI_DOCS_REFS, CLI_DOCS_REPO, cliDocsPathPrefix, hasCliDocs } from '#shared/utils/cli'
 import { cliInstanceKey } from '#shared/utils/content'
@@ -118,7 +118,13 @@ const l10n = computed(() => (page.value?.meta as { l10n?: L10nPageMeta } | undef
 const showL10nStatus = useState('docs-l10n-status', () => false)
 const pageBody = useTemplateRef<{ $el: HTMLElement }>('pageBody')
 
-const surround = computed(() => findSurroundLinks(navigation.value, path.value))
+// The last docs page links to Blog without depending on the site's navigation.
+const blogLink = {
+  title: 'Blog',
+  path: '/blog',
+  description: 'Read the latest news about all Nuxt solutions, from framework announcements to integration tutorials.'
+}
+const surround = computed(() => findSurroundLinks([...navigation.value, blogLink], path.value))
 
 const fm = computed<Record<string, any>>(() => page.value?.data ?? {})
 const tocLinks = computed<any[]>(() => (page.value?.meta as any)?.toc?.links ?? [])

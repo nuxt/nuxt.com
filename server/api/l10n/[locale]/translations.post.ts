@@ -1,5 +1,6 @@
 import { recordStatus } from '@diglot/core'
 import { z } from 'zod'
+import { content } from '#server/content'
 import { isL10nLocale, isLocalisedPage, L10N_NOTE_MAX_LENGTH, type L10nSaveResult } from '#shared/utils/l10n'
 import { createError, defineHandler, getRouterParam, readValidatedBody } from 'nuxt/server'
 
@@ -38,7 +39,7 @@ export default defineHandler(async (event): Promise<L10nSaveResult> => {
 
   const [role, file, bundle] = await Promise.all([
     l10nRole(user, locale),
-    getInstanceAtHead(instanceFromPagePath(page)).then(content => content.get(page)),
+    content.from(instanceFromPagePath(page)).get(page),
     getL10nBundle(locale)
   ])
   if (!file) {

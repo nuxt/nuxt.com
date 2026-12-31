@@ -1,3 +1,5 @@
+import type { NavigationItem } from '@nuxt/content'
+
 /**
  * Modules whose documentation nuxt.com hosts under their module page, e.g. `/modules/icon/configuration`.
  *
@@ -34,4 +36,15 @@ export function hasModuleDocs(name: string): name is ModuleDocsName {
 /** Where a module's docs are mounted — its module page. */
 export function moduleDocsPathPrefix(name: ModuleDocsName): string {
   return `/modules/${name}`
+}
+
+/** Keep the index title for search, but list the module page only once. */
+export function moduleDocsRoot(root: NavigationItem): NavigationItem {
+  const index = root.children?.find(item => item.path === root.path)
+  return {
+    ...root,
+    icon: root.icon || 'i-lucide-puzzle',
+    ...(index && index.title !== root.title ? { indexTitle: index.title } : {}),
+    children: root.children?.filter(item => item.path !== root.path)
+  }
 }

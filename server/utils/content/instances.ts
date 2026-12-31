@@ -1,8 +1,8 @@
 import { createError } from 'h3'
-import { markdownField } from 'comark-content/plugins/markdown-fields'
-import type { JsonSchema } from 'comark-content'
-import type { ForgeSource } from 'comark-content/sources/forge'
-import type { FSSourceOptions } from 'comark-content/sources/fs'
+import { markdownField } from '@nuxt/content/plugins/markdown-fields'
+import type { JsonSchema } from '@nuxt/content'
+import type { ForgeSource } from '@nuxt/content/sources/forge'
+import type { FSSourceOptions } from '@nuxt/content/sources/fs'
 import { CLI_DOCS_REFS, CLI_DOCS_REPO, CLI_DOCS_PREFIX, cliDocsPathPrefix, hasCliDocs, type CliDocVersion } from '../../../shared/utils/cli.ts'
 import { DOCS_REFS, DOCS_REPO, docsPathPrefix, isDocVersion, type DocVersion } from '../../../shared/utils/docs.ts'
 import { MODULE_DOCS, hasModuleDocs, moduleDocsPathPrefix, type ModuleDocsName } from '../../../shared/utils/module-docs.ts'
@@ -105,7 +105,7 @@ export function instanceSource(key: ContentInstanceKey): { name: string, source:
   if (key === 'site') {
     return {
       name: 'site',
-      source: { repo: 'nuxt/nuxt.com', branch: siteRef(), contentDir: 'content', prefix: '/', local: true, schema: SITE_SCHEMA }
+      source: { repo: 'nuxt/nuxt.com', branch: siteRef(), contentDir: 'content', prefix: '/', envOverride: 'NUXT_COM_PATH', local: true, schema: SITE_SCHEMA }
     }
   }
   if (key === 'examples') {
@@ -128,7 +128,7 @@ export function instanceSource(key: ContentInstanceKey): { name: string, source:
       throw createError({ statusCode: 404, statusMessage: `Unknown content instance: ${key}` })
     }
     return {
-      name: 'cli',
+      name: instanceName(key),
       source: {
         repo: CLI_DOCS_REPO,
         branch: branchFor(key as `cli:${CliDocVersion}`, CLI_DOCS_REFS[version].branch),
@@ -166,7 +166,7 @@ export function instanceSource(key: ContentInstanceKey): { name: string, source:
     throw createError({ statusCode: 404, statusMessage: `Unknown content instance: ${key}` })
   }
   return {
-    name: 'docs',
+    name: instanceName(key),
     source: {
       repo: DOCS_REPO,
       branch: branchFor(key as `docs:${DocVersion}`, DOCS_REFS[version].branch),
@@ -183,11 +183,12 @@ export function instanceSource(key: ContentInstanceKey): { name: string, source:
  * Page-path prefix → instance, longest first: `/docs/4.x/api/commands` must beat `/docs/4.x`.
  * Derived from each instance's own `prefix`, so mounting and resolution can't disagree.
  */
-let cachedPagePrefixes: Array<readonly [string, ContentInstanceKey]> | undefined
+let cachedPagePrefixes: Array<readonly [string, string]> | undefined
 
-function pagePrefixes(): Array<readonly [string, ContentInstanceKey]> {
+function pagePrefixes(): Array<readonly [string, string]> {
   return cachedPagePrefixes ??= CONTENT_INSTANCE_KEYS
-    .map(key => [instanceSource(key).source.prefix, key] as const)
+    .map(instanceSource)
+    .map(({ source, name }) => [source.prefix, name] as const)
     .filter(([prefix]) => prefix !== '/')
     .sort((a, b) => b[0].length - a[0].length)
 }
@@ -196,25 +197,13 @@ function pagePrefixes(): Array<readonly [string, ContentInstanceKey]> {
  * The instance serving a page URL — `/docs/4.x/…`, `/docs/4.x/api/commands/…`,
  * `/docs/examples/…`, or anything else on the site.
  */
-export function instanceFromPagePath(path: string): ContentInstanceKey {
+export function instanceFromPagePath(path: string): string {
   const match = pagePrefixes().find(([prefix]) => path === prefix || path.startsWith(`${prefix}/`))
 
   return match?.[1] ?? 'site'
 }
 
-/**
- * The instance an `/api/content/…` path targets, from its leading segments — the inverse of
- * `instanceBasePath()`:
- * - `site/…` (nuxt.com's own content: blog, deploy, landing pages…)
- * - `examples/…` (the examples instance, code examples)
- * - `docs/<version>/…` (one instance per docs version)
- * - `cli/<version>/…` (one instance per docs version's command reference)
- * - `module/<name>/…` (one instance per module with hosted docs)
- *
- * Shared by the live, `head/` and `blob/<sha>/` routes, which must agree on where an instance's
- * prefix begins — they are the same path with different qualifiers in front. Unlike
- * `instanceFromPagePath()` there is no fallback: an unknown prefix is a bad URL, not site content.
- */
+/** Resolve a preview endpoint's instance prefix without falling back to site content. */
 export function instanceKeyFromSegments(segments: string[]): ContentInstanceKey {
   const [first, second] = segments
   const version = second as DocVersion

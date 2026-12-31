@@ -1,5 +1,6 @@
+import { content } from '#server/content'
 import { docsPathPrefix, isDocVersion } from '#shared/utils/docs'
-import { docsInstanceKey } from '#shared/utils/content'
+import { docsInstanceKey, instanceName } from '#shared/utils/content'
 import { createError, defineHandler, getRouterParam } from 'nuxt/server'
 
 /**
@@ -11,8 +12,7 @@ export default defineHandler(async (event) => {
     throw createError({ status: 404, statusText: 'Unknown docs version' })
   }
 
-  const content = await getInstanceAtHead(docsInstanceKey(version))
-  const items = await content.list()
+  const items = await content.from(instanceName(docsInstanceKey(version))).list()
   const prefix = `${docsPathPrefix(version)}/errors/`
 
   return items

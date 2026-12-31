@@ -11,19 +11,19 @@ const { instanceFromPagePath, instanceKeyFromSegments } = await import('../../se
 
 describe('instanceFromPagePath', () => {
   it('resolves a docs page to its version', () => {
-    expect(instanceFromPagePath('/docs/4.x/getting-started/introduction')).toBe('docs:4.x')
-    expect(instanceFromPagePath('/docs/3.x/getting-started/introduction')).toBe('docs:3.x')
+    expect(instanceFromPagePath('/docs/4.x/getting-started/introduction')).toBe('docs_4_x')
+    expect(instanceFromPagePath('/docs/3.x/getting-started/introduction')).toBe('docs_3_x')
   })
 
   it('resolves a command reference page to the cli instance, not docs', () => {
     // The regression this guards: the cli prefix is nested inside the docs prefix, so a naive
     // version-only match would misroute every command page to the docs instance.
-    expect(instanceFromPagePath('/docs/4.x/api/commands/dev')).toBe('cli:4.x')
-    expect(instanceFromPagePath('/docs/4.x/api/commands')).toBe('cli:4.x')
+    expect(instanceFromPagePath('/docs/4.x/api/commands/dev')).toBe('cli_4_x')
+    expect(instanceFromPagePath('/docs/4.x/api/commands')).toBe('cli_4_x')
   })
 
   it('resolves a sibling of the commands prefix to docs, not cli', () => {
-    expect(instanceFromPagePath('/docs/4.x/api/utils')).toBe('docs:4.x')
+    expect(instanceFromPagePath('/docs/4.x/api/utils')).toBe('docs_4_x')
   })
 
   it('resolves examples, which are not version-scoped', () => {

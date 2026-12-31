@@ -2,29 +2,9 @@ import { readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { createRouter } from 'radix3'
 import { describe, expect, it } from 'vitest'
-import { CONTENT_INSTANCE_KEYS, cliInstanceKey, docsInstanceKey, instanceBasePath, instanceBlobPath, instanceName, isContentInstanceKey, navPathsForInstance, navigationPath, type ContentInstanceKey } from '../../shared/utils/content'
-import { DOC_VERSIONS, EXAMPLES_PATH_PREFIX, isArchivedDocVersion, isCanonicalDocsPath } from '../../shared/utils/docs'
+import { CONTENT_INSTANCE_KEYS, instanceName, isContentInstanceKey, navigationPath, type ContentInstanceKey } from '../../shared/utils/content'
+import { DOC_VERSIONS, EXAMPLES_PATH_PREFIX, isCanonicalDocsPath } from '../../shared/utils/docs'
 import { instanceSource } from '../../server/utils/content/instances'
-
-describe('content instance paths', () => {
-  it('serves each instance under its own prefix', () => {
-    expect(instanceBasePath('site')).toBe('/api/content/site')
-    expect(instanceBasePath('examples')).toBe('/api/content/examples')
-    expect(instanceBasePath(docsInstanceKey('4.x'))).toBe('/api/content/docs/4.x')
-    expect(instanceBasePath(cliInstanceKey('4.x'))).toBe('/api/content/cli/4.x')
-  })
-
-  it('puts the qualifier before the instance path', () => {
-    expect(instanceBlobPath(docsInstanceKey('3.x'), 'abc123')).toBe('/api/content/blob/abc123/docs/3.x')
-  })
-
-  it('reduces a pinned path to the live one by dropping the pin', () => {
-    for (const key of ['site', 'examples', docsInstanceKey('4.x'), docsInstanceKey('5.x'), cliInstanceKey('4.x')] as const) {
-      const sha = 'deadbeef'
-      expect(instanceBlobPath(key, sha).replace(`/blob/${sha}`, '')).toBe(instanceBasePath(key))
-    }
-  })
-})
 
 describe('instanceName', () => {
   it('agrees with `instanceSource(key).name` for every instance', () => {
@@ -37,24 +17,6 @@ describe('instanceName', () => {
     // Every module's docs share one search hub, which rejects duplicate names; comark rejects `-`.
     expect(instanceName('module:icon')).toBe('module_icon')
     expect(instanceName('module:color-mode' as ContentInstanceKey)).toBe('module_color_mode')
-  })
-})
-
-describe('navPathsForInstance', () => {
-  it('scopes a docs or cli push to that version alone', () => {
-    expect(navPathsForInstance(docsInstanceKey('4.x'))).toEqual([navigationPath('4.x')])
-    expect(navPathsForInstance(cliInstanceKey('4.x'))).toEqual([navigationPath('4.x')])
-  })
-
-  it('fans `site` and `examples` out to every version — both are grafted onto every tree', () => {
-    const everyVersion = DOC_VERSIONS.map(navigationPath)
-    expect(navPathsForInstance('site')).toEqual(everyVersion)
-    expect(navPathsForInstance('examples')).toEqual(everyVersion)
-  })
-
-  it('fans a module docs push out to every version whose tree grafts it — not the archived ones', () => {
-    expect(navPathsForInstance('module:icon')).toEqual(DOC_VERSIONS.filter(version => !isArchivedDocVersion(version)).map(navigationPath))
-    expect(navPathsForInstance('module:icon')).not.toContain(navigationPath('2.x'))
   })
 })
 

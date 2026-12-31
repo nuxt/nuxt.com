@@ -56,19 +56,6 @@ export function instancePullPath(key: ContentInstanceKey, pull: PullTarget): str
   return `/api/content${pullBasePath(pull)}/${key.replace(':', '/')}`
 }
 
-/** The instance a preview replaces and its commit: `/api/content/pull/nuxt/33012/head`. */
-export function pullHeadPath(pull: PullTarget): string {
-  return `/api/content${pullBasePath(pull)}/head`
-}
-
-/**
- * An instance's search artifacts, pinned to the commit the preview reads it at.
- * `/api/content/pull/nuxt/33012/blob/<sha>/docs/5.x` — immutable, so cached forever (`isr: true`).
- */
-export function instancePullBlobPath(key: ContentInstanceKey, pull: PullTarget, sha: string): string {
-  return `/api/content${pullBasePath(pull)}/blob/${sha}/${key.replace(':', '/')}`
-}
-
 /** A version's navigation tree, as a pull request previews it: `/api/navigation/pull/nuxt/33012/5.x`. */
 export function pullNavigationPath(version: DocVersion, pull: PullTarget): string {
   return `/api/navigation${pullBasePath(pull)}/${version}`

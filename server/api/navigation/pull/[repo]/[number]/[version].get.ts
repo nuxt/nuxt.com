@@ -1,4 +1,4 @@
-import type { NavigationItem } from 'comark-content'
+import type { NavigationItem } from '@nuxt/content'
 import { isDocVersion } from '#shared/utils/docs'
 import { createError, defineHandler, getRouterParam } from 'nuxt/server'
 

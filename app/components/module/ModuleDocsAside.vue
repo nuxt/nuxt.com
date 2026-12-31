@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { NavigationItem } from 'comark-content'
+import type { NavigationItem } from '@nuxt/content'
 
 defineProps<{
   navigation: NavigationItem[]

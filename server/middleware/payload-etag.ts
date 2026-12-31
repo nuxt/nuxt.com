@@ -1,5 +1,7 @@
 import { hash } from 'ohash'
-import { defineHandler, getRequestURL } from 'nuxt/server'
+import { CURRENT_DOCS_VERSION, getVersionByPath } from '#shared/utils/docs'
+import { searchInstanceKeys } from '#shared/utils/content'
+import { defineHandler, getRequestURL, useRuntimeConfig } from 'nuxt/server'
 
 /**
  * A weak `etag` on `_payload.json`, so client-side navigation to these pages can send a
@@ -32,8 +34,10 @@ export default defineHandler(async (event) => {
   if (!isEtaggablePayload(pagePath)) return
 
   try {
-    const shas = await Promise.all(CONTENT_INSTANCE_KEYS.map(key => resolveInstanceSha(key)))
-    event.res.headers.set('etag', `W/"${hash(shas)}"`)
+    // Docs payloads include the version's navigation alongside the site's blog tree.
+    const keys = pagePath.startsWith('/docs/') ? searchInstanceKeys(getVersionByPath(pagePath) ?? CURRENT_DOCS_VERSION) : []
+    const shas = await Promise.all(['site' as const, ...keys].map(key => resolveInstanceSha(key)))
+    event.res.headers.set('etag', `W/"${useRuntimeConfig().app.buildId}-${hash(shas)}"`)
   } catch {
     // Never fail a payload request over a cache validator.
   }

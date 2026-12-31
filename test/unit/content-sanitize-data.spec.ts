@@ -1,9 +1,9 @@
 import { mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import fs from 'comark-content/sources/fs'
+import fs from '@nuxt/content/sources/fs'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createBuildInstance } from '../../utils/factory'
+import { createStandaloneInstance } from '../../utils/factory'
 import { SECURITY_OPTIONS, sanitizePlugin } from '../../server/utils/content/plugins'
 import { stripUnsafeData } from '../../server/utils/content/plugins/sanitize-data'
 
@@ -141,7 +141,7 @@ describe('sanitizePlugin in the instance chain', () => {
       ''
     ].join('\n'))
 
-    const content = createBuildInstance('docs:5.x', { source: fs(dir, { prefix: '/docs/5.x' }) })
+    const content = createStandaloneInstance('docs:5.x', { source: fs(dir, { prefix: '/docs/5.x' }) })
     const page = await content.get('/docs/5.x/page')
 
     expect(page?.data).toEqual({ title: 'Page', navigation: {}, links: [{ label: 'Docs' }] })
@@ -161,7 +161,7 @@ describe('sanitizePlugin in the instance chain', () => {
       ''
     ].join('\n'))
 
-    const content = createBuildInstance('site', { source: fs(dir, { prefix: '/' }) })
+    const content = createStandaloneInstance('site', { source: fs(dir, { prefix: '/' }) })
     const page = await content.get('/')
 
     expect(page?.data).toEqual({ title: 'Home', hero: { links: [{ label: 'Docs' }] } })

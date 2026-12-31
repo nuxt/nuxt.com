@@ -55,9 +55,6 @@ export function hasModuleDocsSearch(version: DocVersion): boolean {
   return !isArchivedDocVersion(version)
 }
 
-/** Every instance whose sha-pinned search artifacts must stay fresh, across every docs version. */
-export const SEARCH_INDEXED_KEYS: Set<ContentInstanceKey> = new Set(DOC_VERSIONS.flatMap(searchInstanceKeys))
-
 /**
  * Whether `value` names an instance nuxt.com actually serves.
  *
@@ -72,28 +69,9 @@ export function isContentInstanceKey(value: string): value is ContentInstanceKey
   return value.startsWith('cli:') && hasCliDocs(value.slice('cli:'.length))
 }
 
-/** URL segment(s) an instance is served under — `docs:4.x` lives at `/api/content/docs/4.x`. */
-export function instanceBasePath(key: ContentInstanceKey): string {
-  return `/api/content/${key.replace(':', '/')}`
-}
-
-/**
- * Same instance, pinned to a commit — `/api/content/blob/<sha>/docs/4.x`.
- *
- * Immutable, so the artifacts under it are cached forever (`isr: true`)
- */
-export function instanceBlobPath(key: ContentInstanceKey, sha: string): string {
-  return `/api/content/blob/${sha}/${key.replace(':', '/')}`
-}
-
-/**
- * The comark instance name behind `key` — `docs:4.x` → `docs`, `cli:4.x` → `cli`, `module:color-mode` → `module_color_mode`.
- *
- * Versions share a name (search composes one version at a time), but every module's docs are searched
- * together, and `contentHub()` rejects duplicate names. Comark names are identifiers: `-` becomes `_`.
- */
+/** All versions share one hub, so their names must be distinct identifiers. */
 export function instanceName(key: ContentInstanceKey): string {
-  return key.startsWith('module:') ? key.replace(/[:-]/g, '_') : key.split(':')[0]!
+  return key.replace(/\W/g, '_')
 }
 
 /** Directory configuration (`.navigation.yml`), which contributes to the tree rather than a page. */
@@ -106,15 +84,4 @@ export function isNavigationConfig(file: string): boolean {
  */
 export function navigationPath(version: DocVersion): string {
   return `/api/navigation/${version}`
-}
-
-/**
- * Which navigation endpoint(s) a change to `key` affects.
- */
-export function navPathsForInstance(key: ContentInstanceKey): string[] {
-  if (key === 'site' || key === 'examples') return DOC_VERSIONS.map(navigationPath)
-  // Grafted into every searching version's tree, for the palette to place its results.
-  if (key.startsWith('module:')) return DOC_VERSIONS.filter(hasModuleDocsSearch).map(navigationPath)
-
-  return [navigationPath(key.split(':')[1] as DocVersion)]
 }
