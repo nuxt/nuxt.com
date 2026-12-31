@@ -24,7 +24,8 @@ async function npmFetch<T>(url: string, retries = maxRetries): Promise<T | null>
 
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
-      return await $fetch<T>(url, { headers }) as T
+      // `ofetch` retries once by default.
+      return await $fetch<T>(url, { headers, retry: retries === 0 ? 0 : undefined }) as T
     } catch (err: any) {
       lastError = err
 

@@ -97,7 +97,7 @@ describe('fetchPackageStats', () => {
     vi.useFakeTimers({ now: Date.now() + 2 * DAY, toFake: ['Date'] })
     npmApi(0, 9)
     expect(await npm.fetchPackageStats('@a/a')).toMatchObject({ downloads: 5 })
-    expect(fetchMock).toHaveBeenCalledTimes(1)
+    expect(fetchMock).toHaveBeenCalledExactlyOnceWith(expect.any(String), expect.objectContaining({ retry: 0 }))
     npmApi(1, 9)
     expect(await npm.fetchPackageStats('@a/a')).toMatchObject({ downloads: 9 })
     vi.useRealTimers()
