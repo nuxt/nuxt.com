@@ -63,17 +63,24 @@ export default defineCachedEventHandler(async (event) => {
   // Health is served separately (/api/v1/modules/health) so nuxt.care latency
   // can't block or poison this list's SWR cache.
   const bulkNpmStats = await npm.fetchBulkPackageStats(modules.map(m => m.npm), 'last-month')
+  // Not cached while counts are missing, so the next request fetches more of them.
+  if (modules.some(module => !bulkNpmStats[module.npm])) setResponseHeader(event, 'cache-control', 'no-store')
+
+  for (let i = 0; i < modules.length; i += 20) {
+    await Promise.all(modules.slice(i, i + 20).map(async (module) => {
+      const npmStats = bulkNpmStats[module.npm] ?? null
+      const [stats, contributors] = await Promise.all([
+        fetchModuleStats(event, module, npmStats),
+        fetchModuleContributors(event, module)
+      ])
+      module.stats = { ...stats, downloads: npmStats?.downloads ?? stats.downloads }
+      module.contributors = contributors
+    }))
+  }
 
   const maintainers: Record<string, MaintainerWithModules> = {}
   const contributors: Record<string, ContributorWithModules> = {}
   for (const module of modules) {
-    const [mStats, mContributors] = await Promise.all([
-      fetchModuleStats(event, module, bulkNpmStats[module.npm]),
-      fetchModuleContributors(event, module)
-    ])
-    module.stats = mStats
-    module.contributors = mContributors
-
     if (module.maintainers) {
       for (const maintainer of module.maintainers) {
         maintainers[maintainer.github] ||= { ...maintainer, modules: [] }

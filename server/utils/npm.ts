@@ -12,6 +12,8 @@ const initialDelay = 1000 // 1 second
 const maxDelay = 30000 // 30 seconds
 const backoffMultiplier = 2
 
+const REFRESH_AFTER = 24 * 60 * 60 * 1000 // 1 day
+
 async function npmFetch<T>(url: string): Promise<T | null> {
   let lastError: any
 
@@ -71,46 +73,51 @@ export const npm = {
     }
     return { downloads: 0 } satisfies NpmDownloadStats
   },
-  // https://github.com/npm/registry/blob/main/docs/download-counts.md#bulk-queries
+  /**
+   * Downloads of many packages. npm allows about 40 requests a minute and has no bulk query for scoped packages,
+   * so this stops at the first refusal and later calls continue from there. A package is missing from the result
+   * until its count is known.
+   */
   async fetchBulkPackageStats(packages: string[], period: NpmPeriod = 'last-month'): Promise<NpmBulkDownloadStats> {
-    // scoped packages are not supported in bulk queries
-    const nonScopedPackages = packages.filter(pkg => !pkg.startsWith('@'))
-    const scopedPackages = packages.filter(pkg => pkg.startsWith('@'))
+    const key = (name: string) => `npm-stats:${name}:${period}`
+    // Counts stored by `fetchPackageStats` have no `fetchedAt`: they are used, and refreshed first.
+    const known = new Map<string, NpmDownloadStats & { fetchedAt?: number }>()
+    await Promise.all(packages.map(async (name) => {
+      const stored = await kv.get<NpmDownloadStats & { fetchedAt?: number }>(key(name))
+      if (stored) known.set(name, stored)
+    }))
 
-    const result: NpmBulkDownloadStats = {}
+    const fetchedAt = (name: string) => known.get(name)?.fetchedAt ?? 0
+    const outdated = [...new Set(packages)]
+      .filter(name => Date.now() - fetchedAt(name) > REFRESH_AFTER)
+      .sort((a, b) => fetchedAt(a) - fetchedAt(b))
+    const unscoped = outdated.filter(name => !name.startsWith('@'))
+    const batches: string[][] = []
+    // https://github.com/npm/registry/blob/main/docs/download-counts.md#bulk-queries
+    for (let i = 0; i < unscoped.length; i += 128) batches.push(unscoped.slice(i, i + 128))
+    for (const name of outdated) if (name.startsWith('@')) batches.push([name])
 
-    // bulk queries are limited to 128 packages at a time
-    const batchSize = 128
-    for (let i = 0; i < nonScopedPackages.length; i += batchSize) {
-      const batch = nonScopedPackages.slice(i, i + batchSize)
-      const packageList = batch.join(',')
-
-      const response = await npmFetch<NpmBulkDownloadStats>(`https://api.npmjs.org/downloads/point/${period}/${packageList}`)
-
-      if (response) {
-        for (const pkg of batch) {
-          if (response[pkg]) {
-            result[pkg] = { downloads: response[pkg].downloads }
-          } else {
-            result[pkg] = { downloads: 0 }
-          }
+    for (const batch of batches) {
+      try {
+        const response = await $fetch<NpmDownloadStats | Record<string, NpmDownloadStats | null>>(`https://api.npmjs.org/downloads/point/${period}/${batch.join(',')}`, { headers, retry: 0 })
+        // npm only keys the response by package when several are requested.
+        const counts = (batch.length === 1 ? { [batch[0]!]: response } : response) as Record<string, NpmDownloadStats | null>
+        await Promise.all(batch.map(async (name) => {
+          const stats = { downloads: counts[name]?.downloads ?? 0, fetchedAt: Date.now() }
+          known.set(name, stats)
+          await kv.set(key(name), stats, { ttl: 60 * 60 * 24 * 30 })
+        }))
+      } catch (err: any) {
+        if (err?.status === 429) {
+          console.warn(`npm downloads rate limited: ${packages.filter(name => !known.has(name)).length} packages without a count`)
+          break
         }
-      } else {
-        // Set downloads to 0 for failed batch
-        for (const pkg of batch) {
-          result[pkg] = { downloads: 0 }
-        }
+        console.error(`Failed to fetch npm downloads of ${batch.join(', ')}: ${err}`)
+        for (const name of batch) if (!known.has(name)) known.set(name, { downloads: 0 })
       }
     }
 
-    // Fetch scoped packages individually (not supported in bulk queries).
-    // Small delay between calls to avoid npm registry 429s during full prerender/build.
-    for (const pkg of scopedPackages) {
-      result[pkg] = await this.fetchPackageStats(pkg, period)
-      await new Promise(r => setTimeout(r, 75))
-    }
-
-    return result
+    return Object.fromEntries([...known].map(([name, { downloads }]) => [name, { downloads }]))
   }
 }
 
