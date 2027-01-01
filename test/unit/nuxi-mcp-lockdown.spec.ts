@@ -17,6 +17,21 @@ import aiGatewayDynamic from '../../layers/nuxi/agent/tools/ai-gateway'
 import coderDynamic from '../../layers/nuxi/agent/subagents/coder/agent'
 import eveChannel from '../../layers/nuxi/agent/channels/eve'
 
+const eveChannelCapture = vi.hoisted(() => ({
+  sessionAccess: undefined as ((caller: Record<string, unknown>, ctx: Record<string, unknown>) => boolean | Promise<boolean>) | undefined
+}))
+
+vi.mock('eve/channels/eve', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('eve/channels/eve')>()
+  return {
+    ...actual,
+    eveChannel: vi.fn((config: Parameters<typeof actual.eveChannel>[0]) => {
+      eveChannelCapture.sessionAccess = config.sessionAccess as typeof eveChannelCapture.sessionAccess
+      return actual.eveChannel(config)
+    })
+  }
+})
+
 vi.mock('@vercel/connect/eve', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@vercel/connect/eve')>()
   return {
@@ -151,9 +166,13 @@ describe('authenticated principal requirement across privileged MCP connections'
     expect(await check('search_vercel_documentation', { topic: 'routing' })).toBe('not-applicable')
     expect(await check('get_runtime_errors', { teamId: 'team_nuxt', projectId: 'prj_nuxt_com', limit: 25 })).toBe('not-applicable')
     expect(await check('get_runtime_errors', { teamId: 'team_nuxt', projectId: 'prj_nuxt_com', limit: 50 })).toMatchObject({ type: 'denied' })
-    expect(await check('get_runtime_errors', { teamId: 'team_other', projectId: 'prj_nuxt_com' })).toMatchObject({ type: 'denied' })
-    expect(await check('get_runtime_errors', { teamId: 'team_nuxt', projectId: 'prj_other' })).toMatchObject({ type: 'denied' })
-    expect(await check('get_runtime_errors', { teamId: 'team_nuxt', projectId: 'prj_nuxt_ui' })).toMatchObject({ type: 'denied' })
+    expect(await check('get_runtime_logs', { teamId: 'team_nuxt', projectId: 'prj_nuxt_com' })).toMatchObject({ type: 'denied' })
+    expect(await check('get_runtime_errors', { teamId: 'team_nuxt', projectId: 'prj_nuxt_com' })).toMatchObject({ type: 'denied' })
+    expect(await check('list_agent_runs', { teamId: 'team_nuxt', projectId: 'prj_nuxt_com' })).toMatchObject({ type: 'denied' })
+    expect(await check('get_runtime_logs', { teamId: 'team_nuxt', projectId: 'prj_nuxt_com', limit: 25 })).toBe('not-applicable')
+    expect(await check('get_runtime_errors', { teamId: 'team_other', projectId: 'prj_nuxt_com', limit: 10 })).toMatchObject({ type: 'denied' })
+    expect(await check('get_runtime_errors', { teamId: 'team_nuxt', projectId: 'prj_other', limit: 10 })).toMatchObject({ type: 'denied' })
+    expect(await check('get_runtime_errors', { teamId: 'team_nuxt', projectId: 'prj_nuxt_ui', limit: 10 })).toMatchObject({ type: 'denied' })
     expect(await check('count_pageviews', { teamId: 'team_nuxt', projectId: 'prj_nuxt_com', slug: 'other' })).toMatchObject({ type: 'denied' })
     expect(await check('create_observability_query', {
       teamId: 'team_nuxt',
@@ -241,7 +260,7 @@ describe('regression checks (eve upgrade, coder 401/isolation, internal preview 
     vi.unstubAllGlobals()
   })
 
-  it('runs on eve >= 1.32.0 (off 1.6.0) and restricts eveChannel sessionAccess to internal auth', () => {
+  it('runs on eve >= 1.32.0 (off 1.6.0) and restricts eveChannel sessionAccess to internal auth', async () => {
     const rootPkg = JSON.parse(readFileSync(resolve(process.cwd(), 'package.json'), 'utf8'))
     const nuxiPkg = JSON.parse(readFileSync(resolve(process.cwd(), 'layers/nuxi/package.json'), 'utf8'))
     expect(rootPkg.dependencies.eve).not.toContain('1.6.0')
@@ -249,6 +268,13 @@ describe('regression checks (eve upgrade, coder 401/isolation, internal preview 
     expect(rootPkg.dependencies.eve).toMatch(/^\^?1\.(?:3[2-9]|[4-9]\d|\d{3,})\./)
     expect(nuxiPkg.dependencies.eve).toMatch(/^\^?1\.(?:3[2-9]|[4-9]\d|\d{3,})\./)
     expect(eveChannel).toBeDefined()
+    expect(eveChannelCapture.sessionAccess).toBeTypeOf('function')
+
+    const accessCtx = { sessionId: 'sess-1', request: new Request('https://nuxt.com/eve/sessions/sess-1') }
+    expect(await eveChannelCapture.sessionAccess!(internalService, accessCtx)).toBe(true)
+    for (const browserCaller of [anonymousWeb, signedInNonAdmin, webAdmin, evalCaller]) {
+      expect(await eveChannelCapture.sessionAccess!(browserCaller, accessCtx)).toBe(false)
+    }
   })
 
   it('keeps coder unavailable to anonymous, web, and schedule callers and enforces 401 on unauthenticated internal requests', async () => {
