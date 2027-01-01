@@ -3,7 +3,7 @@ title: xCloud
 description: 'Deploy your Nuxt Application to your own server with xCloud.'
 logoSrc: '/assets/integrations/xcloud.svg'
 category: Hosting
-nitroPreset: 'node-server'
+nitroPreset: 'node'
 website: 'https://xcloud.host/'
 ---
 
@@ -21,7 +21,7 @@ website: 'https://xcloud.host/'
     ```
 6. Click **Deploy**.
 
-xCloud installs your dependencies, runs `nuxt build` and starts the server. It sets the `PORT` environment variable, which the Nitro server reads.
+xCloud installs your dependencies, runs your `build` script (`nuxt build` in the Nuxt starter) and starts the server. It sets the `PORT` environment variable, which the Nitro server reads.
 
 ## Learn more
 
