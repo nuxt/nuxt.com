@@ -1,6 +1,6 @@
 import { defineDynamic, defineInstructions } from 'eve/instructions'
 import { ADMIN_MCP_INSTRUCTIONS } from '../connections/admin-mcp.js'
-import { ARTIFACTS_MCP_INSTRUCTIONS } from '../connections/artifacts-mcp.js'
+import { artifactsInstructions } from '../connections/artifacts-mcp.js'
 import { POSTHOG_MCP_INSTRUCTIONS } from '../connections/posthog-mcp.js'
 import { VERCEL_MCP_INSTRUCTIONS } from '../connections/vercel-mcp.js'
 import { canUseGithubTools } from '../lib/github.js'
@@ -27,7 +27,7 @@ export default defineDynamic(async (ctx) => {
     VERCEL_MCP_INSTRUCTIONS,
     includePosthog && POSTHOG_MCP_INSTRUCTIONS,
     AI_GATEWAY_INSTRUCTIONS,
-    ARTIFACTS_MCP_INSTRUCTIONS,
+    artifactsInstructions(auth),
     access.coder && CODER_INSTRUCTIONS
   ]
     .filter(Boolean)

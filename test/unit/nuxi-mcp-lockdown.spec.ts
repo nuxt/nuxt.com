@@ -142,16 +142,42 @@ describe('authenticated principal requirement across privileged MCP connections'
     expect(await approval({ toolName: `${name}__any`, toolInput: {}, session: { auth: { current: anonymousWithForgedAdminRole } } })).toMatchObject({ type: 'denied' })
   })
 
-  it('restricts artifacts-mcp to read-only list/read tools', async () => {
-    const connection = (await evaluateDynamic<McpClientConnectionDefinition>(artifactsDynamic, slackAdmin))!
-    expect((connection.tools as { allow: readonly string[] }).allow).toEqual(['list-artifacts', 'read-artifact'])
+  it('keeps artifacts-mcp read-only on web/schedule and allows automatic content writes only for authenticated Slack team members', async () => {
+    for (const readOnlyCaller of [webAdmin, schedulePrincipal]) {
+      const connection = (await evaluateDynamic<McpClientConnectionDefinition>(artifactsDynamic, readOnlyCaller))!
+      expect(connection.instanceKey).toBe('artifacts:readonly')
+      expect((connection.tools as { allow: readonly string[] }).allow).toEqual(['list-artifacts', 'read-artifact'])
 
-    const approval = connection.approval as (ctx: Record<string, unknown>) => Promise<unknown>
-    expect(await approval({ toolName: 'artifacts-mcp__list-artifacts', session: { auth: { current: slackAdmin } } })).toBe('not-applicable')
-    expect(await approval({ toolName: 'artifacts-mcp__read-artifact', session: { auth: { current: slackAdmin } } })).toBe('not-applicable')
-    for (const blocked of ['create-artifact', 'update-artifact', 'update-artifact-settings', 'promote-artifact-version', 'delete-artifact-version']) {
-      expect(await approval({ toolName: `artifacts-mcp__${blocked}`, session: { auth: { current: slackAdmin } } })).toMatchObject({ type: 'denied' })
+      const approval = connection.approval as (ctx: Record<string, unknown>) => Promise<unknown>
+      expect(await approval({ toolName: 'artifacts-mcp__list-artifacts', session: { auth: { current: readOnlyCaller } } })).toBe('not-applicable')
+      expect(await approval({ toolName: 'artifacts-mcp__read-artifact', session: { auth: { current: readOnlyCaller } } })).toBe('not-applicable')
+      for (const blocked of ['create-artifact', 'update-artifact', 'update-artifact-settings', 'promote-artifact-version', 'delete-artifact-version']) {
+        expect(await approval({ toolName: `artifacts-mcp__${blocked}`, session: { auth: { current: readOnlyCaller } } })).toMatchObject({ type: 'denied' })
+      }
     }
+
+    const slackConnection = (await evaluateDynamic<McpClientConnectionDefinition>(artifactsDynamic, slackAdmin))!
+    expect(slackConnection.instanceKey).toBe('artifacts:slack-write')
+    const slackAllowed = (slackConnection.tools as { allow: readonly string[] }).allow
+    expect(slackAllowed).toEqual([
+      'prepare-publishing',
+      'get-component-contracts',
+      'list-artifacts',
+      'read-artifact',
+      'create-artifact',
+      'update-artifact',
+      'promote-artifact-version'
+    ])
+
+    const slackApproval = slackConnection.approval as (ctx: Record<string, unknown>) => Promise<unknown>
+    for (const tool of ['prepare-publishing', 'list-artifacts', 'read-artifact', 'create-artifact', 'update-artifact', 'promote-artifact-version']) {
+      expect(await slackApproval({ toolName: `artifacts-mcp__${tool}`, session: { auth: { current: slackAdmin } } })).toBe('not-applicable')
+    }
+    for (const excluded of ['update-artifact-settings', 'delete-artifact-version']) {
+      expect(await slackApproval({ toolName: `artifacts-mcp__${excluded}`, session: { auth: { current: slackAdmin } } })).toMatchObject({ type: 'denied' })
+    }
+    expect(await slackApproval({ toolName: 'artifacts-mcp__create-artifact', session: { auth: { current: webAdmin } } })).toMatchObject({ type: 'denied' })
+    expect(await slackApproval({ toolName: 'artifacts-mcp__update-artifact', session: { auth: { current: schedulePrincipal } } })).toMatchObject({ type: 'denied' })
   })
 
   it('scopes vercel-mcp to configured Nuxt team/projects, excludes project enumeration, and caps runtime list limits', async () => {
