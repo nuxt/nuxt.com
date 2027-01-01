@@ -2,7 +2,7 @@ import { defineMcpServer } from '@nuxtjs/mcp-toolkit/server'
 import { accounts } from '@nuxtjs/mcp-toolkit/oauth/accounts'
 import { posthog } from '@nuxtjs/mcp-toolkit/posthog'
 import { CURRENT_DOCS_VERSION } from '../../shared/utils/docs'
-import { MCP_OAUTH_SCOPE_LIST } from '../../shared/utils/mcp-admin'
+import { MCP_OAUTH_READ_ONLY_SCOPES } from '../../shared/utils/mcp-admin'
 
 /** `sub` of the Nuxi agent's service token; never a user ID, which `isMcpAdmin` looks up. */
 const NUXI_SERVICE_SUB = 'service:nuxi'
@@ -39,9 +39,10 @@ Default to recent data (last 7-30 days) unless the user asks for a longer window
       return user && { sub: user.id, name: user.name, username: user.username, avatar: user.avatar }
     },
     // The Nuxi agent has no GitHub account to sign in with, and runs scheduled jobs with nobody behind them.
+    // Kept strictly read-only (`admin:templates:write` is excluded so the service token cannot queue sandboxes).
     serviceTokens: [{
       token: () => useRuntimeConfig().mcpAdminToken,
-      claims: { sub: NUXI_SERVICE_SUB, scope: MCP_OAUTH_SCOPE_LIST.join(' ') }
+      claims: { sub: NUXI_SERVICE_SUB, scope: MCP_OAUTH_READ_ONLY_SCOPES.join(' ') }
     }]
   }),
   // Refuses non-admins before the consent page, and on every call: an admin can leave the team after approving a client.

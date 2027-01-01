@@ -14,7 +14,9 @@ export const APP_PREVIEW_INSTRUCTIONS = `**Live preview — web chat only:** A \
 type PreviewAction = 'list' | 'read' | 'edit' | 'add_module' | 'check'
 
 function browserPrincipal(auth: AuthContext | null | undefined) {
-  return resolveContext(auth).surface === 'web' ? auth?.principalId : undefined
+  if (!auth?.principalId) return undefined
+  if (auth.principalType !== 'user' && auth.principalType !== 'anonymous') return undefined
+  return resolveContext(auth).surface === 'web' ? auth.principalId : undefined
 }
 
 const sandboxId = z.string().min(1).describe('The sandbox id from the `Live preview:` line of the client context')

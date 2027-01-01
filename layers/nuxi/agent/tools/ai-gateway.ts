@@ -1,10 +1,10 @@
 import { defineDynamic, defineTool } from 'eve/tools'
 import { z } from 'zod'
 import { NUXI_GATEWAY_TAG } from '../../shared/utils/ai-gateway.js'
-import { assertAdminMode, isAdminMode } from '../lib/identity/admin-mode.js'
+import { adminMemoKey, assertAdminMode, isAdminMode, isAuthenticatedPrincipal } from '../lib/identity/admin-mode.js'
+import { capToolOutput } from '../lib/tool-output-cap.js'
 
-export const AI_GATEWAY_INSTRUCTIONS = `**AI Gateway tools (\`ai_gateway__*\`, admin only) — tokens, cost, model usage:**
-- \`ai_gateway__credits\` — current credit balance and lifetime spend for the **entire** nuxt-js team account (not Nuxi-only)
+export const AI_GATEWAY_INSTRUCTIONS = `**AI Gateway tools (\`ai_gateway__*\`, authenticated admin only) — read-only, Nuxi-scoped tokens, cost, model usage:**
 - \`ai_gateway__report\` — spend/tokens over a date range. The Custom Reporting API is **account-wide**; this tool always scopes to Nuxi via tags (default \`${NUXI_GATEWAY_TAG}\`) and/or \`AI_GATEWAY_REPORT_API_KEY_NAME\`. Never quote unscoped account totals in digests.
 - \`ai_gateway__generation\` — cost, latency, and token usage for a single generation id (from a chat completion's \`id\` field)
 - Every Nuxi request also carries \`surface:web\` | \`surface:slack\` | \`surface:discord\` | \`surface:schedule\` | \`surface:cli\` | \`surface:eval\`, plus \`feature:<name>\` on scheduled workflows and background jobs. Use \`groupBy=tag\` to break spend down per channel — note traffic before this rolled out only has \`${NUXI_GATEWAY_TAG}\`.
@@ -86,16 +86,8 @@ function filterReportByApiKeyName(payload: unknown, apiKeyName: string): {
 }
 
 function aiGatewayTools() {
+  const toModelOutput = capToolOutput()
   return {
-    credits: defineTool({
-      description: 'Admin: AI Gateway credit balance and lifetime spend for the entire nuxt-js team account (not Nuxi-scoped). Prefer ai_gateway__report for Nuxi digests.',
-      inputSchema: z.object({}),
-      label: { start: () => 'Checking AI Gateway credits' },
-      async execute(_input, ctx) {
-        await assertAdminMode(ctx.session.auth.current)
-        return await gatewayFetch('/credits')
-      }
-    }),
     report: defineTool({
       description: `Admin: Nuxi-scoped AI Gateway spend/tokens over a date range. Scopes via AI_GATEWAY_REPORT_API_KEY_NAME (preferred for historical) and/or tags (default ${NUXI_GATEWAY_TAG}). Never returns unscoped account totals.`,
       inputSchema: z.object({
@@ -114,6 +106,7 @@ function aiGatewayTools() {
         path: ['startDate']
       }),
       label: { start: ({ startDate, endDate }) => `Reading Nuxi's AI Gateway spend, ${startDate} to ${endDate}` },
+      toModelOutput,
       async execute(input, ctx) {
         await assertAdminMode(ctx.session.auth.current)
         const configuredKeyName = reportApiKeyName()
@@ -183,6 +176,7 @@ function aiGatewayTools() {
         id: z.string().min(1).describe('Generation id, e.g. gen_01ARZ3NDEKTSV4RRFFQ69G5FAV')
       }),
       label: { start: () => 'Looking up an AI Gateway generation' },
+      toModelOutput,
       async execute(input, ctx) {
         await assertAdminMode(ctx.session.auth.current)
         return await gatewayFetch('/generation', { id: input.id })
@@ -192,6 +186,8 @@ function aiGatewayTools() {
 }
 
 export default defineDynamic(async (ctx) => {
-  if (!(await ctx.memo(ctx.turn?.id ?? null, () => isAdminMode(ctx.session.auth.current)))) return null
+  const auth = ctx.session.auth.current
+  if (!isAuthenticatedPrincipal(auth)) return null
+  if (!(await ctx.memo(adminMemoKey(ctx.turn?.id, auth), () => isAdminMode(auth)))) return null
   return aiGatewayTools()
 })

@@ -6,7 +6,7 @@ const inputSchema = z.object({
 })
 
 export default defineMcpTool({
-  scopes: ['admin:templates'],
+  scopes: ['admin:templates:write'],
   description: `Starts the template check (install, build and, for templates that need no secrets, start in Chromium and snapshot for live previews) on Vercel Sandbox, like the daily cron.
 
 WHEN TO USE: To re-check templates after a fix, or to check the ones that fail. Each template runs a 4 vCPU sandbox for 1 to 15 minutes: pass \`slugs\` or \`failing\` rather than checking every template unless asked to.
