@@ -58,7 +58,10 @@ const ALLOWED_TOOLS = [
 
 const ALLOWED_TOOL_SET = new Set<string>(ALLOWED_TOOLS)
 const NUXT_PROJECT_ONLY_TOOLS = new Set(['get_runtime_logs', 'get_runtime_errors', 'list_agent_runs', 'get_agent_run'])
-const BOUNDED_LIST_TOOLS = new Set(['get_runtime_logs', 'get_runtime_errors', 'list_agent_runs'])
+const BOUNDED_LIST_PARAM: Partial<Record<string, 'limit' | 'pageSize'>> = {
+  get_runtime_logs: 'limit',
+  list_agent_runs: 'pageSize'
+}
 
 const vercelApproval: ApprovalPolicy = async ({ toolName, toolInput, session }) => {
   if (!(await isAdminMode(session.auth.current))) {
@@ -86,9 +89,11 @@ const vercelApproval: ApprovalPolicy = async ({ toolName, toolInput, session }) 
     return { type: 'denied', reason: 'Vercel MCP calls must target the configured Nuxt teamId.' }
   }
 
-  if (BOUNDED_LIST_TOOLS.has(bare)) {
-    if (typeof input.limit !== 'number' || !Number.isInteger(input.limit) || input.limit < 1 || input.limit > MAX_RUNTIME_ITEMS) {
-      return { type: 'denied', reason: `Limit for ${bare} is required and must be an integer between 1 and ${MAX_RUNTIME_ITEMS}.` }
+  const boundParam = BOUNDED_LIST_PARAM[bare]
+  if (boundParam) {
+    const value = input[boundParam]
+    if (typeof value !== 'number' || !Number.isInteger(value) || value < 1 || value > MAX_RUNTIME_ITEMS) {
+      return { type: 'denied', reason: `${boundParam} for ${bare} is required and must be an integer between 1 and ${MAX_RUNTIME_ITEMS}.` }
     }
   }
 
@@ -133,8 +138,8 @@ export const VERCEL_MCP_INSTRUCTIONS = VERCEL_TEAM_ID && VERCEL_PROJECT_ID
 - Without \`granularity\`, the timeseries uses sub-day buckets for multi-day windows (for example 1h or 4h over a week). For per-day figures pass \`granularity: { days: 1 }\` (\`{ hours: 1 }\` for hourly) and label rows with the bucket size the request used. Before reporting daily rows, check that they add up to roughly the ungrouped total.
 - If a response says \`truncated: true\` or reports \`truncation.omittedArrayItems\`, only the returned timeseries was shortened. Do not call that a traffic/data gap; use the ungrouped \`summary\` for the complete total.
 - Be precise: \`vercel.request.count\` counts HTTP requests, not logical MCP tool calls or unique agents. One MCP session performs initialization, discovery, tool calls, retries, and notifications. A \`.md\` path or \`curl/*\` user agent alone does not prove AI usage: humans can use “View as Markdown” / “Copy page”, and scripts use curl. Treat explicit \`Accept: text/markdown\`, known AI bot categories/names, and POST \`/mcp\` as stronger signals. Web Analytics is browser-oriented and must not be used to estimate curl, MCP, or raw Markdown traffic.
-- Runtime: \`get_runtime_errors\` first, then \`get_runtime_logs\`; pass \`teamId='${VERCEL_TEAM_ID}'\`, \`projectId='${VERCEL_PROJECT_ID}'\`, and \`limit <= ${MAX_RUNTIME_ITEMS}\` to both.
-- Nuxi's Agent Runs live in the same project as the website (the \`eve\` service deploys alongside it): pass \`teamId='${VERCEL_TEAM_ID}'\`, \`projectId='${VERCEL_PROJECT_ID}'\`, and \`limit <= ${MAX_RUNTIME_ITEMS}\` to \`list_agent_runs\` (and \`teamId\`/\`projectId\` to \`get_agent_run\`). A web chat's \`agentRunId\` (from \`admin-mcp__get-agent-chat\` / \`admin-mcp__list-agent-chats\`) is the \`runId\` for \`get_agent_run\`. Still NOT tokens/cost — use \`ai_gateway__*\`. Never fetch traces (\`get_agent_run_trace\` is not allowed).
+- Runtime: \`get_runtime_errors\` first (with \`teamId='${VERCEL_TEAM_ID}'\` and \`projectId='${VERCEL_PROJECT_ID}'\`), then \`get_runtime_logs\` (with \`teamId='${VERCEL_TEAM_ID}'\`, \`projectId='${VERCEL_PROJECT_ID}'\`, and \`limit <= ${MAX_RUNTIME_ITEMS}\`).
+- Nuxi's Agent Runs live in the same project as the website (the \`eve\` service deploys alongside it): pass \`teamId='${VERCEL_TEAM_ID}'\`, \`projectId='${VERCEL_PROJECT_ID}'\`, and \`pageSize <= ${MAX_RUNTIME_ITEMS}\` to \`list_agent_runs\` (and \`teamId\`/\`projectId\` to \`get_agent_run\`). A web chat's \`agentRunId\` (from \`admin-mcp__get-agent-chat\` / \`admin-mcp__list-agent-chats\`) is the \`runId\` for \`get_agent_run\`. Still NOT tokens/cost — use \`ai_gateway__*\`. Never fetch traces (\`get_agent_run_trace\` is not allowed).
 - \`search_vercel_documentation\` needs no ids — general Vercel platform docs search.`
   : ''
 
