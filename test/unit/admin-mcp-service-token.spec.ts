@@ -31,13 +31,16 @@ const adminServer = (await import('../../server/mcp-admin/index')).default
 const handler = createMcpHandler({
   ...adminServer,
   oauth: { ...adminServer.oauth, resource: 'http://localhost/mcp/admin' },
-  tools: [defineMcpTool({ name: 'whoami', scopes: ['admin:templates'], handler: event => JSON.stringify(event.context.oauth) })]
+  tools: [
+    defineMcpTool({ name: 'whoami', scopes: ['admin:templates'], handler: event => JSON.stringify(event.context.oauth) }),
+    defineMcpTool({ name: 'write-check', scopes: ['admin:templates:write'], handler: () => 'started' })
+  ]
 } as never)
 
-async function call(token: string) {
+async function call(token: string, name = 'whoami') {
   const client = await createMcpTestClient(handler, { headers: { authorization: `Bearer ${token}` } })
   try {
-    return await client.callTool({ name: 'whoami', arguments: {} })
+    return await client.callTool({ name, arguments: {} })
   } finally {
     await client.close()
   }
@@ -49,11 +52,17 @@ describe('admin MCP service token', () => {
     isMcpAdmin.mockClear()
   })
 
-  it('lets the Nuxi agent call scoped admin tools without a user account', async () => {
+  it('lets the Nuxi agent call read-only scoped admin tools without a user account', async () => {
     const result = await call(SERVICE_TOKEN)
     expect(result.isError, textOf(result)).not.toBe(true)
-    expect(JSON.parse(textOf(result))).toMatchObject({ sub: 'service:nuxi' })
+    const oauth = JSON.parse(textOf(result))
+    expect(oauth).toMatchObject({ sub: 'service:nuxi' })
+    expect(oauth.scope.split(' ')).not.toContain('admin:templates:write')
     expect(isMcpAdmin).not.toHaveBeenCalled()
+  })
+
+  it('refuses write-scoped tools (such as start-template-checks) for the Nuxi service token', async () => {
+    await expect(call(SERVICE_TOKEN, 'write-check')).rejects.toThrow(/Insufficient scope/i)
   })
 
   it('refuses any other bearer token', async () => {

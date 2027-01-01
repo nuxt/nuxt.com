@@ -3,6 +3,7 @@ import type { LibSQLTransaction } from 'drizzle-orm/libsql'
 import { and, eq } from 'drizzle-orm'
 import { z } from 'zod'
 import { createError, defineHandler, readValidatedBody } from 'nuxt/server'
+import { isUnrecordedSession } from '../../../../shared/utils/eve-session'
 
 type Tx = LibSQLTransaction<typeof schema, ExtractTablesWithRelations<typeof schema>>
 
@@ -42,6 +43,11 @@ export default defineHandler(async (event) => {
     throw createError({ status: 404, statusText: 'Chat not found' })
   }
 
+  // The saved session id proves who owns an unrecorded session, so a request can't introduce one.
+  const session = body.session && (body.session.sessionId === chat.state?.sessionId || !isUnrecordedSession(body.session.sessionId))
+    ? body.session
+    : undefined
+
   const now = Date.now()
 
   await db.transaction(async (tx: Tx) => {
@@ -66,7 +72,7 @@ export default defineHandler(async (event) => {
 
     await tx.update(schema.chats).set({
       updatedAt: new Date(),
-      ...(body.session ? { state: body.session } : {})
+      ...(session ? { state: session } : {})
     }).where(eq(schema.chats.id, id))
   })
 

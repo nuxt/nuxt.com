@@ -4,12 +4,14 @@ import { localDev, vercelOidc } from 'eve/channels/auth'
 import { defaultEveAuth, eveChannel, type EveAuthFn } from 'eve/channels/eve'
 import { checkBotId } from 'botid/server'
 import { appFetch, internalHeaders } from '../lib/internal-api.js'
+import { isUnrecordedSession, requestedSessionId } from '../../shared/utils/eve-session.js'
 import { anonymousIpKey, clientIp } from '../../shared/utils/rate-limit.js'
 
 interface SessionPrincipal {
   principalId: string
   principalType: 'user' | 'anonymous'
   authenticated: boolean
+  ownsSession?: boolean
   attributes?: {
     login?: string
     name?: string
@@ -30,13 +32,17 @@ function nuxtSessionAuth(): AuthFn<Request> {
         if (verification.isBot) return null
       }
 
-      const response = await appFetch('/api/internal/session', {
+      const sessionId = requestedSessionId(request.url)
+      const mustOwnSession = sessionId !== undefined && isUnrecordedSession(sessionId)
+      const query = mustOwnSession ? `?${new URLSearchParams({ sessionId })}` : ''
+      const response = await appFetch(`/api/internal/session${query}`, {
         headers: await internalHeaders({ cookie })
       })
 
       if (!response.ok) return null
 
       const data = await response.json() as SessionPrincipal
+      if (mustOwnSession && !data.ownsSession) return null
 
       const attributes: Record<string, string> = { ...data.attributes }
       if (data.principalType === 'anonymous') {

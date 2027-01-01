@@ -1,10 +1,10 @@
 import { defineDynamic, defineInstructions } from 'eve/instructions'
 import { ADMIN_MCP_INSTRUCTIONS } from '../connections/admin-mcp.js'
-import { ARTIFACTS_MCP_INSTRUCTIONS } from '../connections/artifacts-mcp.js'
+import { artifactsInstructions } from '../connections/artifacts-mcp.js'
 import { POSTHOG_MCP_INSTRUCTIONS } from '../connections/posthog-mcp.js'
 import { VERCEL_MCP_INSTRUCTIONS } from '../connections/vercel-mcp.js'
 import { canUseGithubTools } from '../lib/github.js'
-import { isAdminMode } from '../lib/identity/admin-mode.js'
+import { adminMemoKey, isAdminMode, isAuthenticatedPrincipal } from '../lib/identity/admin-mode.js'
 import { resolveContext } from '../lib/identity/context.js'
 import { CODER_INSTRUCTIONS } from '../subagents/coder/agent.js'
 import { AI_GATEWAY_INSTRUCTIONS } from '../tools/ai-gateway.js'
@@ -15,7 +15,8 @@ import { AI_GATEWAY_INSTRUCTIONS } from '../tools/ai-gateway.js'
  */
 export default defineDynamic(async (ctx) => {
   const auth = ctx.session.auth.current
-  const access = await ctx.memo(ctx.turn?.id ?? null, async () => {
+  if (!isAuthenticatedPrincipal(auth)) return null
+  const access = await ctx.memo(adminMemoKey(ctx.turn?.id, auth), async () => {
     const admin = await isAdminMode(auth)
     return { admin, coder: admin && await canUseGithubTools(auth) }
   })
@@ -26,7 +27,7 @@ export default defineDynamic(async (ctx) => {
     VERCEL_MCP_INSTRUCTIONS,
     includePosthog && POSTHOG_MCP_INSTRUCTIONS,
     AI_GATEWAY_INSTRUCTIONS,
-    ARTIFACTS_MCP_INSTRUCTIONS,
+    artifactsInstructions(auth),
     access.coder && CODER_INSTRUCTIONS
   ]
     .filter(Boolean)

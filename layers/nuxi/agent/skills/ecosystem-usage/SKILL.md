@@ -23,7 +23,7 @@ Use the read-only `vercel-mcp__create_observability_query` tool directly.
 When the admin asks only about nuxt.com's own MCP server ("MCP data", "how is the MCP doing", "which tools are used"), run this short path instead of the full recipes below, unless they ask for Nuxt UI, Markdown, or discovery traffic:
 
 1. Vercel, Nuxt project only, filter `request_path eq '/mcp' and environment eq 'production'`: the current and previous windows ungrouped, the current window with `granularity: { days: 1 }`, and the current window grouped by `client_user_agent` (limit 10).
-2. PostHog, when the `posthog-mcp` connection is available: the per-tool `execute-sql` query and `query-mcp-harness-breakdown` from its instructions, over the same window. State the range PostHog covers when it starts after the window.
+2. PostHog, when the `posthog-mcp` connection is available: `query-mcp-harness-breakdown` and the structured `query-mcp-tool-*` tools (`query-mcp-tool-stats`, `query-mcp-tool-daily-stats`, `query-mcp-tool-failures`) with `filterTestAccounts: true`, over the same window. State the range PostHog covers when it starts after the window.
 
 The Results block then holds two parts: **HTTP requests (Vercel)** with the total, change, daily rows, and user-agent rows; and **Tool calls (PostHog)** with calls and errors per tool and calls per client. Skip the Nuxt UI block.
 

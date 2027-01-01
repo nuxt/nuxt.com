@@ -94,7 +94,7 @@ const adminHandler = createMcpHandler({
     resource: 'http://localhost/mcp/admin',
     issuer: 'http://localhost',
     verify: (_token, event) => {
-      event.context.oauth = { sub: 'admin', scope: 'admin:analytics admin:chats admin:templates' }
+      event.context.oauth = { sub: 'admin', scope: 'admin:analytics admin:chats admin:templates admin:templates:write' }
       return true
     }
   }),
