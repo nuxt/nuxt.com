@@ -33,8 +33,8 @@ Thanks, Computer only supports static sites. Nuxt will pre-render your applicati
 ## Deploy from GitHub
 
 1. Push your project to GitHub.
-2. Sign in to the [console](https://console.thanks.computer), choose **new project** and connect your repository.
-3. Press **Add the workflow**. This starts the first deploy, and every later push deploys again.
+2. Sign in to the [console](https://console.thanks.computer), choose **new project**, connect your repository and pick the branch to deploy.
+3. Press **Add the workflow**. This starts the first deploy, and every later push to that branch deploys again.
 
 ## Learn more
 
