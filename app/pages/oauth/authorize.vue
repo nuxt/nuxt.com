@@ -25,7 +25,8 @@ const isPublicMcp = computed(() => route.query.server === 'mcp')
 const CAN: Record<McpOAuthScope, string> = {
   'admin:analytics': 'Read docs feedback, Nuxi usage, Search Console and Core Web Vitals',
   'admin:chats': 'Read Nuxi chats that were shared with admins or made public',
-  'admin:templates': 'See template check results and start new checks on Vercel Sandbox'
+  'admin:templates': 'See template check results',
+  'admin:templates:write': 'Start new template checks on Vercel Sandbox'
 }
 
 const PUBLIC_CAN = [

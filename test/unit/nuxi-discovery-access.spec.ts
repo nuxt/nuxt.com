@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('eve/tools', () => ({ defineDynamic: (value: unknown) => value, defineTool: (value: unknown) => value }))
-vi.mock('eve/connections', () => ({ defineMcpClientConnection: (value: unknown) => value }))
+vi.mock('eve/connections', () => ({ defineDynamic: (value: unknown) => value, defineMcpClientConnection: (value: unknown) => value }))
 vi.mock('../../layers/nuxi/agent/lib/internal-api', () => ({ internalFetch: vi.fn(), appOrigin: () => 'https://nuxt.com', selfAccessHeaders: () => ({}) }))
 
 const { internalFetch } = await import('../../layers/nuxi/agent/lib/internal-api')
 const discovery = (await import('../../layers/nuxi/agent/tools/discover_showcase_candidates')).default as any
 const preview = (await import('../../layers/nuxi/agent/tools/app-preview')).default as any
-const connection = (await import('../../layers/nuxi/agent/connections/admin-mcp')).default as any
+const adminConnectionDynamic = (await import('../../layers/nuxi/agent/connections/admin-mcp')).default as any
 const admin = { principalId: 'eve:app', principalType: 'runtime' }
 const publicAuth = { principalId: 'anon', principalType: 'anonymous', issuer: 'nuxt.com' }
 const context = (auth: unknown) => ({ session: { auth: { current: auth } }, memo: (_key: unknown, fn: () => unknown) => fn() })
@@ -69,11 +69,14 @@ describe('Nuxi discovery and SEO access', () => {
     expect(internalFetch).not.toHaveBeenCalled()
   })
 
-  it('preserves Google and template tools but refuses public calls before returning a token', async () => {
+  it('preserves read-only Google and template tools, hides from public callers, and excludes start-template-checks', async () => {
+    expect(await adminConnectionDynamic(context(publicAuth))).toBeNull()
+    const connection = await adminConnectionDynamic(context(admin))
     expect(connection.tools.allow).toEqual(expect.arrayContaining([
       'search-console-analytics', 'search-console-inspect-url', 'search-console-sitemaps', 'page-head', 'crux-web-vitals',
-      'start-template-checks', 'template-check-status'
+      'template-check-status'
     ]))
+    expect(connection.tools.allow).not.toContain('start-template-checks')
     const denied = await connection.auth(context(publicAuth))
     await expect(denied.getToken()).rejects.toThrow('not available')
     vi.stubEnv('NUXT_MCP_ADMIN_TOKEN', 'test-admin-token')
@@ -84,7 +87,7 @@ describe('Nuxi discovery and SEO access', () => {
 
 describe('Nuxi live preview access', () => {
   it('offers editing tools only to browser sessions', () => {
-    for (const auth of [undefined, { issuer: 'slack' }, { issuer: 'discord' }, { issuer: 'nuxt.com' }, { issuer: 'nuxt.com', principalId: '' }, { principalId: 'eve:app', principalType: 'runtime' }]) {
+    for (const auth of [undefined, { issuer: 'slack' }, { issuer: 'discord' }, { issuer: 'nuxt.com' }, { issuer: 'nuxt.com', principalId: '' }, { issuer: 'nuxt.com', principalId: 'nuxt.com', principalType: 'service', authenticator: 'internal' }, { principalId: 'eve:app', principalType: 'runtime' }]) {
       expect(preview(context(auth))).toBeNull()
     }
     expect(preview(context(publicAuth))?.edit_app_file).toBeDefined()
