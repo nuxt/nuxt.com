@@ -3,6 +3,12 @@
 
 @source "../../../content/**/*";
 
+/* Set on <html> by the head script in app.vue when the visitor turned AI features off */
+@custom-variant ai-off (&:where([data-ai="off"] *));
+
+/* Set on <html> by the head script in app.vue when the visitor turned AI features off */
+@custom-variant ai-off (&:where([data-ai="off"] *));
+
 @theme static {
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
   --font-heading: 'Outfit', var(--font-sans);

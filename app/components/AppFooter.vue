@@ -1,6 +1,19 @@
 <script setup lang="ts">
 const { footerLinks } = useFooterLinks()
 const locale = useDocsLocale()
+
+const { enabled: aiEnabled } = useAiFeatures()
+const { track } = useAnalytics()
+// The cached page renders the switch on and the `ai-off:` classes show it off until the footer hydrates (on visible),
+// then it follows the cookie: hydration matches and the switch never flips while in view.
+const mounted = useMounted()
+const aiSwitch = computed({
+  get: () => !mounted.value || aiEnabled.value,
+  set: (value: boolean) => {
+    aiEnabled.value = value
+    track('AI Features Toggled', { source: 'footer', enabled: value })
+  }
+})
 </script>
 
 <template>
@@ -26,51 +39,75 @@ const locale = useDocsLocale()
     </template>
 
     <template #right>
-      <UButton
-        color="neutral"
-        variant="ghost"
-        to="https://go.nuxt.com/x"
-        target="_blank"
-        icon="i-simple-icons-x"
-      >
-        <span class="sr-only">Nuxt on X</span>
-      </UButton>
-      <UButton
-        color="neutral"
-        variant="ghost"
-        to="https://go.nuxt.com/bluesky"
-        target="_blank"
-        icon="i-simple-icons-bluesky"
-      >
-        <span class="sr-only">Nuxt on BlueSky</span>
-      </UButton>
-      <UButton
-        color="neutral"
-        variant="ghost"
-        to="https://go.nuxt.com/linkedin"
-        target="_blank"
-        icon="i-simple-icons-linkedin"
-      >
-        <span class="sr-only">Nuxt on LinkedIn</span>
-      </UButton>
-      <UButton
-        color="neutral"
-        variant="ghost"
-        to="https://go.nuxt.com/discord"
-        target="_blank"
-        icon="i-simple-icons-discord"
-      >
-        <span class="sr-only">Nuxt on Discord</span>
-      </UButton>
-      <UButton
-        color="neutral"
-        variant="ghost"
-        to="https://go.nuxt.com/github"
-        target="_blank"
-        icon="i-simple-icons-github"
-      >
-        <span class="sr-only">Nuxt on GitHub</span>
-      </UButton>
+      <div class="flex flex-col-reverse items-center gap-4 lg:flex-row lg:gap-3">
+        <UTooltip text="Nuxi, AI page actions and agent prompts">
+          <div class="flex items-center gap-2.5">
+            <label for="ai-features" class="text-sm text-muted hover:text-default transition-colors cursor-pointer select-none">
+              AI features
+            </label>
+            <USwitch
+              id="ai-features"
+              v-model="aiSwitch"
+              color="neutral"
+              size="xs"
+              :ui="{
+                base: 'data-[state=unchecked]:bg-(--ui-border-accented) ai-off:data-[state=checked]:bg-(--ui-border-accented)',
+                thumb: 'ai-off:data-[state=checked]:translate-x-0'
+              }"
+            />
+          </div>
+        </UTooltip>
+
+        <USeparator orientation="vertical" class="hidden lg:flex h-4" />
+
+        <div class="flex items-center gap-x-1.5">
+          <UButton
+            color="neutral"
+            variant="ghost"
+            to="https://go.nuxt.com/x"
+            target="_blank"
+            icon="i-simple-icons-x"
+          >
+            <span class="sr-only">Nuxt on X</span>
+          </UButton>
+          <UButton
+            color="neutral"
+            variant="ghost"
+            to="https://go.nuxt.com/bluesky"
+            target="_blank"
+            icon="i-simple-icons-bluesky"
+          >
+            <span class="sr-only">Nuxt on BlueSky</span>
+          </UButton>
+          <UButton
+            color="neutral"
+            variant="ghost"
+            to="https://go.nuxt.com/linkedin"
+            target="_blank"
+            icon="i-simple-icons-linkedin"
+          >
+            <span class="sr-only">Nuxt on LinkedIn</span>
+          </UButton>
+          <UButton
+            color="neutral"
+            variant="ghost"
+            to="https://go.nuxt.com/discord"
+            target="_blank"
+            icon="i-simple-icons-discord"
+          >
+            <span class="sr-only">Nuxt on Discord</span>
+          </UButton>
+          <UButton
+            color="neutral"
+            variant="ghost"
+            to="https://go.nuxt.com/github"
+            target="_blank"
+            icon="i-simple-icons-github"
+          >
+            <span class="sr-only">Nuxt on GitHub</span>
+          </UButton>
+        </div>
+      </div>
     </template>
   </UFooter>
 </template>

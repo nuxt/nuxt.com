@@ -568,7 +568,7 @@ const clearAllModules = () => {
                     </Motion>
                   </UTooltip>
 
-                  <Motion :press="{ scale: 0.99 }">
+                  <Motion :press="{ scale: 0.99 }" class="ai-off:hidden">
                     <UFieldGroup>
                       <UTooltip text="Copy agent prompt to install & configure">
                         <UButton

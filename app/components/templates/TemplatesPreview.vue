@@ -15,7 +15,7 @@ const device = ref<'desktop' | 'mobile'>('desktop')
 const downloading = ref(false)
 
 const { preview: livePreview, editor, reloadRequest, startEditing } = useLivePreview()
-const { open: openNuxi } = useNuxtAgent()
+const { open: openNuxi, isAgentEnabled } = useNuxtAgent()
 const { track } = useAnalytics()
 const toast = useToast()
 
@@ -215,7 +215,7 @@ function stop() {
               @click="downloadProject"
             />
           </UTooltip>
-          <UTooltip v-if="status === 'live'" text="Edit with Nuxi">
+          <UTooltip v-if="status === 'live' && isAgentEnabled" text="Edit with Nuxi">
             <UButton
               icon="i-custom-nuxi"
               aria-label="Edit with Nuxi"

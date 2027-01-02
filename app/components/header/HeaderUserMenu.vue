@@ -4,6 +4,7 @@ import type { DropdownMenuItem } from '@nuxt/ui'
 const { user, clear } = useUserSession()
 const colorMode = useColorMode()
 const route = useRoute()
+const { enabled: aiEnabled } = useAiFeatures()
 
 // Middleware that require a session, see app/middleware/
 const AUTH_MIDDLEWARE = ['auth', 'admin']
@@ -30,11 +31,13 @@ const items = computed<DropdownMenuItem[][]>(() => {
     }]
   ]
 
-  const accountItems: DropdownMenuItem[] = [{
-    label: 'Chats with Nuxi',
-    icon: 'i-lucide-message-circle',
-    to: '/dashboard/chat'
-  }, {
+  const accountItems: DropdownMenuItem[] = [...(aiEnabled.value
+    ? [{
+        label: 'Chats with Nuxi',
+        icon: 'i-lucide-message-circle',
+        to: '/dashboard/chat'
+      }]
+    : []), {
     label: 'My Nuxter profile',
     icon: 'i-lucide-award',
     to: '/nuxters'

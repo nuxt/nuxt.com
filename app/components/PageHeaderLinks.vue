@@ -4,11 +4,12 @@ const toast = useToast()
 const { copy, copied } = useClipboard()
 const site = useSiteConfig()
 const { track } = useAnalytics()
+const { enabled: aiEnabled } = useAiFeatures()
 const isCopying = ref(false)
 
 const mdPath = computed(() => `${site.url}/raw${route.path}.md`)
 
-const items = [
+const items = computed(() => [
   [{
     label: 'Copy Markdown link',
     icon: 'i-lucide-link',
@@ -28,21 +29,23 @@ const items = [
     to: `/raw${route.path}.md`,
     onSelect: () => track('Page Action', { action: 'View as Markdown' })
   },
-  {
-    label: 'Open in ChatGPT',
-    icon: 'i-simple-icons:openai',
-    target: '_blank',
-    to: `https://chatgpt.com/?hints=search&q=${encodeURIComponent(`Read ${mdPath.value} so I can ask questions about it.`)}`,
-    onSelect: () => track('Page Action', { action: 'Open in ChatGPT' })
-  },
-  {
-    label: 'Open in Claude',
-    icon: 'i-simple-icons:anthropic',
-    target: '_blank',
-    to: `https://claude.ai/new?q=${encodeURIComponent(`Read ${mdPath.value} so I can ask questions about it.`)}`,
-    onSelect: () => track('Page Action', { action: 'Open in Claude' })
-  }]
-]
+  ...(aiEnabled.value
+    ? [{
+        label: 'Open in ChatGPT',
+        icon: 'i-simple-icons:openai',
+        target: '_blank',
+        to: `https://chatgpt.com/?hints=search&q=${encodeURIComponent(`Read ${mdPath.value} so I can ask questions about it.`)}`,
+        onSelect: () => track('Page Action', { action: 'Open in ChatGPT' })
+      },
+      {
+        label: 'Open in Claude',
+        icon: 'i-simple-icons:anthropic',
+        target: '_blank',
+        to: `https://claude.ai/new?q=${encodeURIComponent(`Read ${mdPath.value} so I can ask questions about it.`)}`,
+        onSelect: () => track('Page Action', { action: 'Open in Claude' })
+      }]
+    : [])]
+])
 
 async function copyPage() {
   track('Page Action', { action: 'Copy Page' })
